@@ -24,6 +24,7 @@ public class MainActivity extends Activity {
     Button send;
     ScrollView scroll;
     ExecutorService executor = Executors.newSingleThreadExecutor();
+    JSONArray chatHistory = new JSONArray();
 
     int bg = Color.rgb(7, 12, 25);
     int cyan = Color.rgb(0, 220, 255);
@@ -126,6 +127,13 @@ public class MainActivity extends Activity {
 
         setContentView(root);
 
+        try {
+            JSONObject system = new JSONObject();
+            system.put("role", "system");
+            system.put("content", "אתה GRAVIS, עוזר אישי מתקדם. דבר בעברית ברורה, היה חכם, מדויק, ידידותי ותמציתי. אל תטען שביצעת פעולה שלא ביצעת.");
+            chatHistory.put(system);
+        } catch (JSONException ignored) {}
+
         send.setOnClickListener(v -> sendMessage());
 
         input.setOnEditorActionListener((v, action, event) -> {
@@ -194,7 +202,7 @@ public class MainActivity extends Activity {
             try {
 
                 URL url = new URL(
-                    "http://127.0.0.1:8080/v1/chat/completions"
+                    "https://jarvis-android-cyan.vercel.app/api/chat"
                 );
 
                 connection = (HttpURLConnection)
@@ -209,26 +217,11 @@ public class MainActivity extends Activity {
                     "Content-Type", "application/json");
 
                 JSONObject body = new JSONObject();
-                body.put("model", "local-model");
-
-                JSONArray messagesArray = new JSONArray();
-
-                JSONObject system = new JSONObject();
-                system.put("role", "system");
-                system.put("content",
-                    "אתה JARVIS, עוזר אישי מתקדם. " +
-                    "דבר בעברית ברורה, היה חכם, מדויק, " +
-                    "ידידותי ותמציתי.");
-
-                messagesArray.put(system);
-
                 JSONObject user = new JSONObject();
                 user.put("role", "user");
                 user.put("content", question);
-
-                messagesArray.put(user);
-
-                body.put("messages", messagesArray);
+                chatHistory.put(user);
+                body.put("messages", chatHistory);
 
                 try (OutputStream os =
                     connection.getOutputStream()) {
@@ -266,6 +259,11 @@ public class MainActivity extends Activity {
                     .getJSONObject(0)
                     .getJSONObject("message")
                     .getString("content");
+
+                JSONObject assistant = new JSONObject();
+                assistant.put("role", "assistant");
+                assistant.put("content", answer);
+                chatHistory.put(assistant);
 
                 runOnUiThread(() -> {
                     addMessage(answer, false);
