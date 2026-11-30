@@ -1,4 +1,3 @@
-# CI validation for the GRAVIS Android app
 name: Build JARVIS APK
 
 on:
