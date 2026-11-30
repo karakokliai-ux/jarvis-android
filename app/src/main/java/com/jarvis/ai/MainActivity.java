@@ -7,9 +7,6 @@ import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.View;
-import android.view.ViewGroup;
-import android.view.inputmethod.InputMethodManager;
-import android.content.Context;
 import android.widget.*;
 import org.json.*;
 import java.net.*;
@@ -17,84 +14,121 @@ import java.io.*;
 import java.util.concurrent.*;
 
 public class MainActivity extends Activity {
+    private static final String CHAT_URL = "https://jarvis-android-cyan.vercel.app/api/chat";
+    private static final int BG = Color.rgb(7, 12, 25);
+    private static final int CYAN = Color.rgb(0, 220, 255);
 
-    LinearLayout root, messages;
-    EditText input;
-    TextView status;
-    Button send;
-    ScrollView scroll;
-    ExecutorService executor = Executors.newSingleThreadExecutor();
+    private LinearLayout root, messages;
+    private EditText input;
+    private TextView status;
+    private Button send;
+    private ScrollView scroll;
+    private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private final JSONArray history = new JSONArray();
+    private boolean requestInFlight = false;
 
-    int bg = Color.rgb(7, 12, 25);
-    int cyan = Color.rgb(0, 220, 255);
-
-    int dp(float v) {
-        return (int)(v * getResources().getDisplayMetrics().density);
+    private int dp(float value) {
+        return (int) (value * getResources().getDisplayMetrics().density);
     }
 
-    GradientDrawable shape(int color, int radius) {
-        GradientDrawable d = new GradientDrawable();
-        d.setColor(color);
-        d.setCornerRadius(dp(radius));
-        return d;
+    private GradientDrawable shape(int color, int radius) {
+        GradientDrawable drawable = new GradientDrawable();
+        drawable.setColor(color);
+        drawable.setCornerRadius(dp(radius));
+        return drawable;
     }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        getWindow().setStatusBarColor(BG);
+        getWindow().setNavigationBarColor(BG);
+        initializeHistory();
+        showChat();
+    }
 
-        getWindow().setStatusBarColor(bg);
-        getWindow().setNavigationBarColor(bg);
+    private void initializeHistory() {
+        try {
+            JSONObject system = new JSONObject();
+            system.put("role", "system");
+            system.put("content",
+                "אתה GRAVIS, עוזר אישי חכם. דבר בעברית ברורה, היה מדויק, ענייני וידידותי. " +
+                "אל תטען שביצעת פעולה שלא ביצעת. בקש אישור מפורש לפני כל פעולה חיצונית או רגישה.");
+            history.put(system);
+        } catch (JSONException ignored) { }
+    }
 
+    private TextView text(String value, int size, int color, boolean bold) {
+        TextView view = new TextView(this);
+        view.setText(value);
+        view.setTextSize(size);
+        view.setTextColor(color);
+        if (bold) view.setTypeface(null, Typeface.BOLD);
+        return view;
+    }
+
+    private LinearLayout pageBase(String subtitle) {
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(16), dp(12), dp(16), dp(12));
-        root.setBackgroundColor(bg);
+        root.setBackgroundColor(BG);
 
         LinearLayout header = new LinearLayout(this);
         header.setOrientation(LinearLayout.VERTICAL);
         header.setGravity(Gravity.CENTER);
-        header.setPadding(0, dp(12), 0, dp(18));
+        header.setPadding(0, dp(10), 0, dp(14));
 
-        TextView title = new TextView(this);
-        title.setText("J.A.R.V.I.S");
-        title.setTextSize(30);
-        title.setTypeface(null, Typeface.BOLD);
-        title.setTextColor(cyan);
+        TextView title = text("G R A V I S", 27, CYAN, true);
         title.setGravity(Gravity.CENTER);
+        header.addView(title);
 
-        status = new TextView(this);
-        status.setText("● SYSTEM ONLINE");
-        status.setTextColor(Color.rgb(80, 220, 160));
-        status.setTextSize(12);
+        status = text(subtitle, 12, Color.rgb(150, 180, 195), false);
         status.setGravity(Gravity.CENTER);
         status.setPadding(0, dp(6), 0, 0);
-
-        header.addView(title);
         header.addView(status);
         root.addView(header);
 
-        View line = new View(this);
-        line.setBackgroundColor(Color.rgb(25, 65, 85));
-        root.addView(line, new LinearLayout.LayoutParams(
-            -1, dp(1)));
+        View divider = new View(this);
+        divider.setBackgroundColor(Color.rgb(25, 65, 85));
+        root.addView(divider, new LinearLayout.LayoutParams(-1, dp(1)));
 
+        LinearLayout nav = new LinearLayout(this);
+        nav.setOrientation(LinearLayout.HORIZONTAL);
+        nav.setGravity(Gravity.CENTER);
+        Button chatTab = navButton("צ'אט");
+        chatTab.setOnClickListener(v -> showChat());
+        Button systemTab = navButton("מערכת");
+        systemTab.setOnClickListener(v -> showSystem());
+        nav.addView(chatTab, new LinearLayout.LayoutParams(0, dp(44), 1));
+        nav.addView(systemTab, new LinearLayout.LayoutParams(0, dp(44), 1));
+        root.addView(nav);
+        return root;
+    }
+
+    private Button navButton(String label) {
+        Button button = new Button(this);
+        button.setText(label);
+        button.setTextSize(13);
+        button.setTextColor(CYAN);
+        button.setAllCaps(false);
+        button.setBackgroundColor(Color.TRANSPARENT);
+        return button;
+    }
+
+    private void showChat() {
+        pageBase("עוזר אישי • שיחה בענן");
         scroll = new ScrollView(this);
         scroll.setFillViewport(true);
-
         messages = new LinearLayout(this);
         messages.setOrientation(LinearLayout.VERTICAL);
-        messages.setPadding(0, dp(12), 0, dp(12));
-
+        messages.setPadding(0, dp(10), 0, dp(10));
         scroll.addView(messages);
-
-        root.addView(scroll, new LinearLayout.LayoutParams(
-            -1, 0, 1));
+        root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
 
         LinearLayout bottom = new LinearLayout(this);
         bottom.setOrientation(LinearLayout.HORIZONTAL);
         bottom.setGravity(Gravity.CENTER_VERTICAL);
-        bottom.setPadding(0, dp(12), 0, dp(4));
+        bottom.setPadding(0, dp(10), 0, dp(4));
 
         input = new EditText(this);
         input.setSingleLine(false);
@@ -102,195 +136,161 @@ public class MainActivity extends Activity {
         input.setTextSize(15);
         input.setTextColor(Color.WHITE);
         input.setHintTextColor(Color.GRAY);
-        input.setHint("כתוב ל-JARVIS...");
-        input.setPadding(dp(16), dp(12), dp(16), dp(12));
-        input.setBackground(shape(
-            Color.rgb(19, 30, 49), 24));
-
-        bottom.addView(input, new LinearLayout.LayoutParams(
-            0, -2, 1));
+        input.setHint("כתוב ל-GRAVIS...");
+        input.setPadding(dp(15), dp(11), dp(15), dp(11));
+        input.setBackground(shape(Color.rgb(19, 30, 49), 22));
+        bottom.addView(input, new LinearLayout.LayoutParams(0, -2, 1));
 
         send = new Button(this);
         send.setText("שלח");
         send.setTextColor(Color.BLACK);
         send.setTextSize(14);
         send.setAllCaps(false);
-        send.setBackground(shape(cyan, 24));
-
-        LinearLayout.LayoutParams bp =
-            new LinearLayout.LayoutParams(dp(75), dp(50));
-        bp.setMargins(dp(8), 0, 0, 0);
-
-        bottom.addView(send, bp);
+        send.setBackground(shape(CYAN, 22));
+        LinearLayout.LayoutParams sendParams = new LinearLayout.LayoutParams(dp(76), dp(49));
+        sendParams.setMargins(dp(8), 0, 0, 0);
+        bottom.addView(send, sendParams);
         root.addView(bottom);
 
         setContentView(root);
-
+        addMessage("שלום. אני GRAVIS. אפשר להתחיל בשיחה.", false);
         send.setOnClickListener(v -> sendMessage());
-
         input.setOnEditorActionListener((v, action, event) -> {
             sendMessage();
             return true;
         });
-
-        addMessage("שלום. אני JARVIS. המערכות מוכנות. במה אוכל לעזור?", false);
     }
 
-    void addMessage(String text, boolean user) {
+    private void showSystem() {
+        pageBase("מרכז מערכת • מצב יכולות");
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(0, dp(18), 0, 0);
 
+        addStatusRow(content, "חיבור למנוע AI בענן", "מוגדר בקוד • נבדק בשליחת הודעה", Color.rgb(235, 190, 80));
+        addStatusRow(content, "זיהוי קולי אישי", "טרם מומש", Color.LTGRAY);
+        addStatusRow(content, "אימות ביומטרי ואישור פעולות", "טרם מומש", Color.LTGRAY);
+        addStatusRow(content, "שליטה בפעולות Android", "טרם מומשה", Color.LTGRAY);
+        addStatusRow(content, "מחוות ידיים וחלונות", "טרם מומשו", Color.LTGRAY);
+
+        TextView note = text(
+            "הערה: המסך הזה מציג מצב פיתוח אמיתי. אין עדיין רישום קול או אימות בעלים פעיל, ולא תתבצע פעולה בטלפון בלי הרשאה ואישור מפורש.",
+            13, Color.rgb(170, 190, 205), false);
+        note.setPadding(dp(14), dp(16), dp(14), dp(16));
+        note.setBackground(shape(Color.rgb(19, 30, 49), 14));
+        LinearLayout.LayoutParams noteParams = new LinearLayout.LayoutParams(-1, -2);
+        noteParams.setMargins(0, dp(16), 0, 0);
+        content.addView(note, noteParams);
+
+        root.addView(content, new LinearLayout.LayoutParams(-1, 0, 1));
+        setContentView(root);
+    }
+
+    private void addStatusRow(LinearLayout parent, String title, String detail, int color) {
         LinearLayout row = new LinearLayout(this);
-        row.setGravity(user ? Gravity.RIGHT : Gravity.LEFT);
+        row.setOrientation(LinearLayout.VERTICAL);
+        row.setPadding(dp(14), dp(12), dp(14), dp(12));
+        row.setBackground(shape(Color.rgb(19, 30, 49), 14));
+        TextView heading = text(title, 15, Color.WHITE, true);
+        TextView description = text(detail, 12, color, false);
+        description.setPadding(0, dp(5), 0, 0);
+        row.addView(heading);
+        row.addView(description);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
+        params.setMargins(0, 0, 0, dp(9));
+        parent.addView(row, params);
+    }
 
-        TextView bubble = new TextView(this);
-        bubble.setText(text);
-        bubble.setTextSize(15);
-        bubble.setTextColor(Color.WHITE);
-        bubble.setPadding(dp(16), dp(12), dp(16), dp(12));
+    private void addMessage(String value, boolean fromUser) {
+        if (messages == null) return;
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(fromUser ? Gravity.RIGHT : Gravity.LEFT);
+        TextView bubble = text(value, 15, Color.WHITE, false);
+        bubble.setPadding(dp(15), dp(11), dp(15), dp(11));
         bubble.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG);
-
-        bubble.setBackground(shape(
-            user ? Color.rgb(12, 75, 100) :
-            Color.rgb(24, 39, 60), 18));
-
-        LinearLayout.LayoutParams params =
-            new LinearLayout.LayoutParams(
-                -2, -2);
-
-        params.setMargins(
-            0, dp(5), 0, dp(5));
-
-        params.width = Math.min(
-            getResources().getDisplayMetrics().widthPixels
-            - dp(70), dp(310));
-
-        bubble.setLayoutParams(params);
-
-        row.addView(bubble);
-
+        bubble.setBackground(shape(fromUser ? Color.rgb(12, 75, 100) : Color.rgb(24, 39, 60), 17));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+            Math.min(getResources().getDisplayMetrics().widthPixels - dp(68), dp(320)), -2);
+        params.setMargins(0, dp(5), 0, dp(5));
+        row.addView(bubble, params);
         messages.addView(row);
-
         scroll.post(() -> scroll.fullScroll(View.FOCUS_DOWN));
     }
 
-    void sendMessage() {
-
+    private void sendMessage() {
+        if (requestInFlight || input == null) return;
         String question = input.getText().toString().trim();
-
         if (question.isEmpty()) return;
 
         input.setText("");
-
         addMessage(question, true);
-
-        status.setText("● JARVIS THINKING...");
-        status.setTextColor(cyan);
-
+        status.setText("● GRAVIS מעבד...");
+        status.setTextColor(CYAN);
         send.setEnabled(false);
+        requestInFlight = true;
 
         executor.execute(() -> {
-
             HttpURLConnection connection = null;
-
             try {
-
-                URL url = new URL(
-                    "http://127.0.0.1:8080/v1/chat/completions"
-                );
-
-                connection = (HttpURLConnection)
-                    url.openConnection();
-
+                URL url = new URL(CHAT_URL);
+                connection = (HttpURLConnection) url.openConnection();
                 connection.setRequestMethod("POST");
                 connection.setConnectTimeout(15000);
                 connection.setReadTimeout(60000);
                 connection.setDoOutput(true);
+                connection.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
 
-                connection.setRequestProperty(
-                    "Content-Type", "application/json");
+                JSONObject userMessage = new JSONObject();
+                userMessage.put("role", "user");
+                userMessage.put("content", question);
+                history.put(userMessage);
 
                 JSONObject body = new JSONObject();
-                body.put("model", "local-model");
-
-                JSONArray messagesArray = new JSONArray();
-
-                JSONObject system = new JSONObject();
-                system.put("role", "system");
-                system.put("content",
-                    "אתה JARVIS, עוזר אישי מתקדם. " +
-                    "דבר בעברית ברורה, היה חכם, מדויק, " +
-                    "ידידותי ותמציתי.");
-
-                messagesArray.put(system);
-
-                JSONObject user = new JSONObject();
-                user.put("role", "user");
-                user.put("content", question);
-
-                messagesArray.put(user);
-
-                body.put("messages", messagesArray);
-
-                try (OutputStream os =
-                    connection.getOutputStream()) {
-
-                    os.write(body.toString().getBytes("UTF-8"));
+                body.put("messages", history);
+                try (OutputStream output = connection.getOutputStream()) {
+                    output.write(body.toString().getBytes("UTF-8"));
                 }
 
                 int code = connection.getResponseCode();
-
-                InputStream stream = code >= 200 && code < 300
-                    ? connection.getInputStream()
-                    : connection.getErrorStream();
-
-                BufferedReader reader = new BufferedReader(
-                    new InputStreamReader(stream, "UTF-8"));
-
-                StringBuilder result = new StringBuilder();
-                String line;
-
-                while ((line = reader.readLine()) != null) {
-                    result.append(line);
+                InputStream stream = (code >= 200 && code < 300)
+                    ? connection.getInputStream() : connection.getErrorStream();
+                StringBuilder responseText = new StringBuilder();
+                try (BufferedReader reader = new BufferedReader(new InputStreamReader(stream, "UTF-8"))) {
+                    String line;
+                    while ((line = reader.readLine()) != null) responseText.append(line);
                 }
-
-                reader.close();
-
                 if (code < 200 || code >= 300) {
-                    throw new Exception("שרת החזיר שגיאה " + code);
+                    throw new Exception("שרת החזיר שגיאה " + code + ": " + responseText);
                 }
 
-                JSONObject response =
-                    new JSONObject(result.toString());
-
-                String answer = response
-                    .getJSONArray("choices")
-                    .getJSONObject(0)
-                    .getJSONObject("message")
-                    .getString("content");
+                JSONObject response = new JSONObject(responseText.toString());
+                String answer = response.getJSONArray("choices")
+                    .getJSONObject(0).getJSONObject("message").getString("content");
+                JSONObject assistant = new JSONObject();
+                assistant.put("role", "assistant");
+                assistant.put("content", answer);
+                history.put(assistant);
 
                 runOnUiThread(() -> {
                     addMessage(answer, false);
-                    status.setText("● SYSTEM ONLINE");
-                    status.setTextColor(
-                        Color.rgb(80, 220, 160));
+                    status.setText("● תגובה התקבלה מהשרת");
+                    status.setTextColor(Color.rgb(80, 220, 160));
                     send.setEnabled(true);
+                    requestInFlight = false;
                 });
-
-            } catch (Exception e) {
-
+            } catch (Exception error) {
                 runOnUiThread(() -> {
-                    addMessage(
-                        "שגיאת חיבור: " + e.getMessage(),
-                        false);
-
-                    status.setText("● CONNECTION ERROR");
+                    addMessage("לא הצלחתי לקבל תשובה מהשרת. " + error.getMessage(), false);
+                    status.setText("● שגיאת חיבור");
                     status.setTextColor(Color.RED);
                     send.setEnabled(true);
+                    requestInFlight = false;
+                    if (history.length() > 1 && "user".equals(history.optJSONObject(history.length() - 1).optString("role"))) {
+                        history.remove(history.length() - 1);
+                    }
                 });
-
             } finally {
-                if (connection != null) {
-                    connection.disconnect();
-                }
+                if (connection != null) connection.disconnect();
             }
         });
     }
