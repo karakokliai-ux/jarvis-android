@@ -153,7 +153,18 @@ public class MainActivity extends Activity {
         root.addView(bottom);
 
         setContentView(root);
-        addMessage("שלום. אני GRAVIS. אפשר להתחיל בשיחה.", false);
+        if (history.length() <= 1) {
+            addMessage("שלום. אני GRAVIS. אפשר להתחיל בשיחה.", false);
+        } else {
+            for (int i = 1; i < history.length(); i++) {
+                JSONObject item = history.optJSONObject(i);
+                if (item != null) {
+                    String role = item.optString("role", "");
+                    String content = item.optString("content", "");
+                    if (!content.isEmpty()) addMessage(content, "user".equals(role));
+                }
+            }
+        }
         send.setOnClickListener(v -> sendMessage());
         input.setOnEditorActionListener((v, action, event) -> {
             sendMessage();
@@ -221,6 +232,10 @@ public class MainActivity extends Activity {
         if (requestInFlight || input == null) return;
         String question = input.getText().toString().trim();
         if (question.isEmpty()) return;
+        if (question.length() > 12000) {
+            Toast.makeText(this, "ההודעה ארוכה מדי (מקסימום 12,000 תווים)", Toast.LENGTH_LONG).show();
+            return;
+        }
 
         input.setText("");
         addMessage(question, true);
@@ -240,6 +255,8 @@ public class MainActivity extends Activity {
                 connection.setDoOutput(true);
                 connection.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
 
+                // Keep the system prompt plus the most recent 38 messages.
+                while (history.length() > 39) history.remove(1);
                 JSONObject userMessage = new JSONObject();
                 userMessage.put("role", "user");
                 userMessage.put("content", question);
@@ -285,8 +302,11 @@ public class MainActivity extends Activity {
                     status.setTextColor(Color.RED);
                     send.setEnabled(true);
                     requestInFlight = false;
-                    if (history.length() > 1 && "user".equals(history.optJSONObject(history.length() - 1).optString("role"))) {
-                        history.remove(history.length() - 1);
+                    if (history.length() > 1) {
+                        JSONObject last = history.optJSONObject(history.length() - 1);
+                        if (last != null && "user".equals(last.optString("role"))) {
+                            history.remove(history.length() - 1);
+                        }
                     }
                 });
             } finally {
