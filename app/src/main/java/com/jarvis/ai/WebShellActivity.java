@@ -122,7 +122,7 @@ public class WebShellActivity extends Activity {
         if (requestCode == REQUEST_SPEECH && resultCode == RESULT_OK && data != null) {
             ArrayList<String> results = data.getStringArrayListExtra("android.speech.extra.RESULTS");
             if (results != null && !results.isEmpty() && webView != null) {
-                String spoken = org.json.JSONArray.quote(results.get(0));
+                String spoken = org.json.JSONObject.quote(results.get(0));
                 webView.evaluateJavascript(
                     "window.onNativeVoiceResult && window.onNativeVoiceResult(" + spoken + ");",
                     null
