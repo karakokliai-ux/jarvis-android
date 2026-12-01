@@ -472,7 +472,7 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
   }catch(e){}
  }
  function addTask(value,save=true){
-  const item=document.createElement('div');item.className='cc-item';
+  const item=document.createElement('div');item.className='cc-item cc-user-task';
   const label=document.createElement('span');label.textContent=value;
   const done=document.createElement('button');done.textContent='הושלם';
   done.addEventListener('click',()=>{item.remove();persistTasks()});
@@ -480,7 +480,7 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
   if(save)persistTasks();
  }
  function persistTasks(){
-  const tasks=[...list.querySelectorAll('.cc-item span:first-child')].map(x=>x.textContent);
+  const tasks=[...list.querySelectorAll('.cc-user-task span:first-child')].map(x=>x.textContent);
   try{localStorage.setItem('gravis_tasks',JSON.stringify(tasks))}catch(e){}
  }
  document.getElementById('cc-add-task').addEventListener('click',()=>{
