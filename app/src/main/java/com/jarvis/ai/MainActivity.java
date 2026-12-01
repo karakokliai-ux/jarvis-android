@@ -182,8 +182,8 @@ public class MainActivity extends Activity {
                             new File(audioPath).delete();
                             return true;
                         });
-                        voicePlayer.prepareAsync();
                         voicePlayer.setOnPreparedListener(MediaPlayer::start);
+                        voicePlayer.prepareAsync();
                     } catch (Exception playbackError) {
                         if (voicePlayer != null) {
                             voicePlayer.release();
