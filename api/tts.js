@@ -1,0 +1,63 @@
+const MAX_TEXT_CHARS = 3000;
+
+export default async function handler(req, res) {
+  if (req.method !== "POST") {
+    res.setHeader("Allow", "POST");
+    return res.status(405).json({ error: "Method not allowed" });
+  }
+
+  res.setHeader("Cache-Control", "no-store");
+
+  const apiKey = process.env.ELEVENLABS_API_KEY;
+  const voiceId = process.env.ELEVENLABS_VOICE_ID;
+  if (!apiKey || !voiceId) {
+    return res.status(503).json({
+      code: "VOICE_NOT_CONFIGURED",
+      error: "ElevenLabs voice is not configured"
+    });
+  }
+
+  const text = req.body?.text;
+  if (typeof text !== "string" || !text.trim() || text.length > MAX_TEXT_CHARS) {
+    return res.status(400).json({ error: "text must be a non-empty string (maximum 3000 characters)" });
+  }
+
+  try {
+    const response = await fetch(
+      `https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voiceId)}`,
+      {
+        method: "POST",
+        headers: {
+          "xi-api-key": apiKey,
+          "Content-Type": "application/json",
+          "Accept": "audio/mpeg"
+        },
+        body: JSON.stringify({
+          text,
+          model_id: "eleven_multilingual_v2",
+          voice_settings: {
+            stability: 0.58,
+            similarity_boost: 0.82,
+            style: 0.18,
+            use_speaker_boost: true
+          }
+        }),
+        signal: AbortSignal.timeout(45000)
+      }
+    );
+
+    if (!response.ok) {
+      console.error("ElevenLabs TTS request failed:", response.status);
+      return res.status(502).json({ error: "Voice provider request failed" });
+    }
+
+    const audio = Buffer.from(await response.arrayBuffer());
+    res.setHeader("Content-Type", "audio/mpeg");
+    res.setHeader("Content-Length", String(audio.length));
+    res.setHeader("Cache-Control", "no-store");
+    return res.status(200).send(audio);
+  } catch (error) {
+    console.error("ElevenLabs TTS error:", error.name || "UnknownError");
+    return res.status(502).json({ error: "Voice generation failed" });
+  }
+}
