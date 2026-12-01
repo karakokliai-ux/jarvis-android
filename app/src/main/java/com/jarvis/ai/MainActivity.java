@@ -71,8 +71,25 @@ public class MainActivity extends Activity {
                 }
                 JSONObject response = new JSONObject(responseText.toString());
                 boolean ready = code == 200 && response.optBoolean("ok", false);
-                label = ready ? "● שירות הענן זמין" : "● שירות הענן לא מוגדר";
-                color = ready ? Color.rgb(80, 220, 160) : Color.rgb(235, 190, 80);
+                boolean configured = response.optBoolean("configured", false);
+                boolean providerReachable = response.optBoolean("providerReachable", false);
+                boolean modelAvailable = response.optBoolean("modelAvailable", false);
+                if (ready) {
+                    label = "● מנוע GRAVIS מחובר ומאומת";
+                    color = Color.rgb(80, 220, 160);
+                } else if (!configured) {
+                    label = "● מפתח Groq לא מוגדר";
+                    color = Color.rgb(235, 190, 80);
+                } else if (!providerReachable) {
+                    label = "● Groq לא זמין או שהמפתח נדחה";
+                    color = Color.rgb(235, 190, 80);
+                } else if (!modelAvailable) {
+                    label = "● מודל ה-AI לא זמין";
+                    color = Color.rgb(235, 190, 80);
+                } else {
+                    label = "● שירות הענן לא זמין";
+                    color = Color.rgb(235, 190, 80);
+                }
             } catch (Exception error) {
                 label = "● אין חיבור לשירות הענן";
                 color = Color.RED;
@@ -221,7 +238,7 @@ public class MainActivity extends Activity {
         content.setOrientation(LinearLayout.VERTICAL);
         content.setPadding(0, dp(18), 0, 0);
 
-        addStatusRow(content, "חיבור למנוע AI בענן", "מוגדר בקוד • נבדק בשליחת הודעה", Color.rgb(235, 190, 80));
+        addStatusRow(content, "חיבור למנוע AI בענן", "בדיקת מפתח Groq וזמינות המודל בזמן אמת", Color.rgb(80, 220, 160));
         addStatusRow(content, "זיהוי קולי אישי", "טרם מומש", Color.LTGRAY);
         addStatusRow(content, "אימות ביומטרי ואישור פעולות", "טרם מומש", Color.LTGRAY);
         addStatusRow(content, "שליטה בפעולות Android", "טרם מומשה", Color.LTGRAY);
@@ -320,7 +337,16 @@ public class MainActivity extends Activity {
                     while ((line = reader.readLine()) != null) responseText.append(line);
                 }
                 if (code < 200 || code >= 300) {
-                    throw new Exception("שרת החזיר שגיאה " + code + ": " + responseText);
+                    if (code == 504) {
+                        throw new Exception("שירות ה-AI לא השיב בזמן. אפשר לנסות שוב.");
+                    }
+                    if (code == 502) {
+                        throw new Exception("ספק ה-AI החזיר שגיאה. בדוק את מצב השירות ונסה שוב.");
+                    }
+                    if (code == 413) {
+                        throw new Exception("השיחה ארוכה מדי. התחל שיחה חדשה.");
+                    }
+                    throw new Exception("השרת דחה את הבקשה (קוד " + code + ").");
                 }
 
                 JSONObject response = new JSONObject(responseText.toString());
@@ -340,7 +366,7 @@ public class MainActivity extends Activity {
                 });
             } catch (Exception error) {
                 runOnUiThread(() -> {
-                    addMessage("לא הצלחתי לקבל תשובה מהשרת. " + error.getMessage(), false);
+                    addMessage("לא הצלחתי לקבל תשובה מ-GRAVIS. " + error.getMessage(), false);
                     status.setText("● שגיאת חיבור");
                     status.setTextColor(Color.RED);
                     send.setEnabled(true);
