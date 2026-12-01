@@ -37,6 +37,8 @@ public class MainActivity extends Activity {
     private static final int REQUEST_AUDIO_PERMISSION = 701;
     private static final int REQUEST_SPEECH_INPUT = 702;
     private Button microphone;
+    private Button voiceToggle;
+    private boolean voiceEnabled = true;
 
     private int dp(float value) {
         return (int) (value * getResources().getDisplayMetrics().density);
@@ -120,7 +122,7 @@ public class MainActivity extends Activity {
 
 
     private void speakAnswer(String answer) {
-        if (answer == null || answer.trim().isEmpty()) return;
+        if (!voiceEnabled || answer == null || answer.trim().isEmpty()) return;
         executor.execute(() -> {
             HttpURLConnection connection = null;
             File audioFile = null;
@@ -203,14 +205,35 @@ public class MainActivity extends Activity {
     }
 
     private void initializeHistory() {
-        try {
-            JSONObject system = new JSONObject();
-            system.put("role", "system");
-            system.put("content",
-                "אתה GRAVIS, עוזר אישי חכם. דבר בעברית ברורה, היה מדויק, ענייני וידידותי. " +
-                "אל תטען שביצעת פעולה שלא ביצעת. בקש אישור מפורש לפני כל פעולה חיצונית או רגישה.");
-            history.put(system);
-        } catch (JSONException ignored) { }
+        android.content.SharedPreferences prefs = getSharedPreferences("gravis", MODE_PRIVATE);
+        voiceEnabled = prefs.getBoolean("voice_enabled", true);
+        String saved = prefs.getString("conversation", null);
+        if (saved != null) {
+            try {
+                JSONArray restored = new JSONArray(saved);
+                JSONObject first = restored.optJSONObject(0);
+                if (first != null && "system".equals(first.optString("role"))) {
+                    for (int i = 0; i < restored.length() && i < 40; i++) history.put(restored.getJSONObject(i));
+                }
+            } catch (Exception ignored) { }
+        }
+        if (history.length() == 0) {
+            try {
+                JSONObject system = new JSONObject();
+                system.put("role", "system");
+                system.put("content",
+                    "אתה GRAVIS, עוזר אישי חכם. דבר בעברית ברורה, היה מדויק, ענייני וידידותי. " +
+                    "הפרד בין עובדה, הערכה ודעה כשזה חשוב. אם אינך בטוח, אמור זאת. " +
+                    "אל תטען שביצעת פעולה שלא ביצעת. לעולם אל תבצע פעולה חיצונית, כספית או רגישה בלי להציג מה עומד לקרות ולקבל אישור מפורש באותו רגע.");
+                history.put(system);
+                saveHistory();
+            } catch (JSONException ignored) { }
+        }
+    }
+
+    private void saveHistory() {
+        getSharedPreferences("gravis", MODE_PRIVATE).edit()
+            .putString("conversation", history.toString()).apply();
     }
 
     private TextView text(String value, int size, int color, boolean bold) {
@@ -334,6 +357,10 @@ public class MainActivity extends Activity {
         parent.addView(card, params);
     }
 
+    private void updateVoiceToggle() {
+        if (voiceToggle != null) voiceToggle.setText(voiceEnabled ? "🔊" : "🔇");
+    }
+
     private Button navButton(String label) {
         Button button = new Button(this);
         button.setText(label);
@@ -380,6 +407,22 @@ public class MainActivity extends Activity {
         micParams.setMargins(dp(7), 0, 0, 0);
         bottom.addView(microphone, micParams);
         microphone.setOnClickListener(v -> startVoiceInput());
+
+        voiceToggle = new Button(this);
+        updateVoiceToggle();
+        voiceToggle.setAllCaps(false);
+        voiceToggle.setTextSize(12);
+        voiceToggle.setTextColor(CYAN);
+        voiceToggle.setBackground(shape(Color.rgb(19, 30, 49), 22));
+        LinearLayout.LayoutParams voiceParams = new LinearLayout.LayoutParams(dp(54), dp(49));
+        voiceParams.setMargins(dp(6), 0, 0, 0);
+        bottom.addView(voiceToggle, voiceParams);
+        voiceToggle.setOnClickListener(v -> {
+            voiceEnabled = !voiceEnabled;
+            getSharedPreferences("gravis", MODE_PRIVATE).edit().putBoolean("voice_enabled", voiceEnabled).apply();
+            updateVoiceToggle();
+            Toast.makeText(this, voiceEnabled ? "הקראה קולית הופעלה" : "הקראה קולית הושתקה", Toast.LENGTH_SHORT).show();
+        });
 
         send = new Button(this);
         send.setText("שלח");
@@ -546,6 +589,7 @@ public class MainActivity extends Activity {
                 userMessage.put("role", "user");
                 userMessage.put("content", question);
                 history.put(userMessage);
+                saveHistory();
 
                 JSONObject body = new JSONObject();
                 body.put("messages", history);
@@ -581,6 +625,7 @@ public class MainActivity extends Activity {
                 assistant.put("role", "assistant");
                 assistant.put("content", answer);
                 history.put(assistant);
+                saveHistory();
 
                 runOnUiThread(() -> {
                     addMessage(answer, false);
@@ -601,6 +646,7 @@ public class MainActivity extends Activity {
                         JSONObject last = history.optJSONObject(history.length() - 1);
                         if (last != null && "user".equals(last.optString("role"))) {
                             history.remove(history.length() - 1);
+                            saveHistory();
                         }
                     }
                 });
