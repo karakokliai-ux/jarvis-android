@@ -1,6 +1,7 @@
 package com.jarvis.ai;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.os.Bundle;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -39,6 +40,7 @@ public class MainActivity extends Activity {
     private Button microphone;
     private Button voiceToggle;
     private boolean voiceEnabled = true;
+    private final ApprovalGate approvalGate = new ApprovalGate();
 
     private int dp(float value) {
         return (int) (value * getResources().getDisplayMetrics().density);
@@ -462,10 +464,19 @@ public class MainActivity extends Activity {
         content.setPadding(0, dp(18), 0, 0);
 
         addStatusRow(content, "חיבור למנוע AI בענן", "בדיקת מפתח Groq וזמינות המודל בזמן אמת", Color.rgb(80, 220, 160));
-        addStatusRow(content, "זיהוי קולי אישי", "טרם מומש", Color.LTGRAY);
-        addStatusRow(content, "אימות ביומטרי ואישור פעולות", "טרם מומש", Color.LTGRAY);
+        addStatusRow(content, "אישור מפורש חד-פעמי", "בדיקת ממשק אישור בלבד • עדיין לא מחובר לפעולות Android", Color.rgb(235, 190, 80));
+        addStatusRow(content, "זיהוי קולי אישי ואימות ביומטרי", "טרם מומשו", Color.LTGRAY);
         addStatusRow(content, "שליטה בפעולות Android", "טרם מומשה", Color.LTGRAY);
+        addStatusRow(content, "מודיעין פיננסי ושבעת הסוכנים", "טרם מומשו", Color.LTGRAY);
         addStatusRow(content, "מחוות ידיים וחלונות", "טרם מומשו", Color.LTGRAY);
+
+        Button approvalTest = navButton("בדיקת אישור חד-פעמי (ללא פעולה)");
+        approvalTest.setTextColor(Color.WHITE);
+        approvalTest.setBackground(shape(Color.rgb(0, 115, 145), 16));
+        LinearLayout.LayoutParams approvalParams = new LinearLayout.LayoutParams(-1, dp(50));
+        approvalParams.setMargins(0, dp(8), 0, dp(8));
+        content.addView(approvalTest, approvalParams);
+        approvalTest.setOnClickListener(v -> showApprovalTest());
 
         TextView note = text(
             "הערה: המסך הזה מציג מצב פיתוח אמיתי. אין עדיין רישום קול או אימות בעלים פעיל, ולא תתבצע פעולה בטלפון בלי הרשאה ואישור מפורש.",
@@ -478,6 +489,49 @@ public class MainActivity extends Activity {
 
         root.addView(content, new LinearLayout.LayoutParams(-1, 0, 1));
         setContentView(root);
+    }
+
+    private void showApprovalTest() {
+        final String action = "בדיקת מנגנון האישור בלבד. לא תישלח הודעה ולא תתבצע פעולה בטלפון.";
+        final ApprovalGate.PendingApproval request;
+        try {
+            request = approvalGate.request(action, System.currentTimeMillis());
+        } catch (Exception error) {
+            Toast.makeText(this, "לא ניתן ליצור בקשת אישור", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setPadding(dp(20), dp(8), dp(20), 0);
+        TextView description = text(action + "\n\nתוקף הבקשה: 60 שניות. כדי לבדוק את מנגנון האישור, הקלד בדיוק: מאשר", 14, Color.WHITE, false);
+        panel.addView(description);
+        EditText confirmation = new EditText(this);
+        confirmation.setSingleLine(true);
+        confirmation.setHint("הקלד: מאשר");
+        confirmation.setTextColor(Color.WHITE);
+        confirmation.setHintTextColor(Color.GRAY);
+        panel.addView(confirmation);
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+            .setTitle("אישור פעולה")
+            .setView(panel)
+            .setNegativeButton("ביטול", (d, which) -> approvalGate.cancel(request.requestId))
+            .setPositiveButton("אשר בדיקה", null)
+            .create();
+        dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(button -> {
+            boolean accepted = approvalGate.consume(request.requestId,
+                confirmation.getText().toString(), System.currentTimeMillis());
+            if (accepted) {
+                Toast.makeText(this, "האישור החד-פעמי אומת. לא בוצעה פעולה.", Toast.LENGTH_LONG).show();
+                dialog.dismiss();
+            } else {
+                Toast.makeText(this, "האישור נדחה או שפג תוקפו.", Toast.LENGTH_SHORT).show();
+                approvalGate.cancel(request.requestId);
+                dialog.dismiss();
+            }
+        }));
+        dialog.show();
     }
 
     private void addStatusRow(LinearLayout parent, String title, String detail, int color) {
