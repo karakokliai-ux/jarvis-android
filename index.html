@@ -33,7 +33,7 @@ body::before{
  position:fixed;inset:0;pointer-events:none;z-index:10;opacity:.08;
  background:repeating-linear-gradient(transparent 0px,transparent 3px,#00dfff 4px);
 }
-.app{width:min(100%,560px);min-height:100vh;margin:auto;padding:22px 18px 30px;position:relative}
+.app{width:min(100%,900px);min-height:100vh;margin:auto;padding:22px clamp(16px,3vw,32px) 30px;position:relative}
 header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding-bottom:15px}
 .brand{font-family:Orbitron,sans-serif;font-size:23px;letter-spacing:4px;color:var(--cyan);text-shadow:0 0 18px #00cfff}
 .brand small{display:block;font:10px Orbitron,sans-serif;letter-spacing:3px;color:#75aebe;margin-top:5px}
@@ -170,6 +170,21 @@ function setStatus(text,color){
  $('aiStatus').style.color=color;
 }
 
+// Check the shared cloud service when the same web app opens on desktop or mobile.
+async function checkServiceStatus(){
+ try{
+  const response=await fetch('/api/health',{method:'GET',cache:'no-store'});
+  const data=await response.json();
+  if(response.ok && data.ok){
+   setStatus('SERVICE READY','#57ffb2');
+  }else{
+   setStatus('SERVICE UNAVAILABLE','#ff7777');
+  }
+ }catch(error){
+  setStatus('OFFLINE','#ff7777');
+ }
+}
+
 function speak(text){
  if(!window.speechSynthesis)return;
  window.speechSynthesis.cancel();
@@ -241,6 +256,8 @@ async function sendMessage(){
   $('mic').disabled=false;
  }
 }
+
+checkServiceStatus();
 
 $('send').addEventListener('click',sendMessage);
 
