@@ -163,6 +163,7 @@ function addMessage(text,type){
  el.textContent=text;
  $('messages').appendChild(el);
  $('messages').scrollTop=$('messages').scrollHeight;
+ return el;
 }
 
 function setStatus(text,color){
@@ -170,12 +171,32 @@ function setStatus(text,color){
  $('aiStatus').style.color=color;
 }
 
-function speak(text){
+async function speak(text){
+ if(!text)return;
+ // Prefer the configured GRAVIS voice; fall back to the device's Hebrew voice.
+ try{
+  const response=await fetch('/api/tts',{
+   method:'POST',
+   headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({text:String(text).slice(0,3000)})
+  });
+  if(response.ok){
+   const audioBlob=await response.blob();
+   const audioUrl=URL.createObjectURL(audioBlob);
+   const audio=new Audio(audioUrl);
+   audio.onended=()=>URL.revokeObjectURL(audioUrl);
+   audio.onerror=()=>URL.revokeObjectURL(audioUrl);
+   await audio.play();
+   return;
+  }
+ }catch(error){
+  console.warn('GRAVIS cloud voice unavailable; using device voice.',error);
+ }
  if(!window.speechSynthesis)return;
  window.speechSynthesis.cancel();
  const utterance=new SpeechSynthesisUtterance(text);
  utterance.lang='he-IL';
- utterance.rate=1;
+ utterance.rate=0.96;
  window.speechSynthesis.speak(utterance);
 }
 
@@ -193,6 +214,8 @@ async function sendMessage(){
  $('mic').disabled=true;
  setStatus('CONNECTING','#ffc66b');
 
+ // The API accepts at most 40 messages. Keep the system prompt and the newest context.
+ while(conversation.length>=40) conversation.splice(1,2);
  conversation.push({role:'user',content:text});
 
  const loading=addMessage('GRAVIS מעבד את הבקשה...','ai');
