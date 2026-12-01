@@ -73,6 +73,34 @@ button:active{background:rgba(0,220,255,.3)}
 .mic{width:100%;margin-top:12px;height:48px;font:12px Orbitron,sans-serif;letter-spacing:2px;background:linear-gradient(90deg,rgba(0,100,180,.2),rgba(0,220,255,.15));box-shadow:0 0 18px rgba(0,210,255,.12)}
 footer{text-align:center;margin-top:20px;color:#477b8c;font:9px Orbitron,sans-serif;letter-spacing:2px}
 @media(max-width:380px){.core-wrap{height:280px}.core{width:150px;height:150px}.orbit{width:230px;height:230px}.orbit.two{width:260px;height:260px}}
+
+/* GRAVIS unified command center */
+.command-center{margin:18px 0;display:grid;gap:12px}
+.cc-nav{display:flex;gap:8px;overflow-x:auto;padding:2px 0 8px}
+.cc-nav button{white-space:nowrap;min-height:40px}
+.cc-nav button.active{background:rgba(0,225,255,.28);box-shadow:0 0 16px rgba(0,225,255,.2)}
+.cc-view{display:none}.cc-view.active{display:block}
+.cc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.cc-tile{background:rgba(0,150,220,.07);border:1px solid rgba(0,210,255,.17);border-radius:10px;padding:12px;min-width:0}
+.cc-tile strong{display:block;color:var(--cyan);font:11px Orbitron,sans-serif;letter-spacing:1px;margin-bottom:7px}
+.cc-tile p{font-size:12px;color:#a5d8e4;line-height:1.6;margin:0}
+.cc-tag{font:9px Orbitron,sans-serif;color:#ffc66b}
+.cc-wide{grid-column:1/-1}
+.cc-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.cc-actions button{min-height:38px;padding:8px 12px}
+.cc-list{display:grid;gap:8px}
+.cc-item{display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid rgba(0,210,255,.12);padding:8px 0;font-size:12px}
+.cc-item:last-child{border:0}
+.cc-note{font-size:11px;color:#83aebc;line-height:1.6;margin-top:10px}
+.cc-input{width:100%;margin-top:8px}
+.cc-modal{position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:30;display:none;align-items:center;justify-content:center;padding:18px}
+.cc-modal.open{display:flex}
+.cc-dialog{width:min(100%,440px);background:#071b2b;border:1px solid var(--cyan);border-radius:14px;padding:18px;box-shadow:0 0 35px rgba(0,225,255,.2)}
+.cc-dialog h3{font:14px Orbitron,sans-serif;color:var(--cyan)}
+.cc-dialog p{font-size:13px;line-height:1.7}
+.cc-dialog .cc-actions button{min-height:42px}
+@media(max-width:520px){.cc-grid{grid-template-columns:1fr}.cc-wide{grid-column:auto}.cc-nav button{font-size:11px;padding:8px 10px}}
+
 </style>
 </head>
 
@@ -93,6 +121,73 @@ footer{text-align:center;margin-top:20px;color:#477b8c;font:9px Orbitron,sans-se
  <div class="core"><div class="core-inner">G</div></div>
  <div class="center-label" id="coreLabel">AWAITING COMMAND</div>
 </section>
+
+
+<section class="command-center">
+ <div class="panel">
+  <div class="panel-title">GRAVIS // COMMAND DECK</div>
+  <div class="cc-nav" role="tablist">
+   <button class="active" data-cc-tab="overview">מרכז שליטה</button>
+   <button data-cc-tab="agents">סוכנים</button>
+   <button data-cc-tab="safety">אבטחה ואישורים</button>
+   <button data-cc-tab="finance">מודיעין פיננסי</button>
+   <button data-cc-tab="android">Android וקול</button>
+  </div>
+  <div class="cc-view active" id="cc-overview">
+   <div class="cc-grid">
+    <div class="cc-tile"><strong>CORE INTELLIGENCE</strong><p>מנוע השיחה המרכזי מחובר ל-Groq דרך שרת GRAVIS. השיחה נשמרת בזיכרון הדף הנוכחי.</p><span class="cc-tag">CLOUD MODEL</span></div>
+    <div class="cc-tile"><strong>VOICE INTERFACE</strong><p>זיהוי קולי בדפדפן ודיבור מקומי זמינים בהתאם לתמיכת המכשיר. קול ElevenLabs תלוי בהגדרת מפתח ומזהה קול.</p><span class="cc-tag">PARTIAL CONNECTION</span></div>
+    <div class="cc-tile"><strong>MISSION CONTROL</strong><p>לוח משימות מקומי לניהול היעדים והשלבים של GRAVIS.</p><span class="cc-tag">LOCAL WORKSPACE</span></div>
+    <div class="cc-tile"><strong>SECURITY GATE</strong><p>תצוגת בקשת אישור לפני פעולה. היא אינה מעניקה הרשאות Android ואינה מבצעת פעולה חיצונית.</p><span class="cc-tag">PREVIEW ONLY</span></div>
+   </div>
+  </div>
+  <div class="cc-view" id="cc-agents">
+   <div class="cc-grid">
+    <div class="cc-tile"><strong>01 // COMMAND</strong><p>תכנון, תעדוף ותיאום בין מודולים.</p></div>
+    <div class="cc-tile"><strong>02 // RESEARCH</strong><p>איסוף מידע, הצלבת מקורות וסיכום.</p></div>
+    <div class="cc-tile"><strong>03 // FINANCE</strong><p>ניתוח שווקים, סיכונים ומעקב.</p></div>
+    <div class="cc-tile"><strong>04 // SECURITY</strong><p>בדיקת סיכונים ואישור פעולות.</p></div>
+    <div class="cc-tile"><strong>05 // ANDROID</strong><p>תכנון פקודות למכשיר; דורש אפליקציית Android והרשאות.</p></div>
+    <div class="cc-tile"><strong>06 // VOICE</strong><p>זיהוי דיבור, תמלול והקראה.</p></div>
+    <div class="cc-tile cc-wide"><strong>07 // MEMORY</strong><p>תכנון זיכרון מתמשך ומאובטח. כרגע אין מאגר זיכרון ייעודי מחובר.</p></div>
+   </div>
+   <p class="cc-note">אלה שבעה מודולים מוגדרים בממשק ובארכיטקטורה, לא שבעה תהליכי AI עצמאיים שרצים ברקע.</p>
+  </div>
+  <div class="cc-view" id="cc-safety">
+   <div class="cc-tile">
+    <strong>ACTION APPROVAL PREVIEW</strong>
+    <p>הזן פעולה כדי להציג מסך אישור. אישור כאן הוא הדגמת ממשק בלבד ואינו מפעיל SMS, שיחות, תשלומים או פקודות במכשיר.</p>
+    <input class="cc-input" id="cc-action" placeholder="לדוגמה: שלח הודעה ל...">
+    <div class="cc-actions"><button id="cc-preview">הצג בקשת אישור</button></div>
+    <div id="cc-approval-result" class="cc-note">אין פעולות ממתינות.</div>
+   </div>
+   <p class="cc-note">אבטחה אמיתית דורשת אימות משתמש בצד שרת, תוקף חד-פעמי, אימות חוזר, יומן ביקורת והרשאות Android מוגבלות. לא נסמן זאת כמופעל לפני מימוש ובדיקה.</p>
+  </div>
+  <div class="cc-view" id="cc-finance">
+   <div class="cc-grid">
+    <div class="cc-tile"><strong>GLOBAL MARKETS</strong><p>מודול מתוכנן לחדשות, מדדים, מניות, ריביות ומטבעות.</p><span class="cc-tag">DATA FEED NOT CONNECTED</span></div>
+    <div class="cc-tile"><strong>ISRAEL MARKETS</strong><p>מודול מתוכנן לתל אביב, אג"ח, שקל ונתוני מאקרו.</p><span class="cc-tag">DATA FEED NOT CONNECTED</span></div>
+    <div class="cc-tile cc-wide"><strong>PORTFOLIO & RISK</strong><p>ניתוח סיכונים, תרחישים ואופק השקעה. לא יופקו המלצות קנייה על בסיס נתונים חסרים או לא מעודכנים.</p></div>
+   </div>
+  </div>
+  <div class="cc-view" id="cc-android">
+   <div class="cc-grid">
+    <div class="cc-tile"><strong>VOICE INPUT</strong><p>לחצן המיקרופון הקיים משתמש בזיהוי הקולי של הדפדפן או בגשר Android אם הוא מוטמע באפליקציה.</p></div>
+    <div class="cc-tile"><strong>VOICE OUTPUT</strong><p>הקראה מקומית זמינה כגיבוי. ElevenLabs מחייב הגדרה תקינה של API key ו-Voice ID.</p></div>
+    <div class="cc-tile cc-wide"><strong>DEVICE CONTROL</strong><p>פתיחת אפליקציות, הודעות, שיחות, אנשי קשר, לוח שנה ומחוות דורשים אפליקציית Android מקורית, הרשאות מפורשות ומנגנון אישור. אתר לבדו אינו מקבל גישה מלאה למכשיר.</p></div>
+   </div>
+  </div>
+ </div>
+ <div class="panel">
+  <div class="panel-title">MISSION QUEUE // LOCAL TASKS</div>
+  <div class="input-row"><input id="cc-task-input" placeholder="הוסף יעד או משימה ל-GRAVIS"><button id="cc-add-task">הוסף</button></div>
+  <div class="cc-list" id="cc-task-list"><div class="cc-item">בנה ליבת אישורים מאובטחת <span class="cc-tag">NEXT</span></div><div class="cc-item">חבר ספק נתוני שוק <span class="cc-tag">PLANNED</span></div><div class="cc-item">חבר אפליקציית Android <span class="cc-tag">PLANNED</span></div></div>
+  <p class="cc-note">המשימות נשמרות בדפדפן במכשיר זה בלבד; עדיין אין סנכרון בין מכשירים.</p>
+ </div>
+</section>
+<div class="cc-modal" id="cc-modal" role="dialog" aria-modal="true" aria-labelledby="cc-modal-title">
+ <div class="cc-dialog"><h3 id="cc-modal-title">GRAVIS // אישור פעולה</h3><p id="cc-modal-text"></p><p class="cc-note">זהו מסך הדגמה בלבד. לא תתבצע פעולה חיצונית.</p><div class="cc-actions"><button id="cc-cancel">ביטול</button><button id="cc-confirm">הבנתי — אישור הדגמה</button></div></div>
+</div>
 
 <section class="metrics">
  <div class="metric"><strong id="battery">--</strong><span>BATTERY</span></div>
@@ -354,5 +449,51 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
 }
 
 </script>
+
+<script>
+(function(){
+ const tabs=document.querySelectorAll('[data-cc-tab]');
+ tabs.forEach(btn=>btn.addEventListener('click',()=>{
+  tabs.forEach(x=>x.classList.toggle('active',x===btn));
+  document.querySelectorAll('.cc-view').forEach(v=>v.classList.toggle('active',v.id==='cc-'+btn.dataset.ccTab));
+ }));
+ const input=document.getElementById('cc-task-input'), list=document.getElementById('cc-task-list');
+ function loadTasks(){
+  try{
+   const tasks=JSON.parse(localStorage.getItem('gravis_tasks')||'[]');
+   tasks.forEach(t=>addTask(t,false));
+  }catch(e){}
+ }
+ function addTask(value,save=true){
+  const item=document.createElement('div');item.className='cc-item';
+  const label=document.createElement('span');label.textContent=value;
+  const done=document.createElement('button');done.textContent='הושלם';
+  done.addEventListener('click',()=>{item.remove();persistTasks()});
+  item.append(label,done);list.appendChild(item);
+  if(save)persistTasks();
+ }
+ function persistTasks(){
+  const tasks=[...list.querySelectorAll('.cc-item span:first-child')].map(x=>x.textContent);
+  try{localStorage.setItem('gravis_tasks',JSON.stringify(tasks))}catch(e){}
+ }
+ document.getElementById('cc-add-task').addEventListener('click',()=>{
+  const value=input.value.trim();if(!value)return;addTask(value);input.value='';
+ });
+ input.addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('cc-add-task').click()});
+ loadTasks();
+ const modal=document.getElementById('cc-modal'), action=document.getElementById('cc-action');
+ document.getElementById('cc-preview').addEventListener('click',()=>{
+  const value=action.value.trim();if(!value)return;
+  document.getElementById('cc-modal-text').textContent='הפעולה המבוקשת: '+value;
+  modal.classList.add('open');
+ });
+ document.getElementById('cc-cancel').addEventListener('click',()=>modal.classList.remove('open'));
+ document.getElementById('cc-confirm').addEventListener('click',()=>{
+  document.getElementById('cc-approval-result').textContent='אישור הדגמה נרשם בממשק בלבד: '+action.value.trim();
+  modal.classList.remove('open');
+ });
+})();
+</script>
+
 </body>
 </html>
