@@ -45,6 +45,49 @@ public class MainActivity extends Activity {
         getWindow().setNavigationBarColor(BG);
         initializeHistory();
         showChat();
+        checkServiceStatus();
+    }
+
+    private void checkServiceStatus() {
+        executor.execute(() -> {
+            HttpURLConnection connection = null;
+            String label;
+            int color;
+            try {
+                URL url = new URL(CHAT_URL.replace("/api/chat", "/api/health"));
+                connection = (HttpURLConnection) url.openConnection();
+                connection.setRequestMethod("GET");
+                connection.setConnectTimeout(8000);
+                connection.setReadTimeout(8000);
+                int code = connection.getResponseCode();
+                InputStream stream = (code >= 200 && code < 300)
+                    ? connection.getInputStream() : connection.getErrorStream();
+                StringBuilder responseText = new StringBuilder();
+                if (stream != null) {
+                    try (BufferedReader reader = new BufferedReader(new InputStreamReader(stream, "UTF-8"))) {
+                        String line;
+                        while ((line = reader.readLine()) != null) responseText.append(line);
+                    }
+                }
+                JSONObject response = new JSONObject(responseText.toString());
+                boolean ready = code == 200 && response.optBoolean("ok", false);
+                label = ready ? "● שירות הענן זמין" : "● שירות הענן לא מוגדר";
+                color = ready ? Color.rgb(80, 220, 160) : Color.rgb(235, 190, 80);
+            } catch (Exception error) {
+                label = "● אין חיבור לשירות הענן";
+                color = Color.RED;
+            } finally {
+                if (connection != null) connection.disconnect();
+            }
+            final String resultLabel = label;
+            final int resultColor = color;
+            runOnUiThread(() -> {
+                if (status != null) {
+                    status.setText(resultLabel);
+                    status.setTextColor(resultColor);
+                }
+            });
+        });
     }
 
     private void initializeHistory() {
