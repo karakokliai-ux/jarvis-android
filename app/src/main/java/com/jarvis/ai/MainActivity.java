@@ -8,6 +8,8 @@ import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.*;
+import android.speech.tts.TextToSpeech;
+import java.util.Locale;
 import org.json.*;
 import java.net.*;
 import java.io.*;
@@ -26,6 +28,8 @@ public class MainActivity extends Activity {
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private final JSONArray history = new JSONArray();
     private boolean requestInFlight = false;
+    private TextToSpeech speechEngine;
+    private boolean speechReady = false;
 
     private int dp(float value) {
         return (int) (value * getResources().getDisplayMetrics().density);
@@ -44,6 +48,7 @@ public class MainActivity extends Activity {
         getWindow().setStatusBarColor(BG);
         getWindow().setNavigationBarColor(BG);
         initializeHistory();
+        initializeSpeech();
         showHome();
         checkServiceStatus();
     }
@@ -105,6 +110,29 @@ public class MainActivity extends Activity {
                 }
             });
         });
+    }
+
+
+    private void initializeSpeech() {
+        speechEngine = new TextToSpeech(this, result -> {
+            if (result == TextToSpeech.SUCCESS) {
+                int languageResult = speechEngine.setLanguage(new Locale("he", "IL"));
+                speechReady = languageResult != TextToSpeech.LANG_MISSING_DATA
+                    && languageResult != TextToSpeech.LANG_NOT_SUPPORTED;
+                if (speechReady) {
+                    speechEngine.setSpeechRate(0.96f);
+                    speechEngine.setPitch(0.92f);
+                }
+            } else {
+                speechReady = false;
+            }
+        });
+    }
+
+    private void speakAnswer(String answer) {
+        if (speechEngine != null && speechReady && answer != null && !answer.trim().isEmpty()) {
+            speechEngine.speak(answer, TextToSpeech.QUEUE_FLUSH, null, "gravis-answer");
+        }
     }
 
     private void initializeHistory() {
@@ -433,6 +461,7 @@ public class MainActivity extends Activity {
 
                 runOnUiThread(() -> {
                     addMessage(answer, false);
+                    speakAnswer(answer);
                     status.setText("● תגובה התקבלה מהשרת");
                     status.setTextColor(Color.rgb(80, 220, 160));
                     send.setEnabled(true);
@@ -462,5 +491,10 @@ public class MainActivity extends Activity {
     protected void onDestroy() {
         super.onDestroy();
         executor.shutdownNow();
+        if (speechEngine != null) {
+            speechEngine.stop();
+            speechEngine.shutdown();
+            speechEngine = null;
+        }
     }
 }
