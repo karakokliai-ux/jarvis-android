@@ -8,6 +8,13 @@ import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.*;
+import android.speech.tts.TextToSpeech;
+import android.speech.RecognizerIntent;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.Manifest;
+import java.util.Locale;
+import java.util.ArrayList;
 import org.json.*;
 import java.net.*;
 import java.io.*;
@@ -26,6 +33,11 @@ public class MainActivity extends Activity {
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private final JSONArray history = new JSONArray();
     private boolean requestInFlight = false;
+    private TextToSpeech speechEngine;
+    private boolean speechReady = false;
+    private static final int REQUEST_AUDIO_PERMISSION = 701;
+    private static final int REQUEST_SPEECH_INPUT = 702;
+    private Button microphone;
 
     private int dp(float value) {
         return (int) (value * getResources().getDisplayMetrics().density);
@@ -44,6 +56,7 @@ public class MainActivity extends Activity {
         getWindow().setStatusBarColor(BG);
         getWindow().setNavigationBarColor(BG);
         initializeHistory();
+        initializeSpeech();
         showHome();
         checkServiceStatus();
     }
@@ -105,6 +118,29 @@ public class MainActivity extends Activity {
                 }
             });
         });
+    }
+
+
+    private void initializeSpeech() {
+        speechEngine = new TextToSpeech(this, result -> {
+            if (result == TextToSpeech.SUCCESS) {
+                int languageResult = speechEngine.setLanguage(new Locale("he", "IL"));
+                speechReady = languageResult != TextToSpeech.LANG_MISSING_DATA
+                    && languageResult != TextToSpeech.LANG_NOT_SUPPORTED;
+                if (speechReady) {
+                    speechEngine.setSpeechRate(0.96f);
+                    speechEngine.setPitch(0.92f);
+                }
+            } else {
+                speechReady = false;
+            }
+        });
+    }
+
+    private void speakAnswer(String answer) {
+        if (speechEngine != null && speechReady && answer != null && !answer.trim().isEmpty()) {
+            speechEngine.speak(answer, TextToSpeech.QUEUE_FLUSH, null, "gravis-answer");
+        }
     }
 
     private void initializeHistory() {
@@ -275,6 +311,17 @@ public class MainActivity extends Activity {
         input.setBackground(shape(Color.rgb(19, 30, 49), 22));
         bottom.addView(input, new LinearLayout.LayoutParams(0, -2, 1));
 
+        microphone = new Button(this);
+        microphone.setText("🎙");
+        microphone.setTextSize(17);
+        microphone.setAllCaps(false);
+        microphone.setTextColor(CYAN);
+        microphone.setBackground(shape(Color.rgb(19, 30, 49), 22));
+        LinearLayout.LayoutParams micParams = new LinearLayout.LayoutParams(dp(52), dp(49));
+        micParams.setMargins(dp(7), 0, 0, 0);
+        bottom.addView(microphone, micParams);
+        microphone.setOnClickListener(v -> startVoiceInput());
+
         send = new Button(this);
         send.setText("שלח");
         send.setTextColor(Color.BLACK);
@@ -362,6 +409,51 @@ public class MainActivity extends Activity {
         scroll.post(() -> scroll.fullScroll(View.FOCUS_DOWN));
     }
 
+    private void startVoiceInput() {
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, REQUEST_AUDIO_PERMISSION);
+            return;
+        }
+        launchSpeechRecognizer();
+    }
+
+    private void launchSpeechRecognizer() {
+        try {
+            Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+            intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+            intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "he-IL");
+            intent.putExtra(RecognizerIntent.EXTRA_PROMPT, "דבר אל GRAVIS בעברית");
+            intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
+            startActivityForResult(intent, REQUEST_SPEECH_INPUT);
+        } catch (Exception error) {
+            Toast.makeText(this, "שירות זיהוי הדיבור אינו זמין במכשיר כרגע", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == REQUEST_AUDIO_PERMISSION) {
+            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                launchSpeechRecognizer();
+            } else {
+                Toast.makeText(this, "נדרשת הרשאת מיקרופון כדי לדבר עם GRAVIS", Toast.LENGTH_LONG).show();
+            }
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQUEST_SPEECH_INPUT && resultCode == RESULT_OK && data != null) {
+            ArrayList<String> results = data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
+            if (results != null && !results.isEmpty() && input != null) {
+                input.setText(results.get(0));
+                input.setSelection(input.getText().length());
+            }
+        }
+    }
+
     private void sendMessage() {
         if (requestInFlight || input == null) return;
         String question = input.getText().toString().trim();
@@ -433,6 +525,7 @@ public class MainActivity extends Activity {
 
                 runOnUiThread(() -> {
                     addMessage(answer, false);
+                    speakAnswer(answer);
                     status.setText("● תגובה התקבלה מהשרת");
                     status.setTextColor(Color.rgb(80, 220, 160));
                     send.setEnabled(true);
@@ -462,5 +555,10 @@ public class MainActivity extends Activity {
     protected void onDestroy() {
         super.onDestroy();
         executor.shutdownNow();
+        if (speechEngine != null) {
+            speechEngine.stop();
+            speechEngine.shutdown();
+            speechEngine = null;
+        }
     }
 }
