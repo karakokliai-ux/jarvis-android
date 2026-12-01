@@ -293,7 +293,25 @@ const SpeechRecognition=
 
 let recognition;
 
-if(SpeechRecognition){
+// Android app uses the native Hebrew speech recognizer through a small bridge.
+window.onNativeVoiceResult = text => {
+ $('coreWrap').classList.remove('listening');
+ $('coreLabel').textContent='PROCESSING COMMAND';
+ $('voiceStatus').textContent='STANDBY';
+ $('mic').textContent='◉ ACTIVATE VOICE';
+ $('command').value=text;
+ sendMessage();
+};
+
+if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'function'){
+ $('mic').addEventListener('click',()=>{
+  $('coreWrap').classList.add('listening');
+  $('coreLabel').textContent='LISTENING...';
+  $('voiceStatus').textContent='LISTENING';
+  $('mic').textContent='◉ LISTENING...';
+  window.AndroidGravis.startVoiceInput();
+ });
+}else if(SpeechRecognition){
  recognition=new SpeechRecognition();
  recognition.lang='he-IL';
  recognition.continuous=false;
