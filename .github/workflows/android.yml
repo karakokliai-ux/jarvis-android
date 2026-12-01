@@ -9,6 +9,9 @@ on:
     branches:
       - main
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -36,3 +39,15 @@ jobs:
         with:
           name: JARVIS-APK
           path: app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Publish installable APK release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: gravis-apk-${{ github.run_number }}
+          name: GRAVIS Android APK ${{ github.run_number }}
+          body: |
+            Automatically built debug APK from the main branch.
+            Install only on your own Android device. Android may ask you to allow installation from this source.
+          files: app/build/outputs/apk/debug/app-debug.apk
+          make_latest: true
