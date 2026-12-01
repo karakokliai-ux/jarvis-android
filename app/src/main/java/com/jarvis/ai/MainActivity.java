@@ -44,7 +44,7 @@ public class MainActivity extends Activity {
         getWindow().setStatusBarColor(BG);
         getWindow().setNavigationBarColor(BG);
         initializeHistory();
-        showChat();
+        showHome();
         checkServiceStatus();
     }
 
@@ -155,14 +155,88 @@ public class MainActivity extends Activity {
         LinearLayout nav = new LinearLayout(this);
         nav.setOrientation(LinearLayout.HORIZONTAL);
         nav.setGravity(Gravity.CENTER);
+        Button homeTab = navButton("ראשי");
+        homeTab.setOnClickListener(v -> showHome());
         Button chatTab = navButton("צ'אט");
         chatTab.setOnClickListener(v -> showChat());
         Button systemTab = navButton("מערכת");
         systemTab.setOnClickListener(v -> showSystem());
+        nav.addView(homeTab, new LinearLayout.LayoutParams(0, dp(44), 1));
         nav.addView(chatTab, new LinearLayout.LayoutParams(0, dp(44), 1));
         nav.addView(systemTab, new LinearLayout.LayoutParams(0, dp(44), 1));
         root.addView(nav);
         return root;
+    }
+
+    private void showHome() {
+        pageBase("מרכז הפיקוד • GRAVIS AI");
+        ScrollView dashboard = new ScrollView(this);
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(0, dp(14), 0, dp(18));
+        dashboard.addView(content);
+
+        LinearLayout core = new LinearLayout(this);
+        core.setOrientation(LinearLayout.VERTICAL);
+        core.setGravity(Gravity.CENTER);
+        core.setPadding(dp(18), dp(24), dp(18), dp(24));
+        core.setBackground(shape(Color.rgb(12, 34, 54), 24));
+        TextView orb = text("◉", 54, CYAN, true);
+        orb.setGravity(Gravity.CENTER);
+        core.addView(orb);
+        TextView name = text("GRAVIS", 25, Color.WHITE, true);
+        name.setGravity(Gravity.CENTER);
+        name.setLetterSpacing(0.18f);
+        core.addView(name);
+        TextView tagline = text("PERSONAL AI COMMAND CENTER", 10, Color.rgb(110, 205, 225), true);
+        tagline.setGravity(Gravity.CENTER);
+        tagline.setPadding(0, dp(5), 0, 0);
+        core.addView(tagline);
+        TextView coreState = text("ליבת המערכת • בדיקת חיבור מתבצעת", 12, Color.rgb(175, 205, 220), false);
+        coreState.setGravity(Gravity.CENTER);
+        coreState.setPadding(0, dp(12), 0, 0);
+        core.addView(coreState);
+        content.addView(core, new LinearLayout.LayoutParams(-1, -2));
+
+        TextView section = text("מרכזי המערכת", 17, Color.WHITE, true);
+        section.setPadding(dp(2), dp(20), 0, dp(10));
+        content.addView(section);
+
+        addModuleCard(content, "01  •  המוח המרכזי", "שיחה חכמה בעברית וחיבור למנוע הענן", "זמין לבדיקה", Color.rgb(80, 220, 160));
+        addModuleCard(content, "02  •  שבעת הסוכנים", "חלוקת משימות למחקר, תכנון, ביצוע ובקרה", "בתכנון • טרם מומש", Color.LTGRAY);
+        addModuleCard(content, "03  •  מודיעין פיננסי", "חדשות שוק, ניתוח ומעקב אחר הזדמנויות", "בתכנון • טרם מומש", Color.LTGRAY);
+        addModuleCard(content, "04  •  אבטחה והרשאות", "אימות בעלים ואישור חד־פעמי לכל פעולה רגישה", "בתכנון • טרם מומש", Color.LTGRAY);
+        addModuleCard(content, "05  •  קול ושליטה", "הפעלה קולית ופעולות Android בהרשאה", "בתכנון • טרם מומש", Color.LTGRAY);
+        addModuleCard(content, "06  •  ממשק מחוות", "חלונות אינטראקטיביים ושליטה בתנועות ידיים", "בתכנון • טרם מומש", Color.LTGRAY);
+
+        Button openChat = navButton("פתח שיחה עם GRAVIS");
+        openChat.setTextSize(15);
+        openChat.setBackground(shape(Color.rgb(0, 160, 195), 18));
+        openChat.setTextColor(Color.WHITE);
+        LinearLayout.LayoutParams actionParams = new LinearLayout.LayoutParams(-1, dp(52));
+        actionParams.setMargins(0, dp(14), 0, dp(4));
+        content.addView(openChat, actionParams);
+        openChat.setOnClickListener(v -> showChat());
+
+        root.addView(dashboard, new LinearLayout.LayoutParams(-1, 0, 1));
+        setContentView(root);
+    }
+
+    private void addModuleCard(LinearLayout parent, String headingText, String detailText, String stateText, int stateColor) {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(14), dp(12), dp(14), dp(12));
+        card.setBackground(shape(Color.rgb(17, 29, 47), 16));
+        TextView heading = text(headingText, 15, Color.WHITE, true);
+        TextView detail = text(detailText, 12, Color.rgb(165, 185, 202), false);
+        detail.setPadding(0, dp(5), 0, dp(7));
+        TextView state = text("● " + stateText, 11, stateColor, true);
+        card.addView(heading);
+        card.addView(detail);
+        card.addView(state);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
+        params.setMargins(0, 0, 0, dp(9));
+        parent.addView(card, params);
     }
 
     private Button navButton(String label) {
