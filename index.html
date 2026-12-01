@@ -151,7 +151,14 @@ footer{text-align:center;margin-top:20px;color:#477b8c;font:9px Orbitron,sans-se
     <div class="cc-tile"><strong>06 // VOICE</strong><p>זיהוי דיבור, תמלול והקראה.</p></div>
     <div class="cc-tile cc-wide"><strong>07 // MEMORY</strong><p>תכנון זיכרון מתמשך ומאובטח. כרגע אין מאגר זיכרון ייעודי מחובר.</p></div>
    </div>
-   <p class="cc-note">אלה שבעה מודולים מוגדרים בממשק ובארכיטקטורה, לא שבעה תהליכי AI עצמאיים שרצים ברקע.</p>
+   <div class="cc-tile" style="margin-top:10px">
+    <strong>7-AGENT COUNCIL // TASK RUNNER</strong>
+    <p>שלח משימה לניתוח רב-זוויתי. בקשה אחת למודל המרכזי תפעיל שבע נקודות מבט ותפיק סיכום מאוחד; אלה אינם שבעה מודלים נפרדים.</p>
+    <input class="cc-input" id="cc-agent-task" placeholder="מה תרצה שהמועצה תחקור או תתכנן?">
+    <div class="cc-actions"><button id="cc-agent-run">הפעל מועצת סוכנים</button></div>
+    <div id="cc-agent-output" class="cc-note">ממתין למשימה.</div>
+   </div>
+   <p class="cc-note">שבעת התפקידים הם שכבות ניתוח מתואמות בתוך קריאת AI אחת, ולא שבעה תהליכים עצמאיים שרצים ברקע.</p>
   </div>
   <div class="cc-view" id="cc-safety">
    <div class="cc-tile">
@@ -481,6 +488,20 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
  });
  input.addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('cc-add-task').click()});
  loadTasks();
+ const agentButton=document.getElementById('cc-agent-run');
+ agentButton.addEventListener('click',async()=>{
+  const task=document.getElementById('cc-agent-task').value.trim();
+  const output=document.getElementById('cc-agent-output');
+  if(!task)return;
+  agentButton.disabled=true;output.textContent='המועצה מנתחת את המשימה...';
+  try{
+   const response=await fetch('/api/agents',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({task})});
+   const data=await response.json();
+   if(!response.ok)throw new Error(data.error||'שגיאת שרת');
+   output.textContent=data.result;
+  }catch(error){output.textContent='לא ניתן להשלים את הניתוח: '+error.message}
+  finally{agentButton.disabled=false}
+ });
  const modal=document.getElementById('cc-modal'), action=document.getElementById('cc-action');
  document.getElementById('cc-preview').addEventListener('click',()=>{
   const value=action.value.trim();if(!value)return;
