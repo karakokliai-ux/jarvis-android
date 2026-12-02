@@ -1,7 +1,10 @@
 package com.jarvis.ai;
 
 import android.Manifest;
-import android.app.Activity;
+import androidx.fragment.app.FragmentActivity;
+import androidx.biometric.BiometricPrompt;
+import androidx.biometric.BiometricManager;
+import androidx.core.content.ContextCompat;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
@@ -18,13 +21,14 @@ import android.widget.Toast;
 
 import java.util.ArrayList;
 
-public class WebShellActivity extends Activity {
+public class WebShellActivity extends FragmentActivity {
     private static final int REQUEST_AUDIO = 8101;
     private static final int REQUEST_SPEECH = 8102;
     private static final String APP_URL = "https://jarvis-android-cyan.vercel.app/";
 
     private WebView webView;
     private boolean voiceRequestPending;
+    private final ApprovalGate approvalGate = new ApprovalGate();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -78,6 +82,16 @@ public class WebShellActivity extends Activity {
 
     private final class GravisBridge {
         @JavascriptInterface
+        public boolean requestSensitiveApproval(String actionId, String description) {
+            if (actionId == null || actionId.trim().isEmpty() || actionId.length() > 100 ||
+                description == null || description.trim().isEmpty() || description.length() > 500) {
+                return false;
+            }
+            runOnUiThread(() -> launchBiometricApproval(actionId.trim(), description.trim()));
+            return true;
+        }
+
+        @JavascriptInterface
         public void startVoiceInput() {
             runOnUiThread(() -> {
                 if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
@@ -87,6 +101,78 @@ public class WebShellActivity extends Activity {
                     launchSpeechRecognizer();
                 }
             });
+        }
+    }
+
+    private void launchBiometricApproval(String actionId, String description) {
+        final ApprovalGate.PendingApproval request;
+        try {
+            request = approvalGate.request(description, System.currentTimeMillis());
+        } catch (Exception error) {
+            sendApprovalResult(actionId, false, "לא ניתן ליצור בקשת אישור");
+            return;
+        }
+
+        int authenticators = BiometricManager.Authenticators.BIOMETRIC_STRONG |
+            BiometricManager.Authenticators.DEVICE_CREDENTIAL;
+        BiometricManager manager = BiometricManager.from(this);
+        if (manager.canAuthenticate(authenticators) != BiometricManager.BIOMETRIC_SUCCESS) {
+            approvalGate.cancel(request.requestId);
+            sendApprovalResult(actionId, false, "לא הוגדרה במכשיר נעילת מסך או אפשרות אימות ביומטרי מתאימה");
+            return;
+        }
+
+        BiometricPrompt prompt = new BiometricPrompt(this,
+            ContextCompat.getMainExecutor(this),
+            new BiometricPrompt.AuthenticationCallback() {
+                @Override
+                public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result) {
+                    boolean consumed = approvalGate.consume(
+                        request.requestId, "מאשר", System.currentTimeMillis());
+                    sendApprovalResult(actionId, consumed,
+                        consumed ? "האימות הצליח; לא בוצעה פעולה חיצונית" : "פג תוקף האישור");
+                }
+
+                @Override
+                public void onAuthenticationError(int errorCode, CharSequence errString) {
+                    approvalGate.cancel(request.requestId);
+                    sendApprovalResult(actionId, false, errString == null ? "האימות בוטל" : errString.toString());
+                }
+
+                @Override
+                public void onAuthenticationFailed() {
+                    // Keep the prompt open; the platform controls retry behavior.
+                }
+            });
+
+        BiometricPrompt.PromptInfo promptInfo = new BiometricPrompt.PromptInfo.Builder()
+            .setTitle("אישור פעולה ב-GRAVIS")
+            .setSubtitle(description)
+            .setDescription("האימות מאשר רק את הבקשה המוצגת. הוא אינו מבצע את הפעולה.")
+            .setAllowedAuthenticators(authenticators)
+            .setConfirmationRequired(true)
+            .build();
+        prompt.authenticate(promptInfo);
+    }
+
+    private void sendApprovalResult(String actionId, boolean approved, String message) {
+        if (webView == null) return;
+        try {
+            JSONObject payload = new JSONObject();
+            payload.put("actionId", actionId);
+            payload.put("approved", approved);
+            payload.put("message", message);
+            String json = payload.toString();
+            runOnUiThread(() -> {
+                if (webView != null) {
+                    webView.evaluateJavascript(
+                        "window.onNativeApprovalResult && window.onNativeApprovalResult(" + json + ");",
+                        null
+                    );
+                }
+            });
+        } catch (Exception ignored) {
+            // Fail closed: a missing UI callback never authorizes an action.
         }
     }
 
