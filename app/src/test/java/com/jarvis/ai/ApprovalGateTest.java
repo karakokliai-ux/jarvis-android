@@ -50,6 +50,44 @@ public class ApprovalGateTest {
         assertFalse(gate.consume(request.requestId, "action:1", "מאשר", 1_001L));
     }
 
+    @Test
+    public void expiredRequestsAreRemovedBeforeNewRequestsAreAdded() {
+        ApprovalGate gate = new ApprovalGate();
+        ApprovalGate.PendingApproval first = gate.request("action:old", "פעולה ישנה", 1_000L);
+
+        ApprovalGate.PendingApproval next = gate.request("action:new", "פעולה חדשה", first.expiresAtMillis);
+
+        assertNotNull(next);
+        assertFalse(gate.consume(first.requestId, "action:old", "מאשר", first.expiresAtMillis));
+        assertTrue(gate.consume(next.requestId, "action:new", "מאשר", first.expiresAtMillis + 1));
+    }
+
+    @Test
+    public void refusesMoreThanTenLivePendingApprovals() {
+        ApprovalGate gate = new ApprovalGate();
+        for (int i = 0; i < 10; i++) {
+            gate.request("action:" + i, "פעולה " + i, 1_000L);
+        }
+        try {
+            gate.request("action:overflow", "פעולה עודפת", 1_001L);
+            fail("Expected pending approval limit to be enforced");
+        } catch (IllegalStateException expected) {
+            assertEquals("Too many pending approval requests", expected.getMessage());
+        }
+    }
+
+    @Test
+    public void clearAllInvalidatesEveryOutstandingRequest() {
+        ApprovalGate gate = new ApprovalGate();
+        ApprovalGate.PendingApproval first = gate.request("action:1", "פעולה 1", 1_000L);
+        ApprovalGate.PendingApproval second = gate.request("action:2", "פעולה 2", 1_000L);
+
+        gate.clearAll();
+
+        assertFalse(gate.consume(first.requestId, "action:1", "מאשר", 1_001L));
+        assertFalse(gate.consume(second.requestId, "action:2", "מאשר", 1_001L));
+    }
+
     @Test(expected = IllegalArgumentException.class)
     public void rejectsEmptyActionId() {
         new ApprovalGate().request(" ", "פעולה", 1_000L);
