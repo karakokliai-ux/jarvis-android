@@ -54,10 +54,13 @@ public final class ApprovalGate {
     }
 
     private synchronized boolean approve(String requestId, String actionId,
-                                        String typedConfirmation, long nowMillis) {
+                                        String actionDescription, String typedConfirmation,
+                                        long nowMillis) {
         PendingApproval request = pending.get(requestId);
         if (request == null || nowMillis >= request.expiresAtMillis ||
-            actionId == null || !request.actionId.equals(actionId)) {
+            actionId == null || !request.actionId.equals(actionId) ||
+            actionDescription == null ||
+            !request.actionDescription.equals(actionDescription.trim())) {
             pending.remove(requestId);
             return false;
         }
@@ -66,8 +69,9 @@ public final class ApprovalGate {
 
     /** Validate the exact action and confirmation, then consume this request exactly once. */
     public synchronized boolean consume(String requestId, String actionId,
-                                        String typedConfirmation, long nowMillis) {
-        if (!approve(requestId, actionId, typedConfirmation, nowMillis)) return false;
+                                        String actionDescription, String typedConfirmation,
+                                        long nowMillis) {
+        if (!approve(requestId, actionId, actionDescription, typedConfirmation, nowMillis)) return false;
         pending.remove(requestId);
         return true;
     }
