@@ -11,6 +11,12 @@
     },
     "api/health.js": {
       "maxDuration": 10
+    },
+    "api/market.js": {
+      "maxDuration": 20
+    },
+    "api/voices.js": {
+      "maxDuration": 20
     }
   }
 }
