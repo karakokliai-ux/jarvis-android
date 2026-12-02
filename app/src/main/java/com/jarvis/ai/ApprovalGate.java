@@ -41,14 +41,14 @@ public final class ApprovalGate {
 
     public synchronized boolean approve(String requestId, String typedConfirmation, long nowMillis) {
         PendingApproval request = pending.get(requestId);
-        if (request == null || nowMillis > request.expiresAtMillis) {
+        if (request == null || nowMillis >= request.expiresAtMillis) {
             pending.remove(requestId);
             return false;
         }
         return "מאשר".equals(typedConfirmation);
     }
 
-    /** Consume a previously approved request exactly once, immediately before action execution. */
+    /** Validate the exact confirmation and consume this request exactly once. */
     public synchronized boolean consume(String requestId, String typedConfirmation, long nowMillis) {
         if (!approve(requestId, typedConfirmation, nowMillis)) return false;
         pending.remove(requestId);
@@ -58,6 +58,6 @@ public final class ApprovalGate {
     public synchronized void cancel(String requestId) { pending.remove(requestId); }
 
     public synchronized void clearExpired(long nowMillis) {
-        pending.entrySet().removeIf(entry -> nowMillis > entry.getValue().expiresAtMillis);
+        pending.entrySet().removeIf(entry -> nowMillis >= entry.getValue().expiresAtMillis);
     }
 }
