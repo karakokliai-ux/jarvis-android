@@ -319,8 +319,8 @@ async function speak(text){
   console.warn('GRAVIS cloud voice unavailable; using device voice.',error);
  }
  if(window.AndroidGravis && typeof window.AndroidGravis.speakText==='function'){
-  window.AndroidGravis.speakText(String(text).slice(0,3000));
-  return;
+  const nativeSpoken=window.AndroidGravis.speakText(String(text).slice(0,3000));
+  if(nativeSpoken)return;
  }
  if(!window.speechSynthesis)return;
  window.speechSynthesis.cancel();
