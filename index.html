@@ -288,7 +288,7 @@ async function checkServiceStatus(){
   const response=await fetch('/api/health',{method:'GET',cache:'no-store'});
   const data=await response.json();
   if(response.ok && data.ok){
-   setStatus('SERVICE READY','#57ffb2');
+   setStatus(data.voiceConfigured ? 'SERVICE READY' : 'AI READY • DEVICE VOICE', data.voiceConfigured ? '#57ffb2' : '#ffc66b');
   }else{
    setStatus('SERVICE UNAVAILABLE','#ff7777');
   }
