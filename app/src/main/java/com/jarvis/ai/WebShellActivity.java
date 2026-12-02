@@ -94,7 +94,7 @@ public class WebShellActivity extends FragmentActivity {
         }
     }
 
-    private final class GravisBridge {
+    public final class GravisBridge {
         @JavascriptInterface
         public boolean requestSensitiveApproval(String actionId, String description) {
             if (actionId == null || actionId.trim().isEmpty() || actionId.length() > 100 ||
@@ -224,7 +224,17 @@ public class WebShellActivity extends FragmentActivity {
             intent.putExtra("android.speech.extra.PROMPT", "דבר אל GRAVIS");
             startActivityForResult(intent, REQUEST_SPEECH);
         } catch (Exception error) {
+            notifyVoiceCancelled();
             Toast.makeText(this, "זיהוי קולי אינו זמין במכשיר", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void notifyVoiceCancelled() {
+        if (webView != null) {
+            webView.evaluateJavascript(
+                "window.onNativeVoiceCancel && window.onNativeVoiceCancel();",
+                null
+            );
         }
     }
 
@@ -244,14 +254,20 @@ public class WebShellActivity extends FragmentActivity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == REQUEST_SPEECH && resultCode == RESULT_OK && data != null) {
-            ArrayList<String> results = data.getStringArrayListExtra("android.speech.extra.RESULTS");
-            if (results != null && !results.isEmpty() && webView != null) {
-                String spoken = org.json.JSONObject.quote(results.get(0));
-                webView.evaluateJavascript(
-                    "window.onNativeVoiceResult && window.onNativeVoiceResult(" + spoken + ");",
-                    null
-                );
+        if (requestCode == REQUEST_SPEECH) {
+            if (resultCode == RESULT_OK && data != null) {
+                ArrayList<String> results = data.getStringArrayListExtra("android.speech.extra.RESULTS");
+                if (results != null && !results.isEmpty() && webView != null) {
+                    String spoken = org.json.JSONObject.quote(results.get(0));
+                    webView.evaluateJavascript(
+                        "window.onNativeVoiceResult && window.onNativeVoiceResult(" + spoken + ");",
+                        null
+                    );
+                } else {
+                    notifyVoiceCancelled();
+                }
+            } else {
+                notifyVoiceCancelled();
             }
         }
     }
