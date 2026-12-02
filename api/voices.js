@@ -23,6 +23,10 @@ export default async function handler(req, res) {
     url.searchParams.set("page_size", "50");
     url.searchParams.set("include_total_count", "false");
     if (search) url.searchParams.set("search", search);
+    const pageToken = typeof req.query?.page_token === "string"
+      ? req.query.page_token.trim().slice(0, 500)
+      : "";
+    if (pageToken) url.searchParams.set("next_page_token", pageToken);
 
     const response = await fetch(url, {
       method: "GET",
