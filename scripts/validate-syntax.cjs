@@ -6,8 +6,8 @@ const vm = require("node:vm");
 
 const root = path.resolve(__dirname, "..");
 const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
-const inlineScripts = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)]
-  .filter(([, attributes]) => !/\\bsrc\\s*=/.test(attributes))
+const inlineScripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]]
+  .filter(([, attributes]) => !/\bsrc\s*=/.test(attributes))
   .map(([, , source]) => source)
   .filter(source => source.trim());
 
@@ -37,7 +37,7 @@ try {
     fs.writeFileSync(tempPath, fs.readFileSync(sourcePath, "utf8"));
     const result = spawnSync(process.execPath, ["--check", tempPath], { encoding: "utf8" });
     if (result.status !== 0) {
-      throw new Error(`Syntax check failed for ${relative}:\\n${result.stderr || result.stdout}`);
+      throw new Error(`Syntax check failed for ${relative}:\n${result.stderr || result.stdout}`);
     }
   }
 } finally {
