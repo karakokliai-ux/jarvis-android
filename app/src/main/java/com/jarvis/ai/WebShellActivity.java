@@ -232,6 +232,7 @@ public class WebShellActivity extends FragmentActivity {
 
     @Override
     protected void onDestroy() {
+        approvalGate.clearAll();
         if (webView != null) {
             webView.removeJavascriptInterface("AndroidGravis");
             webView.destroy();
