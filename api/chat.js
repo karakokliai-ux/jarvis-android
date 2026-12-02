@@ -1,10 +1,11 @@
 const MODEL = "openai/gpt-oss-120b";
-const MAX_MESSAGES = 39;
+const MAX_MESSAGES = 40;
 const MAX_MESSAGE_CHARS = 12000;
 const MAX_TOTAL_CHARS = 40000;
 
-// The authoritative GRAVIS policy lives on the server. Client-supplied system
-// messages are never trusted, so a browser or APK cannot replace these rules.
+// The authoritative GRAVIS policy lives on the server. A client may send an
+// older system message for compatibility with existing APK/browser builds,
+// but its contents are deliberately discarded and never sent to the model.
 const SYSTEM_PROMPT = `אתה GRAVIS, העוזר האישי המרכזי של המשתמש, בסגנון JARVIS.
 השב בעברית כברירת מחדל, בקצרה ובבהירות.
 דיוק ואמינות קודמים לריצוי: אל תמציא עובדות, מקורות, נתונים, מחירים, תאריכים או פעולות.
@@ -33,23 +34,39 @@ export default async function handler(req, res) {
     const messages = req.body?.messages;
     if (!Array.isArray(messages) || messages.length === 0 || messages.length > MAX_MESSAGES) {
       return res.status(400).json({
-        error: "messages must be a non-empty array (maximum 39)"
+        error: "messages must be a non-empty array (maximum 40)"
       });
     }
 
     let totalChars = SYSTEM_PROMPT.length;
-    const safeMessages = messages.map((message) => {
-      if (!message ||
-          !["user", "assistant"].includes(message.role) ||
-          typeof message.content !== "string" ||
+    let clientSystemMessages = 0;
+    const safeMessages = messages.map((message, index) => {
+      if (!message || typeof message.content !== "string" ||
           message.content.trim().length === 0 ||
           message.content.length > MAX_MESSAGE_CHARS) {
-        throw new Error("Invalid message format: only non-empty user and assistant messages are accepted");
+        throw new Error("Invalid message format");
+      }
+
+      if (message.role === "system") {
+        clientSystemMessages += 1;
+        if (index !== 0 || clientSystemMessages > 1) {
+          throw new Error("System message must appear only once at the beginning");
+        }
+        // Do not trust or forward client-provided system instructions.
+        return null;
+      }
+
+      if (!["user", "assistant"].includes(message.role)) {
+        throw new Error("Invalid message format");
       }
 
       totalChars += message.content.length;
       return { role: message.role, content: message.content };
-    });
+    }).filter(Boolean);
+
+    if (safeMessages.length === 0) {
+      return res.status(400).json({ error: "At least one user or assistant message is required" });
+    }
 
     if (totalChars > MAX_TOTAL_CHARS) {
       return res.status(413).json({ error: "Conversation is too large" });
@@ -87,8 +104,9 @@ export default async function handler(req, res) {
 
     return res.status(200).json(data);
   } catch (error) {
-    if (error.message.startsWith("Invalid message format")) {
-      return res.status(400).json({ error: "Only non-empty user and assistant messages are accepted" });
+    if (error.message === "Invalid message format" ||
+        error.message === "System message must appear only once at the beginning") {
+      return res.status(400).json({ error: error.message });
     }
 
     if (error.name === "TimeoutError" || error.name === "AbortError") {
