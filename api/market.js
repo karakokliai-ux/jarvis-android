@@ -70,7 +70,8 @@ function parseRepresentativeRates(csv) {
       value: latest.value,
       previous: previous ? previous.value : null,
       change,
-      changePct: previous && previous.value !== 0 ? change / previous.value * 100 : null
+      changePct: previous && previous.value !== 0 ? change / previous.value * 100 : null,
+      history: observations.slice(-30)
     };
   });
 }
@@ -89,7 +90,7 @@ export default async function handler(req, res) {
     );
     url.searchParams.set("c[SERIES_CODE]", "RER_USD_ILS,RER_EUR_ILS");
     url.searchParams.set("format", "csv");
-    url.searchParams.set("lastNObservations", "2");
+    url.searchParams.set("lastNObservations", "30");
 
     const response = await fetch(url, {
       headers: { Accept: "text/csv" },
