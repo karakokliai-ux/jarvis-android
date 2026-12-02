@@ -10,8 +10,8 @@ public class ApprovalGateTest {
         ApprovalGate gate = new ApprovalGate();
         ApprovalGate.PendingApproval request = gate.request("sms:42", "שליחת הודעה", 1_000L);
 
-        assertTrue(gate.consume(request.requestId, "sms:42", "מאשר", 1_001L));
-        assertFalse(gate.consume(request.requestId, "sms:42", "מאשר", 1_002L));
+        assertTrue(gate.consume(request.requestId, "sms:42", "שליחת הודעה", "מאשר", 1_001L));
+        assertFalse(gate.consume(request.requestId, "sms:42", "שליחת הודעה", "מאשר", 1_002L));
     }
 
     @Test
@@ -19,8 +19,17 @@ public class ApprovalGateTest {
         ApprovalGate gate = new ApprovalGate();
         ApprovalGate.PendingApproval request = gate.request("sms:42", "שליחת הודעה", 1_000L);
 
-        assertFalse(gate.consume(request.requestId, "sms:99", "מאשר", 1_001L));
-        assertFalse(gate.consume(request.requestId, "sms:42", "מאשר", 1_002L));
+        assertFalse(gate.consume(request.requestId, "sms:99", "שליחת הודעה", "מאשר", 1_001L));
+        assertFalse(gate.consume(request.requestId, "sms:42", "שליחת הודעה", "מאשר", 1_002L));
+    }
+
+    @Test
+    public void rejectsChangedActionDescription() {
+        ApprovalGate gate = new ApprovalGate();
+        ApprovalGate.PendingApproval request = gate.request("sms:42", "שליחת הודעה", 1_000L);
+
+        assertFalse(gate.consume(request.requestId, "sms:42", "שינוי פרטי פעולה", "מאשר", 1_001L));
+        assertFalse(gate.consume(request.requestId, "sms:42", "שליחת הודעה", "מאשר", 1_002L));
     }
 
     @Test
@@ -28,8 +37,8 @@ public class ApprovalGateTest {
         ApprovalGate gate = new ApprovalGate();
         ApprovalGate.PendingApproval request = gate.request("call:123", "ביצוע שיחה", 1_000L);
 
-        assertFalse(gate.consume(request.requestId, "call:123", "כן", 1_001L));
-        assertTrue(gate.consume(request.requestId, "call:123", "מאשר", 1_002L));
+        assertFalse(gate.consume(request.requestId, "call:123", "ביצוע שיחה", "כן", 1_001L));
+        assertTrue(gate.consume(request.requestId, "call:123", "ביצוע שיחה", "מאשר", 1_002L));
     }
 
     @Test
@@ -37,7 +46,7 @@ public class ApprovalGateTest {
         ApprovalGate gate = new ApprovalGate();
         ApprovalGate.PendingApproval request = gate.request("action:1", "פעולה", 1_000L);
 
-        assertFalse(gate.consume(request.requestId, "action:1", "מאשר", request.expiresAtMillis));
+        assertFalse(gate.consume(request.requestId, "action:1", "פעולה", "מאשר", request.expiresAtMillis));
     }
 
     @Test
@@ -47,7 +56,7 @@ public class ApprovalGateTest {
 
         gate.cancel(request.requestId);
 
-        assertFalse(gate.consume(request.requestId, "action:1", "מאשר", 1_001L));
+        assertFalse(gate.consume(request.requestId, "action:1", "פעולה", "מאשר", 1_001L));
     }
 
     @Test
@@ -58,8 +67,8 @@ public class ApprovalGateTest {
         ApprovalGate.PendingApproval next = gate.request("action:new", "פעולה חדשה", first.expiresAtMillis);
 
         assertNotNull(next);
-        assertFalse(gate.consume(first.requestId, "action:old", "מאשר", first.expiresAtMillis));
-        assertTrue(gate.consume(next.requestId, "action:new", "מאשר", first.expiresAtMillis + 1));
+        assertFalse(gate.consume(first.requestId, "action:old", "פעולה ישנה", "מאשר", first.expiresAtMillis));
+        assertTrue(gate.consume(next.requestId, "action:new", "פעולה חדשה", "מאשר", first.expiresAtMillis + 1));
     }
 
     @Test
@@ -84,8 +93,8 @@ public class ApprovalGateTest {
 
         gate.clearAll();
 
-        assertFalse(gate.consume(first.requestId, "action:1", "מאשר", 1_001L));
-        assertFalse(gate.consume(second.requestId, "action:2", "מאשר", 1_001L));
+        assertFalse(gate.consume(first.requestId, "action:1", "פעולה 1", "מאשר", 1_001L));
+        assertFalse(gate.consume(second.requestId, "action:2", "פעולה 2", "מאשר", 1_001L));
     }
 
     @Test(expected = IllegalArgumentException.class)
