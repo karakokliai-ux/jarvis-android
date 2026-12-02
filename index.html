@@ -683,67 +683,94 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
  const list=document.getElementById('voice-list');
  const selected=document.getElementById('voice-selected');
  if(!searchButton||!list)return;
+ let nextPageToken='';
+ let voiceCount=0;
+ let loadMoreButton=null;
 
- async function loadVoices(){
+ function renderVoice(voice){
+  const item=document.createElement('div');
+  item.className='voice-option';
+  const details=document.createElement('div');
+  const name=document.createElement('strong');
+  name.textContent=voice.name;
+  const meta=document.createElement('small');
+  const labels=voice.labels||{};
+  const language=labels.language||labels.locale||labels.accent||'';
+  meta.textContent=[voice.category,language].filter(Boolean).join(' • ');
+  details.append(name,meta);
+  const choose=document.createElement('button');
+  choose.textContent='בחר';
+  choose.addEventListener('click',()=>{
+   selected.replaceChildren();
+   selected.appendChild(document.createTextNode('Voice ID עבור '+voice.name+': '+voice.voiceId+' — יש להגדיר אותו ב-Vercel כמשתנה ELEVENLABS_VOICE_ID.'));
+   if(voice.previewUrl){
+    const audio=document.createElement('audio');
+    audio.controls=true;
+    audio.preload='none';
+    audio.src=voice.previewUrl;
+    selected.appendChild(document.createElement('br'));
+    selected.appendChild(audio);
+   }
+   const copy=document.createElement('button');
+   copy.textContent='העתק מזהה';
+   copy.addEventListener('click',async()=>{
+    try{await navigator.clipboard.writeText(voice.voiceId);copy.textContent='הועתק';}
+    catch(e){copy.textContent='לא ניתן להעתיק';}
+   });
+   selected.appendChild(document.createElement('br'));
+   selected.appendChild(copy);
+  });
+  item.append(details,choose);
+  list.appendChild(item);
+ }
+
+ async function loadVoices(loadMore=false){
   searchButton.disabled=true;
-  status.textContent='מתחבר לספריית הקולות...';
-  list.replaceChildren();
-  selected.textContent='';
+  if(loadMoreButton)loadMoreButton.disabled=true;
+  status.textContent=loadMore?'טוען קולות נוספים...':'מתחבר לספריית הקולות...';
+  if(!loadMore){
+   list.replaceChildren();
+   selected.replaceChildren();
+   nextPageToken='';
+   voiceCount=0;
+   if(loadMoreButton){loadMoreButton.remove();loadMoreButton=null;}
+  }
   try{
+   const params=new URLSearchParams();
    const query=search.value.trim();
-   const url='/api/voices'+(query?'?search='+encodeURIComponent(query):'');
-   const response=await fetch(url,{method:'GET',cache:'no-store'});
+   if(query)params.set('search',query);
+   if(loadMore&&nextPageToken)params.set('page_token',nextPageToken);
+   const response=await fetch('/api/voices'+(params.toString()?'?'+params.toString():''),{method:'GET',cache:'no-store'});
    const data=await response.json();
    if(!response.ok)throw new Error(data.error||'שגיאה בטעינת הקולות');
-   if(!Array.isArray(data.voices)||data.voices.length===0){
-    status.textContent='לא נמצאו קולות בחיפוש הזה.';
-    return;
+   if(!Array.isArray(data.voices))throw new Error('מבנה תשובה לא תקין');
+   data.voices.forEach(renderVoice);
+   voiceCount+=data.voices.length;
+   nextPageToken=typeof data.nextPageToken==='string'?data.nextPageToken:'';
+   status.textContent=voiceCount
+    ?'נטענו '+voiceCount+' קולות. בחר קול כדי להציג את מזהה ה-Voice ID שלו.'
+    :'לא נמצאו קולות בחיפוש הזה.';
+   if(nextPageToken){
+    if(!loadMoreButton){
+     loadMoreButton=document.createElement('button');
+     loadMoreButton.type='button';
+     loadMoreButton.textContent='טען עוד קולות';
+     loadMoreButton.addEventListener('click',()=>loadVoices(true));
+     list.insertAdjacentElement('afterend',loadMoreButton);
+    }
+    loadMoreButton.hidden=false;
+   }else if(loadMoreButton){
+    loadMoreButton.hidden=true;
    }
-   status.textContent='נמצאו '+data.voices.length+' קולות. בחר קול כדי להציג את מזהה ה-Voice ID שלו.';
-   data.voices.forEach(voice=>{
-    const item=document.createElement('div');
-    item.className='voice-option';
-    const details=document.createElement('div');
-    const name=document.createElement('strong');
-    name.textContent=voice.name;
-    const meta=document.createElement('small');
-    const labels=voice.labels||{};
-    const language=labels.language||labels.locale||labels.accent||'';
-    meta.textContent=[voice.category,language].filter(Boolean).join(' • ');
-    details.append(name,meta);
-    const choose=document.createElement('button');
-    choose.textContent='בחר';
-    choose.addEventListener('click',()=>{
-     selected.textContent='Voice ID עבור '+voice.name+': '+voice.voiceId+' — יש להגדיר אותו ב-Vercel כמשתנה ELEVENLABS_VOICE_ID.';
-     if(voice.previewUrl){
-      const audio=document.createElement('audio');
-      audio.controls=true;
-      audio.preload='none';
-      audio.src=voice.previewUrl;
-      selected.appendChild(document.createElement('br'));
-      selected.appendChild(audio);
-     }
-     const copy=document.createElement('button');
-     copy.textContent='העתק מזהה';
-     copy.addEventListener('click',async()=>{
-      try{await navigator.clipboard.writeText(voice.voiceId);copy.textContent='הועתק';}
-      catch(e){copy.textContent='לא ניתן להעתיק';}
-     });
-     selected.appendChild(document.createElement('br'));
-     selected.appendChild(copy);
-    });
-    item.append(details,choose);
-    list.appendChild(item);
-   });
-   if(data.hasMore)status.textContent+=' מוצגים 50 ראשונים; אפשר לצמצם את החיפוש.';
   }catch(error){
    status.textContent='טעינת ספריית הקולות נכשלה: '+error.message;
   }finally{
    searchButton.disabled=false;
+   if(loadMoreButton)loadMoreButton.disabled=false;
   }
  }
- searchButton.addEventListener('click',loadVoices);
- search.addEventListener('keydown',event=>{if(event.key==='Enter')loadVoices()});
+ searchButton.addEventListener('click',()=>loadVoices(false));
+ search.addEventListener('keydown',event=>{if(event.key==='Enter')loadVoices(false)});
 })();
 </script>
 <script>
