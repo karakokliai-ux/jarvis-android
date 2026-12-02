@@ -1,3 +1,5 @@
+import { enforceRateLimit } from "./_rateLimit.js";
+
 const MODEL = "openai/gpt-oss-120b";
 const MAX_TASK_CHARS = 5000;
 const SPECIALISTS = [
@@ -54,6 +56,7 @@ export default async function handler(req, res) {
   }
 
   res.setHeader("Cache-Control", "no-store");
+  if (!enforceRateLimit(req, res, { scope: "agents", limit: 3, windowMs: 300000 })) return;
   const apiKey = process.env.GROQ_API_KEY;
   if (!apiKey) return res.status(503).json({ error: "AI service is not configured" });
 
