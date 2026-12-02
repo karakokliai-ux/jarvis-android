@@ -445,8 +445,15 @@ window.onNativeVoiceResult = text => {
  $('coreLabel').textContent='PROCESSING COMMAND';
  $('voiceStatus').textContent='STANDBY';
  $('mic').textContent='◉ ACTIVATE VOICE';
- $('command').value=text;
- sendMessage();
+ $('command').value=text||'';
+ if(text)sendMessage();
+ else $('coreLabel').textContent='AWAITING COMMAND';
+};
+window.onNativeVoiceCancel = () => {
+ $('coreWrap').classList.remove('listening');
+ $('coreLabel').textContent='AWAITING COMMAND';
+ $('voiceStatus').textContent='STANDBY';
+ $('mic').textContent='◉ ACTIVATE VOICE';
 };
 
 if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'function'){
