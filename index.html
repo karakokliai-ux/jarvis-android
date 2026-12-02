@@ -100,6 +100,13 @@ footer{text-align:center;margin-top:20px;color:#477b8c;font:9px Orbitron,sans-se
 .cc-dialog p{font-size:13px;line-height:1.7}
 .cc-dialog .cc-actions button{min-height:42px}
 @media(max-width:520px){.cc-grid{grid-template-columns:1fr}.cc-wide{grid-column:auto}.cc-nav button{font-size:11px;padding:8px 10px}}
+.voice-tools{margin-top:12px;display:grid;gap:9px}
+.voice-list{display:grid;gap:8px;max-height:300px;overflow:auto}
+.voice-option{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px;border:1px solid rgba(0,210,255,.17);border-radius:8px;background:rgba(0,150,220,.06)}
+.voice-option strong{display:block;color:var(--cyan);font-size:12px}
+.voice-option small{display:block;color:#83aebc;font-size:10px;direction:ltr;overflow-wrap:anywhere}
+.voice-option button{min-height:34px;white-space:nowrap}
+
 
 
 /* GRAVIS gesture controls */
@@ -190,6 +197,16 @@ footer{text-align:center;margin-top:20px;color:#477b8c;font:9px Orbitron,sans-se
    <div class="cc-grid">
     <div class="cc-tile"><strong>VOICE INPUT</strong><p>לחצן המיקרופון הקיים משתמש בזיהוי הקולי של הדפדפן או בגשר Android אם הוא מוטמע באפליקציה.</p></div>
     <div class="cc-tile"><strong>VOICE OUTPUT</strong><p>הקראה מקומית זמינה כגיבוי. ElevenLabs מחייב הגדרה תקינה של API key ו-Voice ID.</p></div>
+    <div class="cc-tile cc-wide">
+     <strong>ELEVENLABS VOICE LIBRARY</strong>
+     <p>איתור קולות בחשבון המחובר. מפתח ה-API נשאר בשרת ואינו נשלח לדפדפן.</p>
+     <div class="voice-tools">
+      <div class="input-row"><input id="voice-search" placeholder="חפש קול לפי שם, שפה או תיאור"><button id="voice-search-btn">חפש קולות</button></div>
+      <div id="voice-discovery-status" class="cc-note">לחץ כדי לטעון קולות זמינים.</div>
+      <div id="voice-list" class="voice-list"></div>
+      <div id="voice-selected" class="cc-note"></div>
+     </div>
+    </div>
     <div class="cc-tile cc-wide"><strong>DEVICE CONTROL</strong><p>פתיחת אפליקציות, הודעות, שיחות, אנשי קשר, לוח שנה ומחוות דורשים אפליקציית Android מקורית, הרשאות מפורשות ומנגנון אישור. אתר לבדו אינו מקבל גישה מלאה למכשיר.</p></div>
    </div>
   </div>
@@ -637,5 +654,76 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
 })();
 </script>
 
+<script>
+(function(){
+ const search=document.getElementById('voice-search');
+ const searchButton=document.getElementById('voice-search-btn');
+ const status=document.getElementById('voice-discovery-status');
+ const list=document.getElementById('voice-list');
+ const selected=document.getElementById('voice-selected');
+ if(!searchButton||!list)return;
+
+ async function loadVoices(){
+  searchButton.disabled=true;
+  status.textContent='מתחבר לספריית הקולות...';
+  list.replaceChildren();
+  selected.textContent='';
+  try{
+   const query=search.value.trim();
+   const url='/api/voices'+(query?'?search='+encodeURIComponent(query):'');
+   const response=await fetch(url,{method:'GET',cache:'no-store'});
+   const data=await response.json();
+   if(!response.ok)throw new Error(data.error||'שגיאה בטעינת הקולות');
+   if(!Array.isArray(data.voices)||data.voices.length===0){
+    status.textContent='לא נמצאו קולות בחיפוש הזה.';
+    return;
+   }
+   status.textContent='נמצאו '+data.voices.length+' קולות. בחר קול כדי להציג את מזהה ה-Voice ID שלו.';
+   data.voices.forEach(voice=>{
+    const item=document.createElement('div');
+    item.className='voice-option';
+    const details=document.createElement('div');
+    const name=document.createElement('strong');
+    name.textContent=voice.name;
+    const meta=document.createElement('small');
+    const labels=voice.labels||{};
+    const language=labels.language||labels.locale||labels.accent||'';
+    meta.textContent=[voice.category,language].filter(Boolean).join(' • ');
+    details.append(name,meta);
+    const choose=document.createElement('button');
+    choose.textContent='בחר';
+    choose.addEventListener('click',()=>{
+     selected.textContent='Voice ID עבור '+voice.name+': '+voice.voiceId+' — יש להגדיר אותו ב-Vercel כמשתנה ELEVENLABS_VOICE_ID.';
+     if(voice.previewUrl){
+      const audio=document.createElement('audio');
+      audio.controls=true;
+      audio.preload='none';
+      audio.src=voice.previewUrl;
+      selected.appendChild(document.createElement('br'));
+      selected.appendChild(audio);
+     }
+     const copy=document.createElement('button');
+     copy.textContent='העתק מזהה';
+     copy.addEventListener('click',async()=>{
+      try{await navigator.clipboard.writeText(voice.voiceId);copy.textContent='הועתק';}
+      catch(e){copy.textContent='לא ניתן להעתיק';}
+     });
+     selected.appendChild(document.createElement('br'));
+     selected.appendChild(copy);
+    });
+    item.append(details,choose);
+    list.appendChild(item);
+   });
+   if(data.hasMore)status.textContent+=' מוצגים 50 ראשונים; אפשר לצמצם את החיפוש.';
+  }catch(error){
+   status.textContent='טעינת ספריית הקולות נכשלה: '+error.message;
+  }finally{
+   searchButton.disabled=false;
+  }
+ }
+ searchButton.addEventListener('click',loadVoices);
+ search.addEventListener('keydown',event=>{if(event.key==='Enter')loadVoices()});
+})();
+</script>
 </body>
 </html>
