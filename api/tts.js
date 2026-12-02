@@ -1,3 +1,5 @@
+import { enforceRateLimit } from "./_rateLimit.js";
+
 const MAX_TEXT_CHARS = 3000;
 
 export default async function handler(req, res) {
@@ -7,6 +9,7 @@ export default async function handler(req, res) {
   }
 
   res.setHeader("Cache-Control", "no-store");
+  if (!enforceRateLimit(req, res, { scope: "tts", limit: 12, windowMs: 60000 })) return;
 
   const apiKey = process.env.ELEVENLABS_API_KEY;
   const voiceId = process.env.ELEVENLABS_VOICE_ID;
