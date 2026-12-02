@@ -108,7 +108,7 @@ public class WebShellActivity extends FragmentActivity {
     private void launchBiometricApproval(String actionId, String description) {
         final ApprovalGate.PendingApproval request;
         try {
-            request = approvalGate.request(description, System.currentTimeMillis());
+            request = approvalGate.request(actionId, description, System.currentTimeMillis());
         } catch (Exception error) {
             sendApprovalResult(actionId, false, "לא ניתן ליצור בקשת אישור");
             return;
@@ -129,7 +129,7 @@ public class WebShellActivity extends FragmentActivity {
                 @Override
                 public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result) {
                     boolean consumed = approvalGate.consume(
-                        request.requestId, "מאשר", System.currentTimeMillis());
+                        request.requestId, actionId, "מאשר", System.currentTimeMillis());
                     sendApprovalResult(actionId, consumed,
                         consumed ? "האימות הצליח; לא בוצעה פעולה חיצונית" : "פג תוקף האישור");
                 }
