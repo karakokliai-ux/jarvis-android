@@ -17,40 +17,52 @@ public final class ApprovalGate {
 
     public static final class PendingApproval {
         public final String requestId;
+        public final String actionId;
         public final String actionDescription;
         public final long expiresAtMillis;
-        private PendingApproval(String requestId, String actionDescription, long expiresAtMillis) {
+
+        private PendingApproval(String requestId, String actionId,
+                                String actionDescription, long expiresAtMillis) {
             this.requestId = requestId;
+            this.actionId = actionId;
             this.actionDescription = actionDescription;
             this.expiresAtMillis = expiresAtMillis;
         }
     }
 
-    public synchronized PendingApproval request(String actionDescription, long nowMillis) {
-        if (actionDescription == null || actionDescription.trim().isEmpty()) {
-            throw new IllegalArgumentException("Action description is required");
+    public synchronized PendingApproval request(String actionId, String actionDescription, long nowMillis) {
+        if (actionId == null || actionId.trim().isEmpty() || actionId.length() > 100) {
+            throw new IllegalArgumentException("A valid action ID is required");
+        }
+        if (actionDescription == null || actionDescription.trim().isEmpty() ||
+            actionDescription.length() > 500) {
+            throw new IllegalArgumentException("A valid action description is required");
         }
         byte[] bytes = new byte[24];
         random.nextBytes(bytes);
         StringBuilder id = new StringBuilder();
         for (byte value : bytes) id.append(String.format("%02x", value));
-        PendingApproval request = new PendingApproval(id.toString(), actionDescription.trim(), nowMillis + DEFAULT_TTL_MS);
+        PendingApproval request = new PendingApproval(
+            id.toString(), actionId.trim(), actionDescription.trim(), nowMillis + DEFAULT_TTL_MS);
         pending.put(request.requestId, request);
         return request;
     }
 
-    public synchronized boolean approve(String requestId, String typedConfirmation, long nowMillis) {
+    public synchronized boolean approve(String requestId, String actionId,
+                                        String typedConfirmation, long nowMillis) {
         PendingApproval request = pending.get(requestId);
-        if (request == null || nowMillis >= request.expiresAtMillis) {
+        if (request == null || nowMillis >= request.expiresAtMillis ||
+            actionId == null || !request.actionId.equals(actionId)) {
             pending.remove(requestId);
             return false;
         }
         return "מאשר".equals(typedConfirmation);
     }
 
-    /** Validate the exact confirmation and consume this request exactly once. */
-    public synchronized boolean consume(String requestId, String typedConfirmation, long nowMillis) {
-        if (!approve(requestId, typedConfirmation, nowMillis)) return false;
+    /** Validate the exact action and confirmation, then consume this request exactly once. */
+    public synchronized boolean consume(String requestId, String actionId,
+                                        String typedConfirmation, long nowMillis) {
+        if (!approve(requestId, actionId, typedConfirmation, nowMillis)) return false;
         pending.remove(requestId);
         return true;
     }
