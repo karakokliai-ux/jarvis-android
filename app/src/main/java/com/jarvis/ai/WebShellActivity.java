@@ -246,6 +246,7 @@ public class WebShellActivity extends FragmentActivity {
             if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
                 launchSpeechRecognizer();
             } else {
+                notifyVoiceCancelled();
                 Toast.makeText(this, "נדרשת הרשאת מיקרופון להפעלה קולית", Toast.LENGTH_LONG).show();
             }
         }
