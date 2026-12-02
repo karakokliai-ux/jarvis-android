@@ -1,3 +1,5 @@
+import { enforceRateLimit } from "./_rateLimit.js";
+
 export default async function handler(req, res) {
   if (req.method !== "GET") {
     res.setHeader("Allow", "GET");
@@ -5,6 +7,7 @@ export default async function handler(req, res) {
   }
 
   res.setHeader("Cache-Control", "no-store");
+  if (!enforceRateLimit(req, res, { scope: "voices", limit: 12, windowMs: 60000 })) return;
 
   const apiKey = process.env.ELEVENLABS_API_KEY;
   if (!apiKey) {
