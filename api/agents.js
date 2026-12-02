@@ -1,21 +1,58 @@
 const MODEL = "openai/gpt-oss-120b";
 const MAX_TASK_CHARS = 5000;
+const SPECIALISTS = [
+  ["COMMAND", "אתה סוכן COMMAND של GRAVIS. הגדר את המטרה, פרק אותה לשלבים, קבע סדרי עדיפויות ותוצרי הצלחה."],
+  ["RESEARCH", "אתה סוכן RESEARCH של GRAVIS. זהה מידע נדרש, עובדות שסופקו, פערי מידע ומקורות שיש לאמת. אל תמציא מידע עדכני."],
+  ["FINANCE", "אתה סוכן FINANCE של GRAVIS. בדוק השלכות כלכליות, עלויות, תועלת, סיכונים והנחות. אם אין נתונים מספריים, אל תמציא אותם."],
+  ["SECURITY", "אתה סוכן SECURITY של GRAVIS. בדוק פרטיות, הרשאות, אבטחה, שימוש לרעה, איומים, אישורים ונקודות כשל."],
+  ["ANDROID", "אתה סוכן ANDROID של GRAVIS. נתח היתכנות טכנית באנדרואיד, הרשאות, מגבלות מערכת, API ואינטגרציות."],
+  ["VOICE_UX", "אתה סוכן VOICE & UX של GRAVIS. תכנן זרימת שימוש, עברית, קול, נגישות, חוויית מובייל ומשוב למשתמש."],
+  ["MEMORY_QUALITY", "אתה סוכן MEMORY & QUALITY של GRAVIS. קבע מה צריך להישמר, קריטריוני בדיקה, מקרי קצה, מדדי הצלחה ומה אסור להניח."]
+];
 
-const COUNCIL_PROMPT = `אתה מתזמר מועצת GRAVIS בת שבע נקודות מבט. נתח את המשימה בשבע שכבות:
-1. COMMAND: הבנת היעד, תעדוף ותוכנית פעולה.
-2. RESEARCH: איזה מידע נדרש, מה ידוע ומה חסר.
-3. FINANCE: השלכות כלכליות, עלויות וסיכונים אם רלוונטי.
-4. SECURITY: פרטיות, הרשאות, איומים ונקודות כשל.
-5. ANDROID: היתכנות טכנית במכשירי Android ובאפליקציות.
-6. VOICE & UX: חוויית משתמש, קול, נגישות וזרימת עבודה.
-7. MEMORY & QUALITY: מה צריך להישמר, איך לבדוק הצלחה ומה עלול להשתבש.
-הצג תשובה בעברית, מסודרת בכותרות קצרות, עם תוכנית ביצוע, חסמים, בדיקות והבחנה ברורה בין עובדות, הנחות והמלצות. אל תטען שביצעת פעולה חיצונית. אל תמציא נתונים או מידע עדכני שלא סופק. אם חסרים נתונים, ציין זאת. אין לבצע פעולות חיצוניות, כספיות או לשנות נתונים.`;
+async function askAgent(apiKey, name, instruction, task) {
+  const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${apiKey}`
+    },
+    body: JSON.stringify({
+      model: MODEL,
+      messages: [
+        {
+          role: "system",
+          content: `אתה סוכן מומחה עצמאי במערכת GRAVIS. ${instruction}
+ענה בעברית, תמציתי ומעשי. הפרד בין עובדה, הנחה והמלצה. אל תמציא עובדות או מקורות.
+אין לבצע פעולות חיצוניות, כספיות או לשנות נתונים. אל תטען שביצעת דבר.`
+        },
+        { role: "user", content: task }
+      ],
+      temperature: 0.25,
+      max_completion_tokens: 650
+    }),
+    signal: AbortSignal.timeout(45000)
+  });
+
+  if (!response.ok) {
+    console.error(`GRAVIS specialist ${name} failed:`, response.status);
+    throw new Error(`Specialist ${name} unavailable`);
+  }
+
+  const data = await response.json();
+  const result = data?.choices?.[0]?.message?.content;
+  if (typeof result !== "string" || !result.trim()) {
+    throw new Error(`Specialist ${name} returned an empty result`);
+  }
+  return { name, result: result.trim() };
+}
 
 export default async function handler(req, res) {
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
     return res.status(405).json({ error: "Method not allowed" });
   }
+
   res.setHeader("Cache-Control", "no-store");
   const apiKey = process.env.GROQ_API_KEY;
   if (!apiKey) return res.status(503).json({ error: "AI service is not configured" });
@@ -26,7 +63,25 @@ export default async function handler(req, res) {
   }
 
   try {
-    const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+    // Each specialist receives the same task but has an independent role prompt
+    // and independent model call. The coordinator only synthesizes returned work.
+    const settled = await Promise.allSettled(
+      SPECIALISTS.map(([name, instruction]) => askAgent(apiKey, name, instruction, task.trim()))
+    );
+    const reports = settled
+      .filter(item => item.status === "fulfilled")
+      .map(item => item.value);
+
+    if (reports.length < 4) {
+      console.error("GRAVIS agent council had too few successful specialists:", reports.length);
+      return res.status(502).json({
+        error: "Agent council could not reach its minimum quorum",
+        successfulAgents: reports.length,
+        requiredAgents: 4
+      });
+    }
+
+    const synthesisResponse = await fetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -35,24 +90,41 @@ export default async function handler(req, res) {
       body: JSON.stringify({
         model: MODEL,
         messages: [
-          { role: "system", content: COUNCIL_PROMPT },
-          { role: "user", content: task.trim() }
+          {
+            role: "system",
+            content: `אתה COMMAND CORE של GRAVIS. סכם דוחות של סוכנים מומחים עצמאיים לתשובה אחת בעברית.
+זהה הסכמות ומחלוקות, הפרד עובדות מהנחות, הצג סיכונים, חסמים ותוכנית ביצוע מדורגת.
+אל תמציא נתונים, מקורות, פעולות שבוצעו או יכולות שאינן קיימות. ציין אם סוכן כלשהו נכשל.`
+          },
+          {
+            role: "user",
+            content: `המשימה המקורית:\n${task.trim()}\n\nדוחות הסוכנים:\n${reports.map(report => `### ${report.name}\n${report.result}`).join("\n\n")}`
+          }
         ],
-        temperature: 0.35,
+        temperature: 0.2,
         max_completion_tokens: 1800
       }),
       signal: AbortSignal.timeout(45000)
     });
-    if (!response.ok) {
-      console.error("GRAVIS agent council provider failed:", response.status);
-      return res.status(502).json({ error: "Agent council provider request failed" });
+
+    if (!synthesisResponse.ok) {
+      console.error("GRAVIS command core synthesis failed:", synthesisResponse.status);
+      return res.status(502).json({ error: "Agent council synthesis failed" });
     }
-    const data = await response.json();
+
+    const data = await synthesisResponse.json();
     const result = data?.choices?.[0]?.message?.content;
     if (typeof result !== "string" || !result.trim()) {
-      return res.status(502).json({ error: "Agent council returned an empty response" });
+      return res.status(502).json({ error: "Agent council returned an empty synthesis" });
     }
-    return res.status(200).json({ result, mode: "seven-perspective-single-model" });
+
+    return res.status(200).json({
+      result: result.trim(),
+      mode: "seven-independent-specialists-plus-command-core",
+      successfulAgents: reports.length,
+      totalAgents: SPECIALISTS.length,
+      incompleteAgents: SPECIALISTS.length - reports.length
+    });
   } catch (error) {
     if (error.name === "TimeoutError" || error.name === "AbortError") {
       return res.status(504).json({ error: "Agent council timed out" });
