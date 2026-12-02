@@ -1,3 +1,5 @@
+import { enforceRateLimit } from "./_rateLimit.js";
+
 const SERIES = {
   RER_USD_ILS: { symbol: "USD/ILS", label: "דולר / שקל" },
   RER_EUR_ILS: { symbol: "EUR/ILS", label: "אירו / שקל" }
@@ -80,6 +82,7 @@ export default async function handler(req, res) {
   }
 
   res.setHeader("Cache-Control", "no-store");
+  if (!enforceRateLimit(req, res, { scope: "market", limit: 20, windowMs: 60000 })) return;
   try {
     const url = new URL(
       "https://edge.boi.gov.il/FusionEdgeServer/sdmx/v2/data/dataflow/BOI.STATISTICS/EXR/1.0/"
