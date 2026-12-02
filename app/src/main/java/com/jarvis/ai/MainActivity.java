@@ -20,6 +20,7 @@ import org.json.*;
 import java.net.*;
 import java.io.*;
 import java.util.concurrent.*;
+import java.util.UUID;
 
 public class MainActivity extends Activity {
     private static final String CHAT_URL = "https://jarvis-android-cyan.vercel.app/api/chat";
@@ -495,7 +496,8 @@ public class MainActivity extends Activity {
         final String action = "בדיקת מנגנון האישור בלבד. לא תישלח הודעה ולא תתבצע פעולה בטלפון.";
         final ApprovalGate.PendingApproval request;
         try {
-            request = approvalGate.request(action, System.currentTimeMillis());
+            String actionId = "approval-test:" + UUID.randomUUID().toString();
+            request = approvalGate.request(actionId, action, System.currentTimeMillis());
         } catch (Exception error) {
             Toast.makeText(this, "לא ניתן ליצור בקשת אישור", Toast.LENGTH_SHORT).show();
             return;
@@ -520,7 +522,7 @@ public class MainActivity extends Activity {
             .setPositiveButton("אשר בדיקה", null)
             .create();
         dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(button -> {
-            boolean accepted = approvalGate.consume(request.requestId,
+            boolean accepted = approvalGate.consume(request.requestId, request.actionId,
                 confirmation.getText().toString(), System.currentTimeMillis());
             if (accepted) {
                 Toast.makeText(this, "האישור החד-פעמי אומת. לא בוצעה פעולה.", Toast.LENGTH_LONG).show();
