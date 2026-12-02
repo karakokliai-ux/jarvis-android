@@ -318,6 +318,10 @@ async function speak(text){
  }catch(error){
   console.warn('GRAVIS cloud voice unavailable; using device voice.',error);
  }
+ if(window.AndroidGravis && typeof window.AndroidGravis.speakText==='function'){
+  window.AndroidGravis.speakText(String(text).slice(0,3000));
+  return;
+ }
  if(!window.speechSynthesis)return;
  window.speechSynthesis.cancel();
  const utterance=new SpeechSynthesisUtterance(text);
