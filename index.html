@@ -512,6 +512,7 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
   finally{agentButton.disabled=false}
  });
  const modal=document.getElementById('cc-modal'), action=document.getElementById('cc-action');
+ let pendingApprovalActionId=null;
  document.getElementById('cc-preview').addEventListener('click',()=>{
   const value=action.value.trim();if(!value)return;
   document.getElementById('cc-modal-text').textContent='הפעולה המבוקשת: '+value;
@@ -528,14 +529,17 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
    return;
   }
   const actionId='gravis-'+Date.now()+'-'+Math.random().toString(36).slice(2,10);
+  pendingApprovalActionId=actionId;
   result.textContent='ממתין לאימות המכשיר...';
   const queued=window.AndroidGravis.requestSensitiveApproval(actionId,description);
-  if(!queued)result.textContent='בקשת האישור נדחתה. לא בוצעה פעולה.';
+  if(!queued){pendingApprovalActionId=null;result.textContent='בקשת האישור נדחתה. לא בוצעה פעולה.';}
   modal.classList.remove('open');
  });
  window.onNativeApprovalResult=function(payload){
   const result=document.getElementById('cc-approval-result');
-  if(!payload||typeof payload.approved!=='boolean')return;
+  if(!payload||typeof payload.approved!=='boolean'||
+     typeof payload.actionId!=='string'||payload.actionId!==pendingApprovalActionId)return;
+  pendingApprovalActionId=null;
   result.textContent=payload.approved
    ? 'האימות הביומטרי הצליח והאישור החד-פעמי נצרך. לא בוצעה פעולה: '+payload.message
    : 'האימות נכשל או בוטל. לא אושרה פעולה: '+(payload.message||'');
