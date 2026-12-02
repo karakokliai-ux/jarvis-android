@@ -1,4 +1,4 @@
-import { enforceRateLimit } from "./_rateLimit.js";
+import { enforceRateLimit } from "../lib/rateLimit.js";
 
 export default async function handler(req, res) {
   if (req.method !== "GET") {
