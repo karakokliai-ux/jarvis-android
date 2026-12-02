@@ -21,6 +21,14 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Validate web and API JavaScript syntax
+        run: node scripts/validate-syntax.cjs
+
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
