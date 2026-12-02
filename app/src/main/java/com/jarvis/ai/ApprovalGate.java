@@ -12,6 +12,7 @@ import java.util.Map;
  */
 public final class ApprovalGate {
     private static final long DEFAULT_TTL_MS = 60_000L;
+    private static final int MAX_PENDING_APPROVALS = 10;
     private final SecureRandom random = new SecureRandom();
     private final Map<String, PendingApproval> pending = new HashMap<>();
 
@@ -38,6 +39,10 @@ public final class ApprovalGate {
             actionDescription.length() > 500) {
             throw new IllegalArgumentException("A valid action description is required");
         }
+        clearExpired(nowMillis);
+        if (pending.size() >= MAX_PENDING_APPROVALS) {
+            throw new IllegalStateException("Too many pending approval requests");
+        }
         byte[] bytes = new byte[24];
         random.nextBytes(bytes);
         StringBuilder id = new StringBuilder();
@@ -48,7 +53,7 @@ public final class ApprovalGate {
         return request;
     }
 
-    public synchronized boolean approve(String requestId, String actionId,
+    private synchronized boolean approve(String requestId, String actionId,
                                         String typedConfirmation, long nowMillis) {
         PendingApproval request = pending.get(requestId);
         if (request == null || nowMillis >= request.expiresAtMillis ||
@@ -72,4 +77,7 @@ public final class ApprovalGate {
     public synchronized void clearExpired(long nowMillis) {
         pending.entrySet().removeIf(entry -> nowMillis >= entry.getValue().expiresAtMillis);
     }
+
+    /** Invalidate every outstanding request when the owning activity is destroyed. */
+    public synchronized void clearAll() { pending.clear(); }
 }
