@@ -29,6 +29,7 @@ public class WebShellActivity extends FragmentActivity {
 
     private WebView webView;
     private boolean voiceRequestPending;
+    private String activeApprovalActionId;
     private final ApprovalGate approvalGate = new ApprovalGate();
 
     @Override
@@ -106,10 +107,16 @@ public class WebShellActivity extends FragmentActivity {
     }
 
     private void launchBiometricApproval(String actionId, String description) {
+        if (activeApprovalActionId != null) {
+            sendApprovalResult(actionId, false, "כבר מתבצע אימות עבור פעולה אחרת");
+            return;
+        }
+        activeApprovalActionId = actionId;
         final ApprovalGate.PendingApproval request;
         try {
             request = approvalGate.request(actionId, description, System.currentTimeMillis());
         } catch (Exception error) {
+            activeApprovalActionId = null;
             sendApprovalResult(actionId, false, "לא ניתן ליצור בקשת אישור");
             return;
         }
@@ -119,6 +126,7 @@ public class WebShellActivity extends FragmentActivity {
         BiometricManager manager = BiometricManager.from(this);
         if (manager.canAuthenticate(authenticators) != BiometricManager.BIOMETRIC_SUCCESS) {
             approvalGate.cancel(request.requestId);
+            activeApprovalActionId = null;
             sendApprovalResult(actionId, false, "לא הוגדרה במכשיר נעילת מסך או אפשרות אימות ביומטרי מתאימה");
             return;
         }
@@ -130,6 +138,7 @@ public class WebShellActivity extends FragmentActivity {
                 public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result) {
                     boolean consumed = approvalGate.consume(
                         request.requestId, actionId, "מאשר", System.currentTimeMillis());
+                    activeApprovalActionId = null;
                     sendApprovalResult(actionId, consumed,
                         consumed ? "האימות הצליח; לא בוצעה פעולה חיצונית" : "פג תוקף האישור");
                 }
@@ -137,6 +146,7 @@ public class WebShellActivity extends FragmentActivity {
                 @Override
                 public void onAuthenticationError(int errorCode, CharSequence errString) {
                     approvalGate.cancel(request.requestId);
+                    activeApprovalActionId = null;
                     sendApprovalResult(actionId, false, errString == null ? "האימות בוטל" : errString.toString());
                 }
 
@@ -232,6 +242,7 @@ public class WebShellActivity extends FragmentActivity {
 
     @Override
     protected void onDestroy() {
+        activeApprovalActionId = null;
         approvalGate.clearAll();
         if (webView != null) {
             webView.removeJavascriptInterface("AndroidGravis");
