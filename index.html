@@ -100,6 +100,13 @@ footer{text-align:center;margin-top:20px;color:#477b8c;font:9px Orbitron,sans-se
 .cc-dialog p{font-size:13px;line-height:1.7}
 .cc-dialog .cc-actions button{min-height:42px}
 @media(max-width:520px){.cc-grid{grid-template-columns:1fr}.cc-wide{grid-column:auto}.cc-nav button{font-size:11px;padding:8px 10px}}
+.market-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:10px}
+.market-card{background:rgba(0,150,220,.07);border:1px solid rgba(0,210,255,.17);border-radius:9px;padding:12px}
+.market-card strong{display:block;color:var(--cyan);font:11px Orbitron,sans-serif}
+.market-card b{display:block;font:20px Orbitron,sans-serif;color:#e3fbff;margin:8px 0}
+.market-card small{font-size:10px;color:#83aebc}
+.market-positive{color:#57ffb2}.market-negative{color:#ff9c9c}
+@media(max-width:520px){.market-cards{grid-template-columns:1fr}}
 .voice-tools{margin-top:12px;display:grid;gap:9px}
 .voice-list{display:grid;gap:8px;max-height:300px;overflow:auto}
 .voice-option{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px;border:1px solid rgba(0,210,255,.17);border-radius:8px;background:rgba(0,150,220,.06)}
@@ -188,9 +195,16 @@ footer{text-align:center;margin-top:20px;color:#477b8c;font:9px Orbitron,sans-se
   </div>
   <div class="cc-view" id="cc-finance">
    <div class="cc-grid">
-    <div class="cc-tile"><strong>GLOBAL MARKETS</strong><p>מודול מתוכנן לחדשות, מדדים, מניות, ריביות ומטבעות.</p><span class="cc-tag">DATA FEED NOT CONNECTED</span></div>
-    <div class="cc-tile"><strong>ISRAEL MARKETS</strong><p>מודול מתוכנן לתל אביב, אג"ח, שקל ונתוני מאקרו.</p><span class="cc-tag">DATA FEED NOT CONNECTED</span></div>
-    <div class="cc-tile cc-wide"><strong>PORTFOLIO & RISK</strong><p>ניתוח סיכונים, תרחישים ואופק השקעה. לא יופקו המלצות קנייה על בסיס נתונים חסרים או לא מעודכנים.</p></div>
+    <div class="cc-tile cc-wide">
+     <strong>ISRAEL // OFFICIAL FX REFERENCE RATES</strong>
+     <p>שערים יציגים יומיים מבנק ישראל. אלה אינם שערי מסחר בזמן אמת ואינם בהכרח שערי ביצוע בבנק או בברוקר.</p>
+     <div class="cc-actions"><button id="market-refresh">רענן נתוני מטבע</button></div>
+     <div id="market-status" class="cc-note">ממתין לטעינת נתוני בנק ישראל.</div>
+     <div id="market-cards" class="market-cards"></div>
+     <p class="cc-note">מקור: בנק ישראל · שערים יציגים · הנתון האחרון הזמין לפי מועד הפרסום הרשמי.</p>
+    </div>
+    <div class="cc-tile"><strong>GLOBAL MARKETS</strong><p>מדדי מניות, אג"ח וסחורות יתווספו לאחר חיבור ספק נתונים מאומת והרשאות מתאימות.</p><span class="cc-tag">NEXT DATA CONNECTOR</span></div>
+    <div class="cc-tile"><strong>PORTFOLIO & RISK</strong><p>ניתוח סיכונים, תרחישים ואופק השקעה. לא יופקו המלצות קנייה על בסיס נתונים חסרים או לא מעודכנים.</p></div>
    </div>
   </div>
   <div class="cc-view" id="cc-android">
@@ -723,6 +737,46 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
  }
  searchButton.addEventListener('click',loadVoices);
  search.addEventListener('keydown',event=>{if(event.key==='Enter')loadVoices()});
+})();
+</script>
+<script>
+(function(){
+ const button=document.getElementById('market-refresh');
+ const status=document.getElementById('market-status');
+ const cards=document.getElementById('market-cards');
+ if(!button||!cards)return;
+ const number=value=>new Intl.NumberFormat('he-IL',{minimumFractionDigits:3,maximumFractionDigits:4}).format(value);
+ async function refreshMarket(){
+  button.disabled=true;
+  status.textContent='מתחבר למאגר השערים היציגים של בנק ישראל...';
+  cards.replaceChildren();
+  try{
+   const response=await fetch('/api/market',{method:'GET',cache:'no-store'});
+   const data=await response.json();
+   if(!response.ok)throw new Error(data.error||'שגיאה בקבלת הנתונים');
+   data.rates.forEach(rate=>{
+    const card=document.createElement('div');
+    card.className='market-card';
+    const title=document.createElement('strong');title.textContent=rate.label;
+    const value=document.createElement('b');value.textContent=rate.available?number(rate.value):'אין נתון';
+    const detail=document.createElement('small');
+    if(rate.available){
+     const change=rate.changePct===null?'':(' · '+(rate.changePct>0?'+':'')+rate.changePct.toFixed(3)+'%');
+     detail.textContent='תאריך שער: '+rate.date+change;
+     if(rate.changePct!==null)detail.className=rate.changePct>0?'market-positive':rate.changePct<0?'market-negative':'';
+    }else detail.textContent='לא התקבלה תצפית זמינה';
+    card.append(title,value,detail);
+    cards.appendChild(card);
+   });
+   status.textContent='עודכן בהצלחה · מקור: '+data.source+' · נשלף: '+new Date(data.retrievedAt).toLocaleString('he-IL');
+  }catch(error){
+   status.textContent='לא ניתן לטעון נתוני מטבע: '+error.message;
+  }finally{button.disabled=false;}
+ }
+ button.addEventListener('click',refreshMarket);
+ document.querySelector('[data-cc-tab="finance"]')?.addEventListener('click',()=>{
+  if(!cards.dataset.loaded){cards.dataset.loaded='1';refreshMarket();}
+ });
 })();
 </script>
 </body>
