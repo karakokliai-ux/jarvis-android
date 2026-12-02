@@ -18,8 +18,10 @@ import android.webkit.WebResourceRequest;
 import android.webkit.SslErrorHandler;
 import android.net.http.SslError;
 import android.widget.Toast;
+import android.speech.tts.TextToSpeech;
 
 import java.util.ArrayList;
+import java.util.Locale;
 import org.json.JSONObject;
 
 public class WebShellActivity extends FragmentActivity {
@@ -30,6 +32,9 @@ public class WebShellActivity extends FragmentActivity {
     private WebView webView;
     private boolean voiceRequestPending;
     private String activeApprovalActionId;
+    private TextToSpeech textToSpeech;
+    private boolean textToSpeechReady;
+    private String pendingSpeech;
     private final ApprovalGate approvalGate = new ApprovalGate();
 
     @Override
@@ -37,6 +42,19 @@ public class WebShellActivity extends FragmentActivity {
         super.onCreate(savedInstanceState);
         getWindow().setStatusBarColor(android.graphics.Color.rgb(3, 9, 20));
         getWindow().setNavigationBarColor(android.graphics.Color.rgb(3, 9, 20));
+
+        textToSpeech = new TextToSpeech(this, status -> {
+            if (status == TextToSpeech.SUCCESS) {
+                int languageResult = textToSpeech.setLanguage(Locale.forLanguageTag("he-IL"));
+                textToSpeechReady = languageResult != TextToSpeech.LANG_MISSING_DATA &&
+                    languageResult != TextToSpeech.LANG_NOT_SUPPORTED;
+                if (textToSpeechReady && pendingSpeech != null) {
+                    String queued = pendingSpeech;
+                    pendingSpeech = null;
+                    speakNative(queued);
+                }
+            }
+        });
 
         webView = new WebView(this);
         WebSettings settings = webView.getSettings();
@@ -91,6 +109,13 @@ public class WebShellActivity extends FragmentActivity {
             }
             runOnUiThread(() -> launchBiometricApproval(actionId.trim(), description.trim()));
             return true;
+        }
+
+        @JavascriptInterface
+        public void speakText(String text) {
+            if (text == null || text.trim().isEmpty()) return;
+            String safeText = text.length() > 3000 ? text.substring(0, 3000) : text;
+            runOnUiThread(() -> speakNative(safeText));
         }
 
         @JavascriptInterface
@@ -187,6 +212,15 @@ public class WebShellActivity extends FragmentActivity {
         }
     }
 
+    private void speakNative(String text) {
+        if (textToSpeechReady && textToSpeech != null) {
+            textToSpeech.speak(text, TextToSpeech.QUEUE_FLUSH, null,
+                "gravis-" + System.currentTimeMillis());
+        } else {
+            pendingSpeech = text;
+        }
+    }
+
     private void launchSpeechRecognizer() {
         try {
             Intent intent = new Intent("android.speech.action.RECOGNIZE_SPEECH");
@@ -248,6 +282,11 @@ public class WebShellActivity extends FragmentActivity {
             webView.removeJavascriptInterface("AndroidGravis");
             webView.destroy();
             webView = null;
+        }
+        if (textToSpeech != null) {
+            textToSpeech.stop();
+            textToSpeech.shutdown();
+            textToSpeech = null;
         }
         super.onDestroy();
     }
