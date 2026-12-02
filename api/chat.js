@@ -1,4 +1,4 @@
-import { enforceRateLimit } from "./_rateLimit.js";
+import { enforceRateLimit } from "../lib/rateLimit.js";
 
 const MODEL = "openai/gpt-oss-120b";
 const MAX_MESSAGES = 40;
