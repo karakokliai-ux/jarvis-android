@@ -1,0 +1,54 @@
+export default async function handler(req, res) {
+  if (req.method !== "GET") {
+    res.setHeader("Allow", "GET");
+    return res.status(405).json({ error: "Method not allowed" });
+  }
+
+  res.setHeader("Cache-Control", "no-store");
+
+  const apiKey = process.env.ELEVENLABS_API_KEY;
+  if (!apiKey) {
+    return res.status(503).json({ error: "ElevenLabs API key is not configured" });
+  }
+
+  const search = typeof req.query?.search === "string"
+    ? req.query.search.trim().slice(0, 80)
+    : "";
+
+  try {
+    const url = new URL("https://api.elevenlabs.io/v2/voices");
+    url.searchParams.set("page_size", "50");
+    url.searchParams.set("include_total_count", "false");
+    if (search) url.searchParams.set("search", search);
+
+    const response = await fetch(url, {
+      method: "GET",
+      headers: { "xi-api-key": apiKey, Accept: "application/json" },
+      signal: AbortSignal.timeout(12000)
+    });
+
+    if (!response.ok) {
+      console.error("ElevenLabs voice discovery failed:", response.status);
+      return res.status(502).json({ error: "Unable to retrieve available voices" });
+    }
+
+    const data = await response.json();
+    const voices = Array.isArray(data.voices) ? data.voices : [];
+
+    return res.status(200).json({
+      voices: voices.map(voice => ({
+        voiceId: typeof voice.voice_id === "string" ? voice.voice_id : "",
+        name: typeof voice.name === "string" ? voice.name : "Unnamed voice",
+        category: typeof voice.category === "string" ? voice.category : "",
+        labels: voice.labels && typeof voice.labels === "object" ? voice.labels : {},
+        description: typeof voice.description === "string" ? voice.description.slice(0, 240) : "",
+        previewUrl: typeof voice.preview_url === "string" ? voice.preview_url : ""
+      })).filter(voice => voice.voiceId),
+      hasMore: Boolean(data.has_more),
+      nextPageToken: typeof data.next_page_token === "string" ? data.next_page_token : null
+    });
+  } catch (error) {
+    console.error("ElevenLabs voice discovery error:", error.name || "UnknownError");
+    return res.status(502).json({ error: "Voice discovery request failed" });
+  }
+}
