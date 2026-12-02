@@ -1,4 +1,4 @@
-import { enforceRateLimit } from "./_rateLimit.js";
+import { enforceRateLimit } from "../lib/rateLimit.js";
 
 const MAX_TEXT_CHARS = 3000;
 
