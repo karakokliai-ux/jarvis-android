@@ -172,12 +172,12 @@ footer{text-align:center;margin-top:20px;color:#477b8c;font:9px Orbitron,sans-se
   <div class="cc-view" id="cc-safety">
    <div class="cc-tile">
     <strong>ACTION APPROVAL PREVIEW</strong>
-    <p>הזן פעולה כדי להציג מסך אישור. אישור כאן הוא הדגמת ממשק בלבד ואינו מפעיל SMS, שיחות, תשלומים או פקודות במכשיר.</p>
+    <p>הזן פעולה כדי לבקש אימות ביומטרי של Android. האימות נצרך פעם אחת ואינו מפעיל SMS, שיחות, תשלומים או פקודות במכשיר.</p>
     <input class="cc-input" id="cc-action" placeholder="לדוגמה: שלח הודעה ל...">
     <div class="cc-actions"><button id="cc-preview">הצג בקשת אישור</button></div>
     <div id="cc-approval-result" class="cc-note">אין פעולות ממתינות.</div>
    </div>
-   <p class="cc-note">אבטחה אמיתית דורשת אימות משתמש בצד שרת, תוקף חד-פעמי, אימות חוזר, יומן ביקורת והרשאות Android מוגבלות. לא נסמן זאת כמופעל לפני מימוש ובדיקה.</p>
+   <p class="cc-note">אימות המכשיר והאישור החד-פעמי מחוברים כעת באפליקציית Android. זיהוי קול אישי, יומן ביקורת מאובטח, אימות מול שרת וביצוע פעולות Android עדיין אינם מחוברים.</p>
   </div>
   <div class="cc-view" id="cc-finance">
    <div class="cc-grid">
@@ -202,7 +202,7 @@ footer{text-align:center;margin-top:20px;color:#477b8c;font:9px Orbitron,sans-se
  </div>
 </section>
 <div class="cc-modal" id="cc-modal" role="dialog" aria-modal="true" aria-labelledby="cc-modal-title">
- <div class="cc-dialog"><h3 id="cc-modal-title">GRAVIS // אישור פעולה</h3><p id="cc-modal-text"></p><p class="cc-note">זהו מסך הדגמה בלבד. לא תתבצע פעולה חיצונית.</p><div class="cc-actions"><button id="cc-cancel">ביטול</button><button id="cc-confirm">הבנתי — אישור הדגמה</button></div></div>
+ <div class="cc-dialog"><h3 id="cc-modal-title">GRAVIS // אישור פעולה</h3><p id="cc-modal-text"></p><p class="cc-note">באפליקציית Android תתבקש לאמת באמצעות טביעת אצבע או נעילת המכשיר. האימות אינו מבצע את הפעולה.</p><div class="cc-actions"><button id="cc-cancel">ביטול</button><button id="cc-confirm">אמת זהות במכשיר</button></div></div>
 </div>
 
 <section class="metrics">
@@ -519,9 +519,27 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
  });
  document.getElementById('cc-cancel').addEventListener('click',()=>modal.classList.remove('open'));
  document.getElementById('cc-confirm').addEventListener('click',()=>{
-  document.getElementById('cc-approval-result').textContent='אישור הדגמה נרשם בממשק בלבד: '+action.value.trim();
+  const result=document.getElementById('cc-approval-result');
+  const description=action.value.trim();
+  if(!description)return;
+  if(!window.AndroidGravis||typeof window.AndroidGravis.requestSensitiveApproval!=='function'){
+   result.textContent='אימות ביומטרי זמין רק באפליקציית GRAVIS ל-Android. בדפדפן לא ניתן לאשר פעולה.';
+   modal.classList.remove('open');
+   return;
+  }
+  const actionId='gravis-'+Date.now()+'-'+Math.random().toString(36).slice(2,10);
+  result.textContent='ממתין לאימות המכשיר...';
+  const queued=window.AndroidGravis.requestSensitiveApproval(actionId,description);
+  if(!queued)result.textContent='בקשת האישור נדחתה. לא בוצעה פעולה.';
   modal.classList.remove('open');
  });
+ window.onNativeApprovalResult=function(payload){
+  const result=document.getElementById('cc-approval-result');
+  if(!payload||typeof payload.approved!=='boolean')return;
+  result.textContent=payload.approved
+   ? 'האימות הביומטרי הצליח והאישור החד-פעמי נצרך. לא בוצעה פעולה: '+payload.message
+   : 'האימות נכשל או בוטל. לא אושרה פעולה: '+(payload.message||'');
+ };
 })();
 </script>
 
