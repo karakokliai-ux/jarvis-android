@@ -101,6 +101,15 @@ footer{text-align:center;margin-top:20px;color:#477b8c;font:9px Orbitron,sans-se
 .cc-dialog .cc-actions button{min-height:42px}
 @media(max-width:520px){.cc-grid{grid-template-columns:1fr}.cc-wide{grid-column:auto}.cc-nav button{font-size:11px;padding:8px 10px}}
 
+
+/* GRAVIS gesture controls */
+.panel{position:relative;transform:translate(var(--gx,0px),var(--gy,0px)) rotate(var(--gr,0deg)) scale(var(--gs,1));transform-origin:center center}
+.panel-title{touch-action:none;cursor:grab;user-select:none}
+.panel-title:active{cursor:grabbing}
+.gravis-resize{position:absolute;left:5px;bottom:5px;width:20px;height:20px;border-left:2px solid rgba(0,234,255,.65);border-bottom:2px solid rgba(0,234,255,.65);border-radius:0 0 0 5px;touch-action:none;cursor:nwse-resize;z-index:4}
+.panel.gravis-manipulating{z-index:20;box-shadow:0 0 28px rgba(0,225,255,.22)}
+@media(max-width:520px){.panel-title{min-height:22px}.gravis-resize{width:24px;height:24px}}
+
 </style>
 </head>
 
@@ -513,6 +522,92 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
   document.getElementById('cc-approval-result').textContent='אישור הדגמה נרשם בממשק בלבד: '+action.value.trim();
   modal.classList.remove('open');
  });
+})();
+</script>
+
+
+<script>
+/* GRAVIS gesture controls: drag with one finger, pinch/rotate with two. */
+(function(){
+ const active=new Map();
+ const panels=new WeakSet();
+ const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+ const point=(e)=>({x:e.clientX,y:e.clientY});
+ const distance=(a,b)=>Math.hypot(b.x-a.x,b.y-a.y);
+ const angle=(a,b)=>Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI;
+ function init(panel){
+  if(panels.has(panel))return;
+  panels.add(panel);
+  const title=panel.querySelector(':scope > .panel-title');
+  if(!title)return;
+  const grip=document.createElement('span');
+  grip.className='gravis-resize';
+  grip.setAttribute('aria-label','שינוי גודל החלון');
+  grip.title='גרור לשינוי גודל';
+  panel.appendChild(grip);
+  let start=null;
+  const read=()=>({
+   x:parseFloat(panel.dataset.gx||'0'),
+   y:parseFloat(panel.dataset.gy||'0'),
+   r:parseFloat(panel.dataset.gr||'0'),
+   s:parseFloat(panel.dataset.gs||'1')
+  });
+  function apply(v){
+   panel.dataset.gx=String(v.x);panel.dataset.gy=String(v.y);
+   panel.dataset.gr=String(v.r);panel.dataset.gs=String(v.s);
+   panel.style.setProperty('--gx',v.x+'px');
+   panel.style.setProperty('--gy',v.y+'px');
+   panel.style.setProperty('--gr',v.r+'deg');
+   panel.style.setProperty('--gs',v.s);
+  }
+  title.addEventListener('pointerdown',e=>{
+   if(e.button!==undefined&&e.button!==0)return;
+   e.preventDefault();
+   title.setPointerCapture(e.pointerId);
+   active.set(e.pointerId,{p:point(e),panel});
+   panel.classList.add('gravis-manipulating');
+   if(active.size===1){
+    const v=read();start={mode:'drag',v,p:point(e)};
+   }else if(active.size===2){
+    const pts=[...active.values()].filter(x=>x.panel===panel).map(x=>x.p);
+    if(pts.length===2){const v=read();start={mode:'transform',v,d:Math.max(1,distance(pts[0],pts[1])),a:angle(pts[0],pts[1])};}
+   }
+  });
+  title.addEventListener('pointermove',e=>{
+   if(!active.has(e.pointerId))return;
+   active.get(e.pointerId).p=point(e);
+   const entries=[...active.values()].filter(x=>x.panel===panel);
+   if(entries.length===1&&start?.mode==='drag'){
+    const p=entries[0].p;
+    apply({...start.v,x:start.v.x+p.x-start.p.x,y:start.v.y+p.y-start.p.y});
+   }else if(entries.length===2&&start?.mode==='transform'){
+    const [a,b]=entries.map(x=>x.p), d=distance(a,b);
+    apply({...start.v,s:clamp(start.v.s*d/start.d,.75,1.35),r:start.v.r+angle(a,b)-start.a});
+   }
+  });
+  const finish=e=>{
+   active.delete(e.pointerId);
+   if(![...active.values()].some(x=>x.panel===panel))panel.classList.remove('gravis-manipulating');
+   start=null;
+  };
+  title.addEventListener('pointerup',finish);
+  title.addEventListener('pointercancel',finish);
+  grip.addEventListener('pointerdown',e=>{
+   e.preventDefault();e.stopPropagation();
+   grip.setPointerCapture(e.pointerId);
+   const rect=panel.getBoundingClientRect(), sx=e.clientX, sy=e.clientY;
+   const w=panel.offsetWidth,h=panel.offsetHeight;
+   const move=ev=>{
+    panel.style.width=clamp(w+sx-ev.clientX,220,window.innerWidth-24)+'px';
+    panel.style.minHeight=clamp(h+sy-ev.clientY,130,window.innerHeight-30)+'px';
+   };
+   const done=()=>{grip.removeEventListener('pointermove',move);grip.removeEventListener('pointerup',done);grip.removeEventListener('pointercancel',done);};
+   grip.addEventListener('pointermove',move);
+   grip.addEventListener('pointerup',done);
+   grip.addEventListener('pointercancel',done);
+  });
+ }
+ document.querySelectorAll('.panel').forEach(init);
 })();
 </script>
 
