@@ -1,4 +1,4 @@
-import { enforceRateLimit } from "./_rateLimit.js";
+import { enforceRateLimit } from "../lib/rateLimit.js";
 
 const SERIES = {
   RER_USD_ILS: { symbol: "USD/ILS", label: "דולר / שקל" },
