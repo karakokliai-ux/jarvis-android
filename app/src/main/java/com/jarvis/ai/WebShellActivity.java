@@ -33,8 +33,7 @@ public class WebShellActivity extends FragmentActivity {
     private boolean voiceRequestPending;
     private String activeApprovalActionId;
     private TextToSpeech textToSpeech;
-    private boolean textToSpeechReady;
-    private String pendingSpeech;
+    private volatile boolean textToSpeechReady;
     private final ApprovalGate approvalGate = new ApprovalGate();
 
     @Override
@@ -48,11 +47,6 @@ public class WebShellActivity extends FragmentActivity {
                 int languageResult = textToSpeech.setLanguage(Locale.forLanguageTag("he-IL"));
                 textToSpeechReady = languageResult != TextToSpeech.LANG_MISSING_DATA &&
                     languageResult != TextToSpeech.LANG_NOT_SUPPORTED;
-                if (textToSpeechReady && pendingSpeech != null) {
-                    String queued = pendingSpeech;
-                    pendingSpeech = null;
-                    speakNative(queued);
-                }
             }
         });
 
@@ -112,10 +106,12 @@ public class WebShellActivity extends FragmentActivity {
         }
 
         @JavascriptInterface
-        public void speakText(String text) {
-            if (text == null || text.trim().isEmpty()) return;
+        public boolean speakText(String text) {
+            if (text == null || text.trim().isEmpty() ||
+                !textToSpeechReady || textToSpeech == null) return false;
             String safeText = text.length() > 3000 ? text.substring(0, 3000) : text;
             runOnUiThread(() -> speakNative(safeText));
+            return true;
         }
 
         @JavascriptInterface
@@ -216,8 +212,6 @@ public class WebShellActivity extends FragmentActivity {
         if (textToSpeechReady && textToSpeech != null) {
             textToSpeech.speak(text, TextToSpeech.QUEUE_FLUSH, null,
                 "gravis-" + System.currentTimeMillis());
-        } else {
-            pendingSpeech = text;
         }
     }
 
