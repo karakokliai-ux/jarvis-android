@@ -1,0 +1,16 @@
+{
+  "functions": {
+    "api/agents.js": {
+      "maxDuration": 60
+    },
+    "api/chat.js": {
+      "maxDuration": 45
+    },
+    "api/tts.js": {
+      "maxDuration": 60
+    },
+    "api/health.js": {
+      "maxDuration": 10
+    }
+  }
+}
