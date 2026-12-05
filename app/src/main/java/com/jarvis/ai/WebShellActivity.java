@@ -36,12 +36,10 @@ public class WebShellActivity extends FragmentActivity {
     private TextToSpeech textToSpeech;
     private volatile boolean textToSpeechReady;
     private final ApprovalGate approvalGate = new ApprovalGate();
-    private ApprovalAuditLog approvalAuditLog;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        approvalAuditLog = new ApprovalAuditLog();
         getWindow().setStatusBarColor(android.graphics.Color.rgb(3, 9, 20));
         getWindow().setNavigationBarColor(android.graphics.Color.rgb(3, 9, 20));
 
