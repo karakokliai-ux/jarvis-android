@@ -36,10 +36,12 @@ public class WebShellActivity extends FragmentActivity {
     private TextToSpeech textToSpeech;
     private volatile boolean textToSpeechReady;
     private final ApprovalGate approvalGate = new ApprovalGate();
+    private ApprovalAuditLog approvalAuditLog;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        approvalAuditLog = new ApprovalAuditLog();
         getWindow().setStatusBarColor(android.graphics.Color.rgb(3, 9, 20));
         getWindow().setNavigationBarColor(android.graphics.Color.rgb(3, 9, 20));
 
@@ -128,6 +130,16 @@ public class WebShellActivity extends FragmentActivity {
         }
     }
 
+    private boolean recordApprovalEvent(String actionId, String outcome) {
+        try {
+            ApprovalAuditLog.append(this, actionId, outcome);
+            return true;
+        } catch (Exception error) {
+            android.util.Log.e("GRAVIS_AUDIT", "Could not persist approval audit event", error);
+            return false;
+        }
+    }
+
     private void launchBiometricApproval(String actionId, String description) {
         if (activeApprovalActionId != null) {
             sendApprovalResult(actionId, false, "כבר מתבצע אימות עבור פעולה אחרת");
@@ -139,6 +151,7 @@ public class WebShellActivity extends FragmentActivity {
             request = approvalGate.request(actionId, description, SystemClock.elapsedRealtime());
         } catch (Exception error) {
             activeApprovalActionId = null;
+            recordApprovalEvent(actionId, "REQUEST_REJECTED");
             sendApprovalResult(actionId, false, "לא ניתן ליצור בקשת אישור");
             return;
         }
@@ -149,6 +162,7 @@ public class WebShellActivity extends FragmentActivity {
         if (manager.canAuthenticate(authenticators) != BiometricManager.BIOMETRIC_SUCCESS) {
             approvalGate.cancel(request.requestId);
             activeApprovalActionId = null;
+            recordApprovalEvent(actionId, "AUTHENTICATOR_UNAVAILABLE");
             sendApprovalResult(actionId, false, "לא הוגדרה במכשיר נעילת מסך או אפשרות אימות ביומטרי מתאימה");
             return;
         }
@@ -161,14 +175,19 @@ public class WebShellActivity extends FragmentActivity {
                     boolean consumed = approvalGate.consume(
                         request.requestId, actionId, description, "מאשר", SystemClock.elapsedRealtime());
                     activeApprovalActionId = null;
-                    sendApprovalResult(actionId, consumed,
-                        consumed ? "האימות הצליח; לא בוצעה פעולה חיצונית" : "פג תוקף האישור");
+                    boolean audited = recordApprovalEvent(actionId,
+                        consumed ? "BIOMETRIC_APPROVAL_GRANTED" : "APPROVAL_EXPIRED");
+                    boolean approvedAndAudited = consumed && audited;
+                    sendApprovalResult(actionId, approvedAndAudited,
+                        approvedAndAudited ? "האימות הצליח ונרשם; לא בוצעה פעולה חיצונית" :
+                        (consumed ? "לא ניתן לשמור רישום אבטחה; האישור נדחה" : "פג תוקף האישור"));
                 }
 
                 @Override
                 public void onAuthenticationError(int errorCode, CharSequence errString) {
                     approvalGate.cancel(request.requestId);
                     activeApprovalActionId = null;
+                    recordApprovalEvent(actionId, "BIOMETRIC_AUTHENTICATION_CANCELLED");
                     sendApprovalResult(actionId, false, errString == null ? "האימות בוטל" : errString.toString());
                 }
 
