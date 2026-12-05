@@ -3,6 +3,7 @@ package com.jarvis.ai;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -497,7 +498,7 @@ public class MainActivity extends Activity {
         final ApprovalGate.PendingApproval request;
         try {
             String actionId = "approval-test:" + UUID.randomUUID().toString();
-            request = approvalGate.request(actionId, action, System.currentTimeMillis());
+            request = approvalGate.request(actionId, action, SystemClock.elapsedRealtime());
         } catch (Exception error) {
             Toast.makeText(this, "לא ניתן ליצור בקשת אישור", Toast.LENGTH_SHORT).show();
             return;
@@ -523,7 +524,7 @@ public class MainActivity extends Activity {
             .create();
         dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(button -> {
             boolean accepted = approvalGate.consume(request.requestId, request.actionId,
-                confirmation.getText().toString(), System.currentTimeMillis());
+                confirmation.getText().toString(), SystemClock.elapsedRealtime());
             if (accepted) {
                 Toast.makeText(this, "האישור החד-פעמי אומת. לא בוצעה פעולה.", Toast.LENGTH_LONG).show();
                 dialog.dismiss();
