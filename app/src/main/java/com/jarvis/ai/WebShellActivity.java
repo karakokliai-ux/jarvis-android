@@ -8,6 +8,7 @@ import androidx.core.content.ContextCompat;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.net.Uri;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
@@ -135,7 +136,7 @@ public class WebShellActivity extends FragmentActivity {
         activeApprovalActionId = actionId;
         final ApprovalGate.PendingApproval request;
         try {
-            request = approvalGate.request(actionId, description, System.currentTimeMillis());
+            request = approvalGate.request(actionId, description, SystemClock.elapsedRealtime());
         } catch (Exception error) {
             activeApprovalActionId = null;
             sendApprovalResult(actionId, false, "לא ניתן ליצור בקשת אישור");
@@ -158,7 +159,7 @@ public class WebShellActivity extends FragmentActivity {
                 @Override
                 public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result) {
                     boolean consumed = approvalGate.consume(
-                        request.requestId, actionId, description, "מאשר", System.currentTimeMillis());
+                        request.requestId, actionId, description, "מאשר", SystemClock.elapsedRealtime());
                     activeApprovalActionId = null;
                     sendApprovalResult(actionId, consumed,
                         consumed ? "האימות הצליח; לא בוצעה פעולה חיצונית" : "פג תוקף האישור");
