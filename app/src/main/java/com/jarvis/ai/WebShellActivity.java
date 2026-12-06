@@ -33,6 +33,7 @@ public class WebShellActivity extends FragmentActivity {
     private WebView webView;
     private boolean voiceRequestPending;
     private String activeApprovalActionId;
+    private Intent activeApprovalIntent;
     private TextToSpeech textToSpeech;
     private volatile boolean textToSpeechReady;
     private final ApprovalGate approvalGate = new ApprovalGate();
@@ -107,6 +108,20 @@ public class WebShellActivity extends FragmentActivity {
         }
 
         @JavascriptInterface
+        public boolean requestOpenApp(String actionId, String packageName) {
+            if (actionId == null || actionId.trim().isEmpty() || actionId.length() > 100 ||
+                !AndroidActionPolicy.isAllowed(packageName)) {
+                return false;
+            }
+            Intent launchIntent = getPackageManager().getLaunchIntentForPackage(packageName);
+            if (launchIntent == null) return false;
+            String label = AndroidActionPolicy.labelForPackage(packageName);
+            runOnUiThread(() -> launchBiometricApproval(
+                actionId.trim(), "פתיחת אפליקציית " + label, launchIntent));
+            return true;
+        }
+
+        @JavascriptInterface
         public boolean speakText(String text) {
             if (text == null || text.trim().isEmpty() ||
                 !textToSpeechReady || textToSpeech == null) return false;
@@ -139,16 +154,22 @@ public class WebShellActivity extends FragmentActivity {
     }
 
     private void launchBiometricApproval(String actionId, String description) {
+        launchBiometricApproval(actionId, description, null);
+    }
+
+    private void launchBiometricApproval(String actionId, String description, Intent actionIntent) {
         if (activeApprovalActionId != null) {
             sendApprovalResult(actionId, false, "כבר מתבצע אימות עבור פעולה אחרת");
             return;
         }
         activeApprovalActionId = actionId;
+        activeApprovalIntent = actionIntent;
         final ApprovalGate.PendingApproval request;
         try {
             request = approvalGate.request(actionId, description, SystemClock.elapsedRealtime());
         } catch (Exception error) {
             activeApprovalActionId = null;
+            activeApprovalIntent = null;
             recordApprovalEvent(actionId, "REQUEST_REJECTED");
             sendApprovalResult(actionId, false, "לא ניתן ליצור בקשת אישור");
             return;
@@ -160,6 +181,7 @@ public class WebShellActivity extends FragmentActivity {
         if (manager.canAuthenticate(authenticators) != BiometricManager.BIOMETRIC_SUCCESS) {
             approvalGate.cancel(request.requestId);
             activeApprovalActionId = null;
+            activeApprovalIntent = null;
             recordApprovalEvent(actionId, "AUTHENTICATOR_UNAVAILABLE");
             sendApprovalResult(actionId, false, "לא הוגדרה במכשיר נעילת מסך או אפשרות אימות ביומטרי מתאימה");
             return;
@@ -173,18 +195,38 @@ public class WebShellActivity extends FragmentActivity {
                     boolean consumed = approvalGate.consume(
                         request.requestId, actionId, description, "מאשר", SystemClock.elapsedRealtime());
                     activeApprovalActionId = null;
+                    Intent approvedIntent = activeApprovalIntent;
+                    activeApprovalIntent = null;
                     boolean audited = recordApprovalEvent(actionId,
                         consumed ? "BIOMETRIC_APPROVAL_GRANTED" : "APPROVAL_EXPIRED");
                     boolean approvedAndAudited = consumed && audited;
-                    sendApprovalResult(actionId, approvedAndAudited,
-                        approvedAndAudited ? "האימות הצליח ונרשם; לא בוצעה פעולה חיצונית" :
-                        (consumed ? "לא ניתן לשמור רישום אבטחה; האישור נדחה" : "פג תוקף האישור"));
+                    String resultMessage;
+                    if (!approvedAndAudited) {
+                        resultMessage = consumed ? "לא ניתן לשמור רישום אבטחה; האישור נדחה" : "פג תוקף האישור";
+                    } else if (approvedIntent == null) {
+                        resultMessage = "האימות הצליח ונרשם; לא בוצעה פעולה חיצונית";
+                    } else if (!recordApprovalEvent(actionId, "ACTION_EXECUTION_REQUESTED")) {
+                        approvedAndAudited = false;
+                        resultMessage = "האימות הצליח אך רישום הפעולה נכשל; האפליקציה לא נפתחה";
+                    } else {
+                        try {
+                            startActivity(approvedIntent);
+                            recordApprovalEvent(actionId, "ACTION_EXECUTED");
+                            resultMessage = "האימות הצליח והאפליקציה נפתחה";
+                        } catch (Exception error) {
+                            recordApprovalEvent(actionId, "ACTION_EXECUTION_FAILED");
+                            approvedAndAudited = false;
+                            resultMessage = "האימות הצליח אך פתיחת האפליקציה נכשלה";
+                        }
+                    }
+                    sendApprovalResult(actionId, approvedAndAudited, resultMessage);
                 }
 
                 @Override
                 public void onAuthenticationError(int errorCode, CharSequence errString) {
                     approvalGate.cancel(request.requestId);
                     activeApprovalActionId = null;
+                    activeApprovalIntent = null;
                     recordApprovalEvent(actionId, "BIOMETRIC_AUTHENTICATION_CANCELLED");
                     sendApprovalResult(actionId, false, errString == null ? "האימות בוטל" : errString.toString());
                 }
@@ -198,7 +240,7 @@ public class WebShellActivity extends FragmentActivity {
         BiometricPrompt.PromptInfo promptInfo = new BiometricPrompt.PromptInfo.Builder()
             .setTitle("אישור פעולה ב-GRAVIS")
             .setSubtitle(description)
-            .setDescription("האימות מאשר רק את הבקשה המוצגת. הוא אינו מבצע את הפעולה.")
+            .setDescription("האימות מאשר רק את הפעולה המוצגת. הפעולה תתבצע רק אם האימות והרישום הצליחו.")
             .setAllowedAuthenticators(authenticators)
             .setConfirmationRequired(true)
             .build();
@@ -306,6 +348,7 @@ public class WebShellActivity extends FragmentActivity {
     @Override
     protected void onDestroy() {
         activeApprovalActionId = null;
+        activeApprovalIntent = null;
         approvalGate.clearAll();
         if (webView != null) {
             webView.removeJavascriptInterface("AndroidGravis");
