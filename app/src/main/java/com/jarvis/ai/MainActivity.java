@@ -327,7 +327,7 @@ public class MainActivity extends Activity {
         addModuleCard(content, "01  •  המוח המרכזי", "שיחה חכמה בעברית וחיבור למנוע הענן", "זמין לבדיקה", Color.rgb(80, 220, 160));
         addModuleCard(content, "02  •  שבעת הסוכנים", "שבעה תפקידי מומחה ומסכם מרכזי, מופעלים לפי דרישה דרך שרת GRAVIS", "זמין לפי דרישה", Color.rgb(80, 220, 160));
         addModuleCard(content, "03  •  מודיעין פיננסי", "שערי דולר ואירו יציגים מבנק ישראל; חדשות שוק ונתוני מניות עדיין לא מחוברים", "חלקי • שערי מטבע זמינים", Color.rgb(235, 190, 80));
-        addModuleCard(content, "04  •  אבטחה והרשאות", "קיים מנגנון אישור מקומי חד־פעמי לבדיקה; אין עדיין אימות ביומטרי או ביצוע פעולות", "תשתית בדיקה בלבד", Color.rgb(235, 190, 80));
+        addModuleCard(content, "04  •  אבטחה והרשאות", "באפליקציית WebShell קיים אימות מערכת ביומטרי/נעילת מכשיר ויומן מקומי מוצפן; עדיין אין ביצוע פעולות", "תשתית בדיקה בלבד", Color.rgb(235, 190, 80));
         addModuleCard(content, "05  •  קול ושליטה", "קלט דיבור בעברית זמין; דיבור ElevenLabs תלוי בהגדרת השירות בשרת. פעולות Android עדיין לא מחוברות", "קלט זמין • שליטה מוגבלת", Color.rgb(235, 190, 80));
         addModuleCard(content, "06  •  ממשק מחוות", "חלונות אינטראקטיביים ושליטה בתנועות ידיים", "בתכנון • טרם מומש", Color.LTGRAY);
 
@@ -584,7 +584,7 @@ public class MainActivity extends Activity {
         content.setPadding(0, dp(18), 0, 0);
 
         addStatusRow(content, "חיבור למנוע AI בענן", "בדיקת מפתח Groq וזמינות המודל בזמן אמת", Color.rgb(80, 220, 160));
-        addStatusRow(content, "אישור מפורש חד-פעמי", "מנגנון מקומי לבדיקה בלבד • לא מחובר לביצוע פעולות Android", Color.rgb(235, 190, 80));
+        addStatusRow(content, "אישור מפורש חד-פעמי", "BiometricPrompt + יומן מוצפן מקומי • אישור בדיקה בלבד, ללא ביצוע פעולות Android", Color.rgb(235, 190, 80));
         addStatusRow(content, "זיהוי קולי אישי ואימות ביומטרי", "טרם מומשו", Color.LTGRAY);
         addStatusRow(content, "שליטה בפעולות Android", "טרם מומשה", Color.LTGRAY);
         addStatusRow(content, "מודיעין פיננסי ושבעת הסוכנים", "מועצת סוכנים זמינה לפי דרישה; שערי מטבע מבנק ישראל זמינים. חדשות ומניות עדיין לא מחוברות", Color.rgb(235, 190, 80));
@@ -599,7 +599,7 @@ public class MainActivity extends Activity {
         approvalTest.setOnClickListener(v -> showApprovalTest());
 
         TextView note = text(
-            "הערה: המסך הזה מציג מצב פיתוח אמיתי. אין עדיין רישום קול או אימות בעלים פעיל, ולא תתבצע פעולה בטלפון בלי הרשאה ואישור מפורש.",
+            "הערה: WebShell כולל אימות מערכת Android ורישום אישורים מקומי מוצפן, אך אין עדיין זיהוי קול אישי נגד התחזות או מחבר שמבצע פעולות במכשיר. לא תתבצע פעולה בטלפון דרך מנגנון זה.",
             13, Color.rgb(170, 190, 205), false);
         note.setPadding(dp(14), dp(16), dp(14), dp(16));
         note.setBackground(shape(Color.rgb(19, 30, 49), 14));
