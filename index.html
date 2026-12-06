@@ -155,6 +155,7 @@ footer{text-align:center;margin-top:20px;color:#477b8c;font:9px Orbitron,sans-se
    <button data-cc-tab="safety">אבטחה ואישורים</button>
    <button data-cc-tab="finance">מודיעין פיננסי</button>
    <button data-cc-tab="android">Android וקול</button>
+   <button data-cc-tab="memory">זיכרון וסנכרון</button>
   </div>
   <div class="cc-view active" id="cc-overview">
    <div class="cc-grid">
@@ -206,6 +207,24 @@ footer{text-align:center;margin-top:20px;color:#477b8c;font:9px Orbitron,sans-se
     <div class="cc-tile"><strong>GLOBAL MARKETS</strong><p>מדדי מניות, אג"ח וסחורות יתווספו לאחר חיבור ספק נתונים מאומת והרשאות מתאימות.</p><span class="cc-tag">NEXT DATA CONNECTOR</span></div>
     <div class="cc-tile"><strong>PORTFOLIO & RISK</strong><p>ניתוח סיכונים, תרחישים ואופק השקעה. לא יופקו המלצות קנייה על בסיס נתונים חסרים או לא מעודכנים.</p></div>
    </div>
+  </div>
+  <div class="cc-view" id="cc-memory">
+   <div class="cc-tile cc-wide">
+    <strong>PRIVATE CLOUD MEMORY // MULTI-DEVICE SYNC</strong>
+    <p>התחבר לחשבון GRAVIS כדי לסנכרן היסטוריית שיחות, משימות והעדפות בין הטלפון למחשב. כל חשבון יכול לקרוא ולכתוב רק את המידע שלו.</p>
+    <label for="gravis-account-email">כתובת דוא״ל</label>
+    <input class="cc-input" id="gravis-account-email" type="email" autocomplete="username" placeholder="name@example.com">
+    <label for="gravis-account-password">סיסמה (לפחות 8 תווים)</label>
+    <input class="cc-input" id="gravis-account-password" type="password" autocomplete="current-password" placeholder="סיסמה לחשבון GRAVIS">
+    <div class="cc-actions">
+     <button type="button" id="gravis-signup">צור חשבון</button>
+     <button type="button" id="gravis-login">התחבר וסנכרן</button>
+     <button type="button" id="gravis-sync-now" disabled>סנכרן עכשיו</button>
+     <button type="button" id="gravis-logout" disabled>התנתק</button>
+    </div>
+    <div id="gravis-sync-status" class="cc-note">בודק זמינות של זיכרון הענן...</div>
+   </div>
+   <p class="cc-note">היסטוריה מקומית נשארת במכשיר גם ללא חשבון. סנכרון ענן יפעל רק לאחר חיבור פרויקט Supabase והגדרת אימות.</p>
   </div>
   <div class="cc-view" id="cc-android">
    <div class="cc-grid">
