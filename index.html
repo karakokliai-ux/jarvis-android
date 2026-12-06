@@ -335,6 +335,18 @@ function persistChatHistory(){
  }catch(error){}
 }
 
+function detectAppLaunchCommand(text){
+ const commands=[
+  {pattern:/^(?:ג'?רביס[, ]*)?(?:פתח|תפתח)\s+(?:את\s+)?(?:הטלפון|טלפון)$/i,packageName:'com.samsung.android.dialer',label:'טלפון'},
+  {pattern:/^(?:ג'?רביס[, ]*)?(?:פתח|תפתח)\s+(?:את\s+)?(?:הודעות|ההודעות)$/i,packageName:'com.samsung.android.messaging',label:'הודעות'},
+  {pattern:/^(?:ג'?רביס[, ]*)?(?:פתח|תפתח)\s+(?:את\s+)?(?:וואטסאפ|ווטסאפ|whatsapp)$/i,packageName:'com.whatsapp',label:'WhatsApp'},
+  {pattern:/^(?:ג'?רביס[, ]*)?(?:פתח|תפתח)\s+(?:את\s+)?(?:היומן|יומן)$/i,packageName:'com.google.android.calendar',label:'יומן'},
+  {pattern:/^(?:ג'?רביס[, ]*)?(?:פתח|תפתח)\s+(?:את\s+)?(?:המפות|מפות|google maps)$/i,packageName:'com.google.android.apps.maps',label:'מפות'},
+  {pattern:/^(?:ג'?רביס[, ]*)?(?:פתח|תפתח)\s+(?:את\s+)?(?:ההגדרות|הגדרות)$/i,packageName:'com.android.settings',label:'הגדרות'}
+ ];
+ return commands.find(command=>command.pattern.test(text.trim()))||null;
+}
+
 function restoreChatHistory(){
  try{
   const history=JSON.parse(localStorage.getItem('gravis_chat_history')||'[]');
@@ -403,9 +415,23 @@ async function sendMessage(){
  const text=input.value.trim();
  if(!text)return;
  const councilIntent=/(הפעל|תפעיל|הרץ|תריץ).{0,30}(מועצת|שבעת הסוכנים|הסוכנים)|בדוק עם הסוכנים|נתח עם הסוכנים|תכנן עם הסוכנים/i.test(text);
+ const appLaunch=detectAppLaunchCommand(text);
 
  addMessage(text,'user');
  input.value='';
+ if(appLaunch){
+  const actionId='open-app-'+Date.now()+'-'+Math.random().toString(36).slice(2,10);
+  window.gravisPendingApprovalActionId=actionId;
+  const queued=window.AndroidGravis&&typeof window.AndroidGravis.requestOpenApp==='function'
+   ?window.AndroidGravis.requestOpenApp(actionId,appLaunch.packageName):false;
+  const responseText=queued
+   ?'בקשת פתיחת '+appLaunch.label+' נשלחה לאימות במכשיר. אשר באמצעות טביעת אצבע או נעילת המכשיר.'
+   :'פתיחת אפליקציות זמינה רק באפליקציית GRAVIS ל-Android, או שהאפליקציה אינה מותקנת.';
+  conversation.push({role:'user',content:text},{role:'assistant',content:responseText});
+  persistChatHistory();
+  addMessage(responseText,'ai');
+  return;
+ }
 
  $('system').textContent='PROCESSING';
  $('coreLabel').textContent=councilIntent?'COUNCIL RUNNING':'PROCESSING COMMAND';
@@ -601,6 +627,7 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
  });
  const modal=document.getElementById('cc-modal'), action=document.getElementById('cc-action');
  let pendingApprovalActionId=null;
+ window.gravisPendingApprovalActionId=null;
  document.getElementById('cc-preview').addEventListener('click',()=>{
   const value=action.value.trim();if(!value)return;
   document.getElementById('cc-modal-text').textContent='הפעולה המבוקשת: '+value;
@@ -635,6 +662,7 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
   }
   const actionId='gravis-'+Date.now()+'-'+Math.random().toString(36).slice(2,10);
   pendingApprovalActionId=actionId;
+  window.gravisPendingApprovalActionId=actionId;
   result.textContent='ממתין לאימות המכשיר...';
   const queued=window.AndroidGravis.requestSensitiveApproval(actionId,description);
   if(!queued){pendingApprovalActionId=null;result.textContent='בקשת האישור נדחתה. לא בוצעה פעולה.';}
@@ -643,13 +671,19 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
  window.onNativeApprovalResult=function(payload){
   const result=document.getElementById('cc-approval-result');
   if(!payload||typeof payload.approved!=='boolean'||
-     typeof payload.actionId!=='string'||payload.actionId!==pendingApprovalActionId)return;
+     typeof payload.actionId!=='string'||(payload.actionId!==pendingApprovalActionId&&payload.actionId!==window.gravisPendingApprovalActionId))return;
   pendingApprovalActionId=null;
+  window.gravisPendingApprovalActionId=null;
   result.textContent=payload.approved
    ? payload.message
    : 'האימות נכשל או בוטל. לא אושרה פעולה: '+(payload.message||'');
   const deviceResult=document.getElementById('cc-device-action-result');
   if(deviceResult)deviceResult.textContent=payload.message||'תוצאת האישור התקבלה.';
+  if(payload.actionId.startsWith('open-app-')&&typeof addMessage==='function'){
+   const chatText=payload.message||'תוצאת פתיחת האפליקציה התקבלה.';
+   if(typeof conversation!=='undefined'){conversation.push({role:'assistant',content:chatText});if(typeof persistChatHistory==='function')persistChatHistory();}
+   addMessage(chatText,'ai');
+  }
  };
 })();
 </script>
