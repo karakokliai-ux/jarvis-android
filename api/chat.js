@@ -127,7 +127,6 @@ export default async function handler(req, res) {
 
     // Fetch official BOI representative rates server-side when the user asks about FX.
     // The phone/browser does not need direct open-web access for this integration.
-    const latestUserText = [...safeMessages].reverse().find(message => message.role === "user")?.content || "";
     const asksForFx = /(שערי? חליפין|שער הדולר|שער האירו|דולר.{0,12}שקל|אירו.{0,12}שקל|usd\s*\/?\s*ils|eur\s*\/?\s*ils|כמה הדולר|כמה האירו|מטבע.{0,12}(עדכני|היום|נוכחי))/i.test(latestUserText);
     let marketContext = "";
     if (asksForFx) {
