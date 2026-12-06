@@ -251,13 +251,13 @@ footer{text-align:center;margin-top:20px;color:#477b8c;font:9px Orbitron,sans-se
 <section class="metrics">
  <div class="metric"><strong id="battery">--</strong><span>BATTERY</span></div>
  <div class="metric"><strong id="network">--</strong><span>NETWORK</span></div>
- <div class="metric"><strong id="system">READY</strong><span>CORE STATUS</span></div>
+ <div class="metric"><strong id="system">CHECKING</strong><span>CORE STATUS</span></div>
 </section>
 
 <section class="panel">
  <div class="panel-title">SYSTEM TELEMETRY</div>
  <div style="font-size:12px;color:#a5d8e4;line-height:1.9">
-  <div>› Neural interface <span style="color:#57ffb2">ACTIVE</span></div>
+  <div>› Interface module <span style="color:#57ffb2">ACTIVE</span></div>
   <div>› Voice module <span id="voiceStatus" style="color:#57ffb2">STANDBY</span></div>
   <div>› AI connection <span id="aiStatus" style="color:#ffc66b">NOT CONNECTED</span></div>
  </div>
@@ -369,11 +369,17 @@ async function checkServiceStatus(){
   const data=await response.json();
   if(response.ok && data.ok){
    setStatus(data.voiceConfigured ? 'SERVICE READY' : 'AI READY • DEVICE VOICE', data.voiceConfigured ? '#57ffb2' : '#ffc66b');
+   $('system').textContent='READY';
+   $('coreLabel').textContent='AWAITING COMMAND';
   }else{
    setStatus('SERVICE UNAVAILABLE','#ff7777');
+   $('system').textContent='OFFLINE';
+   $('coreLabel').textContent='SERVICE UNAVAILABLE';
   }
  }catch(error){
   setStatus('OFFLINE','#ff7777');
+  $('system').textContent='OFFLINE';
+  $('coreLabel').textContent='NO CONNECTION';
  }
 }
 
