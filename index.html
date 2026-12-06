@@ -262,7 +262,7 @@ footer{text-align:center;margin-top:20px;color:#477b8c;font:9px Orbitron,sans-se
  </div>
  <button class="mic" id="mic">◉ ACTIVATE VOICE</button>
   <button class="mic" id="clear-chat" type="button">נקה היסטוריית שיחה במכשיר זה</button>
-  <p class="cc-note">היסטוריית השיחה נשמרת מקומית בדפדפן הזה בלבד. אין עדיין סנכרון ענן בין מכשירים.</p>
+  <p class="cc-note">היסטוריית השיחה נשמרת מקומית בדפדפן הזה בלבד. אין עדיין סנכרון ענן בין מכשירים. כדי להפעיל את שבעת הסוכנים מתוך הצ׳אט, כתוב: ״הפעל את מועצת שבעת הסוכנים ובדוק...״</p>
 </section>
 
 <footer>GRAVIS AI // INTERFACE VERSION 2.0</footer>
@@ -390,12 +390,13 @@ async function sendMessage(){
  const input=$('command');
  const text=input.value.trim();
  if(!text)return;
+ const councilIntent=/(הפעל|תפעיל|הרץ|תריץ).{0,30}(מועצת|שבעת הסוכנים|הסוכנים)|בדוק עם הסוכנים|נתח עם הסוכנים|תכנן עם הסוכנים/i.test(text);
 
  addMessage(text,'user');
  input.value='';
 
  $('system').textContent='PROCESSING';
- $('coreLabel').textContent='PROCESSING COMMAND';
+ $('coreLabel').textContent=councilIntent?'COUNCIL RUNNING':'PROCESSING COMMAND';
  $('send').disabled=true;
  $('mic').disabled=true;
  setStatus('CONNECTING','#ffc66b');
@@ -407,10 +408,10 @@ async function sendMessage(){
  const loading=addMessage('GRAVIS מעבד את הבקשה...','ai');
 
  try{
-  const response=await fetch('/api/chat',{
+  const response=await fetch(councilIntent?'/api/agents':'/api/chat',{
    method:'POST',
    headers:{'Content-Type':'application/json'},
-   body:JSON.stringify({messages:conversation})
+   body:JSON.stringify(councilIntent?{task:text}:{messages:conversation})
   });
 
   const data=await response.json();
@@ -423,7 +424,7 @@ async function sendMessage(){
    );
   }
 
-  const answer=data.choices?.[0]?.message?.content;
+  const answer=councilIntent?data.result:data.choices?.[0]?.message?.content;
 
   if(!answer)throw new Error('לא התקבלה תשובה מהשרת');
 
