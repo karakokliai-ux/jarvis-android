@@ -642,7 +642,7 @@ public class MainActivity extends Activity {
             .create();
         dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(button -> {
             boolean accepted = approvalGate.consume(request.requestId, request.actionId,
-                confirmation.getText().toString(), SystemClock.elapsedRealtime());
+                request.actionDescription, confirmation.getText().toString(), SystemClock.elapsedRealtime());
             if (accepted) {
                 Toast.makeText(this, "האישור החד-פעמי אומת. לא בוצעה פעולה.", Toast.LENGTH_LONG).show();
                 dialog.dismiss();
