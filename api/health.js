@@ -62,7 +62,8 @@ export default async function handler(req, res) {
       providerReachable: true,
       modelAvailable,
       voiceConfigured,
-      cloudMemoryConfigured
+      cloudMemoryConfigured,
+      marketNewsConfigured
     });
   } catch (error) {
     console.error("Groq health probe error:", error.name || "UnknownError");
@@ -73,7 +74,8 @@ export default async function handler(req, res) {
       providerReachable: false,
       modelAvailable: false,
       voiceConfigured,
-      cloudMemoryConfigured
+      cloudMemoryConfigured,
+      marketNewsConfigured
     });
   }
 }
