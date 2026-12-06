@@ -340,6 +340,15 @@ public class MainActivity extends Activity {
         content.addView(openChat, actionParams);
         openChat.setOnClickListener(v -> showChat());
 
+        Button agentsButton = navButton("הפעל את מועצת שבעת הסוכנים");
+        agentsButton.setTextSize(14);
+        agentsButton.setTextColor(Color.WHITE);
+        agentsButton.setBackground(shape(Color.rgb(0, 115, 145), 18));
+        LinearLayout.LayoutParams agentsParams = new LinearLayout.LayoutParams(-1, dp(50));
+        agentsParams.setMargins(0, dp(8), 0, dp(4));
+        content.addView(agentsButton, agentsParams);
+        agentsButton.setOnClickListener(v -> showAgentCouncilDialog());
+
         root.addView(dashboard, new LinearLayout.LayoutParams(-1, 0, 1));
         setContentView(root);
     }
@@ -456,6 +465,115 @@ public class MainActivity extends Activity {
         input.setOnEditorActionListener((v, action, event) -> {
             sendMessage();
             return true;
+        });
+    }
+
+    private void showAgentCouncilDialog() {
+        EditText taskInput = new EditText(this);
+        taskInput.setTextColor(Color.WHITE);
+        taskInput.setHintTextColor(Color.GRAY);
+        taskInput.setHint("תאר את המשימה שתרצה ששבעת הסוכנים ינתחו...");
+        taskInput.setMinLines(3);
+        taskInput.setMaxLines(6);
+        taskInput.setGravity(Gravity.TOP | Gravity.RIGHT);
+        taskInput.setPadding(dp(14), dp(12), dp(14), dp(12));
+        taskInput.setBackground(shape(Color.rgb(19, 30, 49), 14));
+
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setPadding(dp(18), dp(8), dp(18), 0);
+        panel.addView(taskInput, new LinearLayout.LayoutParams(-1, dp(130)));
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+            .setTitle("מועצת שבעת הסוכנים")
+            .setMessage("המשימה תנותח בנפרד על ידי סוכני פיקוד, מחקר, פיננסים, אבטחה, Android, קול וחוויית משתמש, וזיכרון ובקרת איכות. לא תתבצע פעולה חיצונית.")
+            .setView(panel)
+            .setNegativeButton("ביטול", null)
+            .setPositiveButton("הפעל ניתוח", null)
+            .create();
+        dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(button -> {
+            String task = taskInput.getText().toString().trim();
+            if (task.isEmpty() || task.length() > 5000) {
+                Toast.makeText(this, "יש להזין משימה באורך 1 עד 5,000 תווים", Toast.LENGTH_LONG).show();
+                return;
+            }
+            dialog.dismiss();
+            runAgentCouncil(task);
+        }));
+        dialog.show();
+    }
+
+    private void runAgentCouncil(String task) {
+        Toast.makeText(this, "מועצת הסוכנים התחילה לעבוד...", Toast.LENGTH_SHORT).show();
+        executor.execute(() -> {
+            HttpURLConnection connection = null;
+            String resultText = null;
+            String errorText = null;
+            try {
+                URL url = new URL("https://jarvis-android-cyan.vercel.app/api/agents");
+                connection = (HttpURLConnection) url.openConnection();
+                connection.setRequestMethod("POST");
+                connection.setConnectTimeout(15000);
+                connection.setReadTimeout(150000);
+                connection.setDoOutput(true);
+                connection.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+                JSONObject payload = new JSONObject();
+                payload.put("task", task);
+                try (OutputStream output = connection.getOutputStream()) {
+                    output.write(payload.toString().getBytes("UTF-8"));
+                }
+
+                int code = connection.getResponseCode();
+                InputStream stream = (code >= 200 && code < 300)
+                    ? connection.getInputStream() : connection.getErrorStream();
+                StringBuilder responseText = new StringBuilder();
+                if (stream != null) {
+                    try (BufferedReader reader = new BufferedReader(new InputStreamReader(stream, "UTF-8"))) {
+                        String line;
+                        while ((line = reader.readLine()) != null) responseText.append(line);
+                    }
+                }
+                JSONObject response = new JSONObject(responseText.toString());
+                if (code >= 200 && code < 300) {
+                    resultText = response.optString("result", "");
+                    int successful = response.optInt("successfulAgents", 0);
+                    int total = response.optInt("totalAgents", 7);
+                    resultText += "\n\nסוכנים שהשלימו: " + successful + " מתוך " + total;
+                    if (response.optInt("incompleteAgents", 0) > 0) {
+                        resultText += "\nחלק מהסוכנים לא השלימו את הניתוח.";
+                    }
+                } else {
+                    errorText = response.optString("error", "שירות הסוכנים החזיר שגיאה") + " (HTTP " + code + ")";
+                }
+            } catch (Exception error) {
+                errorText = "לא ניתן להשלים את ניתוח הסוכנים: " + error.getMessage();
+            } finally {
+                if (connection != null) connection.disconnect();
+            }
+
+            final String finalResult = resultText;
+            final String finalError = errorText;
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                if (finalResult != null && !finalResult.trim().isEmpty()) {
+                    TextView output = text(finalResult, 14, Color.WHITE, false);
+                    output.setTextIsSelectable(true);
+                    output.setPadding(dp(16), dp(12), dp(16), dp(12));
+                    ScrollView resultScroll = new ScrollView(this);
+                    resultScroll.addView(output);
+                    new AlertDialog.Builder(this)
+                        .setTitle("תוצאות מועצת GRAVIS")
+                        .setView(resultScroll)
+                        .setPositiveButton("סגור", null)
+                        .show();
+                } else {
+                    new AlertDialog.Builder(this)
+                        .setTitle("מועצת הסוכנים")
+                        .setMessage(finalError == null ? "לא התקבלה תוצאה." : finalError)
+                        .setPositiveButton("סגור", null)
+                        .show();
+                }
+            });
         });
     }
 
