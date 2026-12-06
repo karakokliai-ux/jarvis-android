@@ -7,6 +7,7 @@ Hebrew-first personal assistant with a Vercel-hosted web interface and an Androi
 ### Working / implemented
 - Vercel server-side chat endpoint using Groq. Client-supplied system messages are discarded; the server owns the assistant policy.
 - Official Bank of Israel representative USD/ILS and EUR/ILS rates via `/api/market`. The chat endpoint attempts to fetch these rates when the latest user message asks about exchange rates. These are representative rates, not live trading quotes.
+- Optional Finnhub integration for general market news and US stock quotes via `/api/finance`; the chat endpoint can include those snapshots when the user explicitly asks. It remains inactive until `FINNHUB_API_KEY` is configured. Israeli TASE live data is not connected.
 - Seven specialist roles plus a coordinator through `POST /api/agents`. This is an on-demand workflow exposed in the agent-council UI, not a continuously running background team.
 - Android launcher is `WebShellActivity`, loading the production web app in a restricted WebView.
 - Android native Hebrew speech recognition and device text-to-speech bridge.
@@ -31,6 +32,8 @@ Hebrew-first personal assistant with a Vercel-hosted web interface and an Androi
 - `POST /api/chat` — central chat
 - `POST /api/agents` — on-demand seven-agent council
 - `GET /api/market` — Bank of Israel representative FX rates
+- `GET /api/finance?type=news&category=general` — optional Finnhub market news
+- `GET /api/finance?type=quote&symbol=AAPL` — optional Finnhub stock quote
 - `GET /api/health` — server/provider health and cloud-memory configuration status
 - `GET /api/auth`, `POST /api/auth` — account status, signup, login and logout
 - `GET /api/sync`, `PUT /api/sync` — authenticated per-user cloud memory
