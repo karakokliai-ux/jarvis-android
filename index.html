@@ -1012,6 +1012,7 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
  let cloudSyncEnabled=false;
  let syncInFlight=false;
  let syncTimer=null;
+ let lastCloudUpdatedAt=null;
 
  function setAuthenticated(value){
   cloudSyncEnabled=value;
@@ -1054,10 +1055,12 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
    const response=await fetch('/api/sync',{
     method:'PUT',
     headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({payload:getLocalPayload()})
+    body:JSON.stringify({payload:getLocalPayload(),expectedUpdatedAt:lastCloudUpdatedAt})
    });
    const data=await response.json();
+   if(response.status===409){status.textContent='זוהה שינוי חדש ממכשיר אחר. לחץ ״סנכרן עכשיו״ כדי לאחד את הנתונים לפני שמירה.';return;}
    if(!response.ok)throw new Error(data.error||'שמירת הזיכרון נכשלה');
+   lastCloudUpdatedAt=data.updatedAt||lastCloudUpdatedAt;
    status.textContent='מחובר ומסונכרן לחשבון GRAVIS · '+(data.updatedAt?new Date(data.updatedAt).toLocaleString('he-IL'):'נשמר עכשיו');
   }catch(error){
    if(error.message.includes('Sign in'))setAuthenticated(false);
@@ -1077,6 +1080,7 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
   const remoteData=await response.json();
   if(!response.ok)throw new Error(remoteData.error||'לא ניתן לטעון זיכרון ענן');
   const remote=remoteData.payload||{};
+  lastCloudUpdatedAt=remoteData.updatedAt||null;
   const local=getLocalPayload();
   const tasks=[...new Set([...(Array.isArray(remote.tasks)?remote.tasks:[]),...local.tasks])].slice(0,500);
   const seen=new Set();
