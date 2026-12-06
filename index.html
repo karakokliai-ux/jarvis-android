@@ -221,7 +221,19 @@ footer{text-align:center;margin-top:20px;color:#477b8c;font:9px Orbitron,sans-se
       <div id="voice-selected" class="cc-note"></div>
      </div>
     </div>
-    <div class="cc-tile cc-wide"><strong>DEVICE CONTROL</strong><p>פתיחת אפליקציות, הודעות, שיחות, אנשי קשר, לוח שנה ומחוות דורשים אפליקציית Android מקורית, הרשאות מפורשות ומנגנון אישור. אתר לבדו אינו מקבל גישה מלאה למכשיר.</p></div>
+    <div class="cc-tile cc-wide">
+     <strong>DEVICE CONTROL // APPROVED APP LAUNCH</strong>
+     <p>אפשר לפתוח רק אפליקציות שנמצאות ברשימת ההרשאה. כל פתיחה דורשת אישור מערכת באמצעות טביעת אצבע או נעילת המכשיר.</p>
+     <div class="cc-actions">
+      <button type="button" data-open-package="com.samsung.android.dialer">פתח טלפון</button>
+      <button type="button" data-open-package="com.samsung.android.messaging">פתח הודעות</button>
+      <button type="button" data-open-package="com.whatsapp">פתח WhatsApp</button>
+      <button type="button" data-open-package="com.google.android.calendar">פתח יומן</button>
+      <button type="button" data-open-package="com.google.android.apps.maps">פתח מפות</button>
+      <button type="button" data-open-package="com.android.settings">פתח הגדרות</button>
+     </div>
+     <div id="cc-device-action-result" class="cc-note">ממתין לפקודה. בדפדפן רגיל הכפתורים אינם זמינים.</div>
+    </div>
    </div>
   </div>
  </div>
@@ -595,6 +607,23 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
   modal.classList.add('open');
  });
  document.getElementById('cc-cancel').addEventListener('click',()=>modal.classList.remove('open'));
+ document.querySelectorAll('[data-open-package]').forEach(button=>{
+  button.addEventListener('click',()=>{
+   const result=document.getElementById('cc-device-action-result');
+   if(!window.AndroidGravis||typeof window.AndroidGravis.requestOpenApp!=='function'){
+    result.textContent='הפעלת אפליקציות זמינה רק באפליקציית GRAVIS המקורית ל-Android.';
+    return;
+   }
+   const actionId='open-app-'+Date.now()+'-'+Math.random().toString(36).slice(2,10);
+   pendingApprovalActionId=actionId;
+   result.textContent='ממתין לאישור מערכת לפתיחת האפליקציה...';
+   const queued=window.AndroidGravis.requestOpenApp(actionId,button.dataset.openPackage);
+   if(!queued){
+    pendingApprovalActionId=null;
+    result.textContent='האפליקציה אינה מותקנת או שהבקשה נדחתה. לא בוצעה פעולה.';
+   }
+  });
+ });
  document.getElementById('cc-confirm').addEventListener('click',()=>{
   const result=document.getElementById('cc-approval-result');
   const description=action.value.trim();
@@ -617,8 +646,10 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
      typeof payload.actionId!=='string'||payload.actionId!==pendingApprovalActionId)return;
   pendingApprovalActionId=null;
   result.textContent=payload.approved
-   ? 'האימות הביומטרי הצליח והאישור החד-פעמי נצרך. לא בוצעה פעולה: '+payload.message
+   ? payload.message
    : 'האימות נכשל או בוטל. לא אושרה פעולה: '+(payload.message||'');
+  const deviceResult=document.getElementById('cc-device-action-result');
+  if(deviceResult)deviceResult.textContent=payload.message||'תוצאת האישור התקבלה.';
  };
 })();
 </script>
