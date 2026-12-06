@@ -31,4 +31,22 @@ public final class AndroidActionPolicy {
     public static boolean isAllowed(String packageName) {
         return labelForPackage(packageName) != null;
     }
+
+    /** Accepts ordinary international/national dial strings, not arbitrary URI schemes. */
+    public static boolean isValidPhoneNumber(String phone) {
+        if (phone == null) return false;
+        String value = phone.trim();
+        if (value.length() < 3 || value.length() > 25) return false;
+        if (!value.matches("[+0-9(). \\-]+")) return false;
+        int digits = value.replaceAll("[^0-9]", "").length();
+        return digits >= 3 && digits <= 20;
+    }
+
+    public static boolean isValidSmsBody(String body) {
+        return body != null && !body.trim().isEmpty() && body.length() <= 2000;
+    }
+
+    public static boolean isValidCalendarTitle(String title) {
+        return title != null && !title.trim().isEmpty() && title.trim().length() <= 120;
+    }
 }
