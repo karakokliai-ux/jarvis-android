@@ -17,6 +17,12 @@
     },
     "api/voices.js": {
       "maxDuration": 20
+    },
+    "api/auth.js": {
+      "maxDuration": 20
+    },
+    "api/sync.js": {
+      "maxDuration": 20
     }
   }
 }
