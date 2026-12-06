@@ -69,7 +69,8 @@ export default async function handler(req, res) {
       configured: true,
       providerReachable: false,
       modelAvailable: false,
-      voiceConfigured
+      voiceConfigured,
+      cloudMemoryConfigured
     });
   }
 }
