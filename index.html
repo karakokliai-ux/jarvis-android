@@ -163,7 +163,17 @@ footer{text-align:center;margin-top:20px;color:#477b8c;font:9px Orbitron,sans-se
     <div class="cc-tile"><strong>CORE INTELLIGENCE</strong><p>מנוע השיחה המרכזי מחובר ל-Groq דרך שרת GRAVIS. היסטוריית השיחה נשמרת מקומית בדפדפן; סנכרון ענן ממתין לחיבור Supabase.</p><span class="cc-tag">CLOUD MODEL</span></div>
     <div class="cc-tile"><strong>VOICE INTERFACE</strong><p>זיהוי קולי בדפדפן ודיבור מקומי זמינים בהתאם לתמיכת המכשיר. קול ElevenLabs תלוי בהגדרת מפתח ומזהה קול.</p><span class="cc-tag">PARTIAL CONNECTION</span></div>
     <div class="cc-tile"><strong>MISSION CONTROL</strong><p>לוח משימות מקומי לניהול היעדים והשלבים של GRAVIS.</p><span class="cc-tag">LOCAL WORKSPACE</span></div>
-    <div class="cc-tile"><strong>SECURITY GATE</strong><p>אימות Android מחייב לפני פתיחת אפליקציות מרשימת הרשאה. הודעות, שיחות ושינויי נתונים עדיין אינם מחוברים.</p><span class="cc-tag">PREVIEW ONLY</span></div>
+    <div class="cc-tile"><strong>SECURITY GATE</strong><p>אימות Android מחייב לפני פתיחת אפליקציות, חייגן, טיוטת SMS וטיוטת אירוע ביומן. המערכת אינה שולחת הודעה או שומרת אירוע אוטומטית.</p><span class="cc-tag">DEVICE APPROVAL REQUIRED</span></div>
+   </div>
+   <div class="cc-tile cc-wide" style="margin-top:10px">
+    <strong>LIVE SERVICE DIAGNOSTICS</strong>
+    <div class="cc-grid" id="gravis-service-health">
+     <div class="cc-tile"><strong>AI CORE</strong><p id="health-ai">בודק...</p></div>
+     <div class="cc-tile"><strong>ELEVENLABS</strong><p id="health-voice">בודק...</p></div>
+     <div class="cc-tile"><strong>CLOUD MEMORY</strong><p id="health-memory">בודק...</p></div>
+     <div class="cc-tile"><strong>GLOBAL MARKETS</strong><p id="health-market">בודק...</p></div>
+    </div>
+    <div class="cc-actions"><button type="button" id="gravis-health-refresh">בדוק חיבורים מחדש</button></div>
    </div>
   </div>
   <div class="cc-view" id="cc-agents">
@@ -432,24 +442,46 @@ window.gravisReplaceChatHistory=function(history){
 
 // Check cloud service readiness independently from an active chat session.
 async function checkServiceStatus(){
+ const refresh=document.getElementById('gravis-health-refresh');
+ const setHealth=(id,ok,readyText,missingText)=>{
+  const el=$(id);if(!el)return;
+  el.textContent=ok?readyText:missingText;
+  el.style.color=ok?'#57ffb2':'#ffc66b';
+ };
+ if(refresh)refresh.disabled=true;
+ ['health-ai','health-voice','health-memory','health-market'].forEach(id=>{
+  const el=$(id);if(el){el.textContent='בודק...';el.style.color='#83aebc';}
+ });
  try{
   const response=await fetch('/api/health',{method:'GET',cache:'no-store'});
-  const data=await response.json();
-  if(response.ok && data.ok){
-   setStatus(data.voiceConfigured ? 'SERVICE READY' : 'AI READY • DEVICE VOICE', data.voiceConfigured ? '#57ffb2' : '#ffc66b');
+  const data=await response.json().catch(()=>({}));
+  setHealth('health-ai',Boolean(data.configured&&data.providerReachable&&data.modelAvailable),
+   'מחובר · '+(data.model||'מודל זמין'),'לא זמין או לא הוגדר');
+  setHealth('health-voice',Boolean(data.voiceConfigured),
+   'ElevenLabs מוגדר','נדרש API key וגם Voice ID');
+  setHealth('health-memory',Boolean(data.cloudMemoryConfigured),
+   'Supabase מוגדר · נדרשת התחברות','סנכרון ענן לא מוגדר');
+  setHealth('health-market',Boolean(data.marketNewsConfigured),
+   'Finnhub מוגדר','חדשות ושערי מניות לא מוגדרים');
+  if(response.ok&&data.ok){
+   setStatus(data.voiceConfigured?'SERVICE READY':'AI READY • DEVICE VOICE',data.voiceConfigured?'#57ffb2':'#ffc66b');
    $('system').textContent='READY';
    $('coreLabel').textContent='AWAITING COMMAND';
   }else{
-   setStatus('SERVICE UNAVAILABLE','#ff7777');
-   $('system').textContent='OFFLINE';
-   $('coreLabel').textContent='SERVICE UNAVAILABLE';
+   setStatus('SERVICE PARTIAL / UNAVAILABLE','#ffc66b');
+   $('system').textContent='CHECK STATUS';
+   $('coreLabel').textContent='SERVICE DIAGNOSTICS';
   }
  }catch(error){
+  ['health-ai','health-voice','health-memory','health-market'].forEach(id=>setHealth(id,false,'','לא ניתן לבדוק כרגע'));
   setStatus('OFFLINE','#ff7777');
   $('system').textContent='OFFLINE';
   $('coreLabel').textContent='NO CONNECTION';
+ }finally{
+  if(refresh)refresh.disabled=false;
  }
 }
+document.getElementById('gravis-health-refresh')?.addEventListener('click',checkServiceStatus);
 
 async function speak(text){
  if(!text)return;
