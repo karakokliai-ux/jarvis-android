@@ -351,6 +351,7 @@ function persistChatHistory(){
  try{
   const history=conversation.filter(message=>message.role==='user'||message.role==='assistant').slice(-30);
   localStorage.setItem('gravis_chat_history',JSON.stringify(history));
+  window.gravisScheduleCloudSync?.();
  }catch(error){}
 }
 
@@ -380,6 +381,19 @@ function restoreChatHistory(){
   valid.forEach(message=>addMessage(message.content,message.role==='user'?'user':'ai'));
  }catch(error){}
 }
+
+window.gravisReplaceChatHistory=function(history){
+ const valid=Array.isArray(history)?history.filter(message=>message&&
+  (message.role==='user'||message.role==='assistant')&&
+  typeof message.content==='string'&&message.content.length>0&&message.content.length<=12000
+ ).slice(-30):[];
+ conversation.splice(1);
+ conversation.push(...valid);
+ $('messages').replaceChildren();
+ if(valid.length)valid.forEach(message=>addMessage(message.content,message.role==='user'?'user':'ai'));
+ else addMessage('שלום. אני GRAVIS. הממשק מוכן לפקודה שלך.','ai');
+ persistChatHistory();
+};
 
 // Check cloud service readiness independently from an active chat session.
 async function checkServiceStatus(){
@@ -631,7 +645,13 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
  function persistTasks(){
   const tasks=[...list.querySelectorAll('.cc-user-task span:first-child')].map(x=>x.textContent);
   try{localStorage.setItem('gravis_tasks',JSON.stringify(tasks))}catch(e){}
+  window.gravisScheduleCloudSync?.();
  }
+ window.gravisSetTasks=function(tasks){
+  list.replaceChildren();
+  (Array.isArray(tasks)?tasks:[]).filter(x=>typeof x==='string'&&x.trim()).slice(0,500).forEach(value=>addTask(value,false));
+  persistTasks();
+ };
  document.getElementById('cc-add-task').addEventListener('click',()=>{
   const value=input.value.trim();if(!value)return;addTask(value);input.value='';
  });
@@ -963,5 +983,170 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
  });
 })();
 </script>
+
+<script>
+(function(){
+ const status=document.getElementById('gravis-sync-status');
+ const email=document.getElementById('gravis-account-email');
+ const password=document.getElementById('gravis-account-password');
+ const signup=document.getElementById('gravis-signup');
+ const login=document.getElementById('gravis-login');
+ const syncNow=document.getElementById('gravis-sync-now');
+ const logout=document.getElementById('gravis-logout');
+ if(!status||!email||!password)return;
+
+ let cloudSyncEnabled=false;
+ let syncInFlight=false;
+ let syncTimer=null;
+
+ function setAuthenticated(value){
+  cloudSyncEnabled=value;
+  syncNow.disabled=!value;
+  logout.disabled=!value;
+  signup.disabled=value;
+  login.disabled=value;
+ }
+
+ function readObject(key){
+  try{
+   const value=JSON.parse(localStorage.getItem(key)||'{}');
+   return value&&typeof value==='object'&&!Array.isArray(value)?value:{};
+  }catch(error){return {};}
+ }
+
+ function getLocalPayload(){
+  let tasks=[],conversation=[];
+  try{tasks=JSON.parse(localStorage.getItem('gravis_tasks')||'[]');}catch(error){}
+  try{conversation=JSON.parse(localStorage.getItem('gravis_chat_history')||'[]');}catch(error){}
+  return {
+   profile:readObject('gravis_profile'),
+   preferences:readObject('gravis_preferences'),
+   tasks:Array.isArray(tasks)?tasks.filter(x=>typeof x==='string').slice(0,500):[],
+   conversation:Array.isArray(conversation)?conversation.filter(x=>x&&['user','assistant'].includes(x.role)&&typeof x.content==='string').slice(-30):[]
+  };
+ }
+
+ async function saveCloudState(){
+  if(!cloudSyncEnabled||syncInFlight)return;
+  syncInFlight=true;
+  try{
+   const response=await fetch('/api/sync',{
+    method:'PUT',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({payload:getLocalPayload()})
+   });
+   const data=await response.json();
+   if(!response.ok)throw new Error(data.error||'שמירת הזיכרון נכשלה');
+   status.textContent='מחובר ומסונכרן לחשבון GRAVIS · '+(data.updatedAt?new Date(data.updatedAt).toLocaleString('he-IL'):'נשמר עכשיו');
+  }catch(error){
+   if(error.message.includes('Sign in'))setAuthenticated(false);
+   status.textContent='שגיאת סנכרון: '+error.message;
+  }finally{syncInFlight=false;}
+ }
+
+ window.gravisScheduleCloudSync=function(){
+  if(!cloudSyncEnabled)return;
+  clearTimeout(syncTimer);
+  syncTimer=setTimeout(saveCloudState,700);
+ };
+
+ async function pullMergeAndSave(){
+  status.textContent='טוען זיכרון מהענן ומאחד עם המידע המקומי...';
+  const response=await fetch('/api/sync',{method:'GET',cache:'no-store'});
+  const remoteData=await response.json();
+  if(!response.ok)throw new Error(remoteData.error||'לא ניתן לטעון זיכרון ענן');
+  const remote=remoteData.payload||{};
+  const local=getLocalPayload();
+  const tasks=[...new Set([...(Array.isArray(remote.tasks)?remote.tasks:[]),...local.tasks])].slice(0,500);
+  const seen=new Set();
+  const conversation=[];
+  [...(Array.isArray(remote.conversation)?remote.conversation:[]),...local.conversation].forEach(message=>{
+   if(!message||!['user','assistant'].includes(message.role)||typeof message.content!=='string')return;
+   const key=message.role+'\u0000'+message.content;
+   if(seen.has(key))return;
+   seen.add(key);conversation.push({role:message.role,content:message.content});
+  });
+  const payload={
+   profile:{...(remote.profile||{}),...local.profile},
+   preferences:{...(remote.preferences||{}),...local.preferences},
+   tasks,
+   conversation:conversation.slice(-30)
+  };
+  localStorage.setItem('gravis_profile',JSON.stringify(payload.profile));
+  localStorage.setItem('gravis_preferences',JSON.stringify(payload.preferences));
+  localStorage.setItem('gravis_tasks',JSON.stringify(payload.tasks));
+  localStorage.setItem('gravis_chat_history',JSON.stringify(payload.conversation));
+  setAuthenticated(true);
+  window.gravisSetTasks?.(payload.tasks);
+  window.gravisReplaceChatHistory?.(payload.conversation);
+  await saveCloudState();
+ }
+
+ async function authenticate(action){
+  const mail=email.value.trim();
+  const pass=password.value;
+  if(!mail||!pass){status.textContent='יש להזין דוא״ל וסיסמה.';return;}
+  signup.disabled=true;login.disabled=true;
+  status.textContent=action==='signup'?'יוצר חשבון GRAVIS...':'מתחבר לחשבון GRAVIS...';
+  try{
+   const response=await fetch('/api/auth',{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({action,email:mail,password:pass})
+   });
+   const data=await response.json();
+   if(!response.ok)throw new Error(data.error||'שגיאת התחברות');
+   if(data.authenticated){
+    password.value='';
+    await pullMergeAndSave();
+   }else if(data.requiresEmailConfirmation){
+    status.textContent='נשלח מייל לאימות החשבון. אשר אותו ואז התחבר.';
+    signup.disabled=false;login.disabled=false;
+   }else{
+    status.textContent=data.message||'החשבון נוצר. אפשר להתחבר.';
+    signup.disabled=false;login.disabled=false;
+   }
+  }catch(error){
+   setAuthenticated(false);
+   status.textContent=error.message==='Cloud memory is not configured'
+    ?'זיכרון הענן עדיין לא הוגדר בשרת. נדרש חיבור Supabase.'
+    :'התחברות נכשלה: '+error.message;
+  }
+ }
+
+ signup.addEventListener('click',()=>authenticate('signup'));
+ login.addEventListener('click',()=>authenticate('login'));
+ syncNow.addEventListener('click',async()=>{
+  try{await pullMergeAndSave();}catch(error){status.textContent='סנכרון נכשל: '+error.message;}
+ });
+ logout.addEventListener('click',async()=>{
+  try{
+   await fetch('/api/auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'logout'})});
+  }finally{
+   setAuthenticated(false);
+   status.textContent='התנתקת. המידע המקומי נשאר במכשיר הזה.';
+  }
+ });
+
+ async function checkSession(){
+  try{
+   const response=await fetch('/api/auth',{method:'GET',cache:'no-store'});
+   if(response.ok){
+    const data=await response.json();
+    if(data.authenticated){await pullMergeAndSave();return;}
+   }
+   setAuthenticated(false);
+   status.textContent=response.status===503
+    ?'זיכרון הענן עדיין לא הוגדר בשרת. נדרש חיבור Supabase.'
+    :'לא מחובר לחשבון ענן. המידע נשמר מקומית בלבד.';
+  }catch(error){
+   setAuthenticated(false);
+   status.textContent='לא ניתן לבדוק כרגע את חיבור הזיכרון בענן.';
+  }
+ }
+ checkSession();
+})();
+</script>
+
 </body>
 </html>
