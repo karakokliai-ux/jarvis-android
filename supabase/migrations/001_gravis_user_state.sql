@@ -90,4 +90,5 @@ begin
 end;
 $$;
 
+revoke all on function public.save_gravis_user_state(jsonb, timestamptz) from public, anon;
 grant execute on function public.save_gravis_user_state(jsonb, timestamptz) to authenticated;
