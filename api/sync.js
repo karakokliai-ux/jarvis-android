@@ -72,20 +72,23 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: "Invalid cloud memory payload" });
     }
 
-    const writeUrl = new URL(`${config.url}/rest/v1/gravis_user_state`);
-    writeUrl.searchParams.set("on_conflict", "user_id");
+    const expectedUpdatedAt = req.body?.expectedUpdatedAt ?? null;
+    if (expectedUpdatedAt !== null &&
+        (typeof expectedUpdatedAt !== "string" || !Number.isFinite(Date.parse(expectedUpdatedAt)))) {
+      return res.status(400).json({ error: "Invalid sync version" });
+    }
+
+    const writeUrl = `${config.url}/rest/v1/rpc/save_gravis_user_state`;
     const response = await fetch(writeUrl, {
       method: "POST",
       headers: {
         apikey: config.anonKey,
         Authorization: `Bearer ${session.accessToken}`,
-        "Content-Type": "application/json",
-        Prefer: "resolution=merge-duplicates,return=representation"
+        "Content-Type": "application/json"
       },
       body: JSON.stringify({
-        user_id: session.user.id,
-        payload,
-        updated_at: new Date().toISOString()
+        p_payload: payload,
+        p_expected_updated_at: expectedUpdatedAt
       }),
       signal: AbortSignal.timeout(12000)
     });
@@ -93,11 +96,17 @@ export default async function handler(req, res) {
       console.error("GRAVIS cloud memory write failed:", response.status);
       return res.status(502).json({ error: "Could not save cloud memory" });
     }
-    const rows = await response.json();
-    const row = Array.isArray(rows) ? rows[0] : null;
+    const result = await response.json();
+    if (result?.conflict) {
+      return res.status(409).json({
+        conflict: true,
+        payload: result.payload || DEFAULT_PAYLOAD,
+        updatedAt: result.updatedAt || null
+      });
+    }
     return res.status(200).json({
       saved: true,
-      updatedAt: row?.updated_at || null
+      updatedAt: result?.updatedAt || null
     });
   } catch (error) {
     console.error("GRAVIS cloud sync failed:", error.name || "UnknownError");
