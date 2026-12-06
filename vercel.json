@@ -23,6 +23,9 @@
     },
     "api/sync.js": {
       "maxDuration": 20
+    },
+    "api/finance.js": {
+      "maxDuration": 15
     }
   }
 }
