@@ -1011,6 +1011,7 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
 
  let cloudSyncEnabled=false;
  let syncInFlight=false;
+ let syncPending=false;
  let syncTimer=null;
  let lastCloudUpdatedAt=null;
 
@@ -1049,7 +1050,8 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
  });
 
  async function saveCloudState(){
-  if(!cloudSyncEnabled||syncInFlight)return;
+  if(!cloudSyncEnabled)return;
+  if(syncInFlight){syncPending=true;return;}
   syncInFlight=true;
   try{
    const response=await fetch('/api/sync',{
@@ -1065,7 +1067,10 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
   }catch(error){
    if(error.message.includes('Sign in'))setAuthenticated(false);
    status.textContent='שגיאת סנכרון: '+error.message;
-  }finally{syncInFlight=false;}
+  }finally{
+   syncInFlight=false;
+   if(syncPending){syncPending=false;window.gravisScheduleCloudSync?.();}
+  }
  }
 
  window.gravisScheduleCloudSync=function(){
