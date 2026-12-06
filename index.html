@@ -292,6 +292,7 @@ if(navigator.getBattery){
  }).catch(()=>{$('battery').textContent='N/A'});
 }
 
+// Task list persistence is device-local only; there is no cross-device cloud sync yet.
 function updateNetwork(){
  $('network').textContent=navigator.onLine?'ONLINE':'OFFLINE';
 }
