@@ -15,6 +15,7 @@ export default async function handler(req, res) {
   const cloudMemoryConfigured = Boolean(
     process.env.SUPABASE_URL && process.env.SUPABASE_ANON_KEY
   );
+  const marketNewsConfigured = Boolean(process.env.FINNHUB_API_KEY);
 
   if (!apiKey) {
     return res.status(503).json({
@@ -24,7 +25,8 @@ export default async function handler(req, res) {
       providerReachable: false,
       modelAvailable: false,
       voiceConfigured,
-      cloudMemoryConfigured
+      cloudMemoryConfigured,
+      marketNewsConfigured
     });
   }
 
@@ -44,7 +46,8 @@ export default async function handler(req, res) {
         providerReachable: response.status !== 401 && response.status !== 403,
         modelAvailable: false,
         voiceConfigured,
-        cloudMemoryConfigured
+        cloudMemoryConfigured,
+        marketNewsConfigured
       });
     }
 
