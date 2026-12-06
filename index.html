@@ -264,6 +264,21 @@ footer{text-align:center;margin-top:20px;color:#477b8c;font:9px Orbitron,sans-se
       <button type="button" data-open-package="com.google.android.apps.maps">פתח מפות</button>
       <button type="button" data-open-package="com.android.settings">פתח הגדרות</button>
      </div>
+     <div class="cc-tile cc-wide">
+      <strong>APPROVED COMMUNICATION & CALENDAR</strong>
+      <label for="gravis-action-phone">מספר טלפון</label>
+      <input class="cc-input" id="gravis-action-phone" type="tel" inputmode="tel" maxlength="25" placeholder="+972501234567">
+      <div class="cc-actions">
+       <button type="button" id="gravis-dial">פתח חייגן לאחר אימות</button>
+      </div>
+      <label for="gravis-action-sms">תוכן הודעת SMS</label>
+      <textarea class="cc-input" id="gravis-action-sms" rows="3" maxlength="2000" placeholder="כתוב הודעה..."></textarea>
+      <div class="cc-actions"><button type="button" id="gravis-sms">פתח טיוטת SMS לאחר אימות</button></div>
+      <label for="gravis-action-event">כותרת אירוע ביומן</label>
+      <input class="cc-input" id="gravis-action-event" maxlength="120" placeholder="למשל: פגישה">
+      <div class="cc-actions"><button type="button" id="gravis-calendar">פתח טיוטת אירוע לאחר אימות</button></div>
+      <p class="cc-note">האימות פותח את החייגן, מסך כתיבת SMS או טופס אירוע. הוא אינו מבצע שיחה, אינו שולח הודעה ואינו שומר אירוע אוטומטית. יש לבדוק ולאשר במסך Android עצמו.</p>
+     </div>
      <div id="cc-device-action-result" class="cc-note">ממתין לפקודה. בדפדפן רגיל הכפתורים אינם זמינים.</div>
     </div>
    </div>
@@ -701,6 +716,36 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
   modal.classList.add('open');
  });
  document.getElementById('cc-cancel').addEventListener('click',()=>modal.classList.remove('open'));
+ function requestNativeIntent(method,args,description){
+  const result=document.getElementById('cc-device-action-result');
+  if(!window.AndroidGravis||typeof window.AndroidGravis[method]!=='function'){
+   result.textContent='הפעולה זמינה רק באפליקציית GRAVIS המקורית ל-Android.';
+   return;
+  }
+  const actionId='native-intent-'+Date.now()+'-'+Math.random().toString(36).slice(2,10);
+  pendingApprovalActionId=actionId;
+  window.gravisPendingApprovalActionId=actionId;
+  result.textContent='ממתין לאימות עבור '+description+'...';
+  const queued=window.AndroidGravis[method](actionId,...args);
+  if(!queued){
+   pendingApprovalActionId=null;
+   window.gravisPendingApprovalActionId=null;
+   result.textContent='הבקשה נדחתה או שהפרטים אינם תקינים. לא בוצעה פעולה.';
+  }
+ }
+ document.getElementById('gravis-dial')?.addEventListener('click',()=>{
+  const phone=document.getElementById('gravis-action-phone').value.trim();
+  requestNativeIntent('requestDialNumber',[phone],'פתיחת חייגן');
+ });
+ document.getElementById('gravis-sms')?.addEventListener('click',()=>{
+  const phone=document.getElementById('gravis-action-phone').value.trim();
+  const body=document.getElementById('gravis-action-sms').value;
+  requestNativeIntent('requestComposeSms',[phone,body],'פתיחת טיוטת SMS');
+ });
+ document.getElementById('gravis-calendar')?.addEventListener('click',()=>{
+  const title=document.getElementById('gravis-action-event').value.trim();
+  requestNativeIntent('requestCreateCalendarDraft',[title],'פתיחת טיוטת אירוע ביומן');
+ });
  document.querySelectorAll('[data-open-package]').forEach(button=>{
   button.addEventListener('click',()=>{
    const result=document.getElementById('cc-device-action-result');
