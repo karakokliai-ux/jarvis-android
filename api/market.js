@@ -76,6 +76,34 @@ function parseRepresentativeRates(csv) {
   });
 }
 
+export async function fetchMarketSnapshot() {
+  const url = new URL(
+    "https://edge.boi.gov.il/FusionEdgeServer/sdmx/v2/data/dataflow/BOI.STATISTICS/EXR/1.0/"
+  );
+  url.searchParams.set("c[SERIES_CODE]", "RER_USD_ILS,RER_EUR_ILS");
+  url.searchParams.set("format", "csv");
+  url.searchParams.set("lastNObservations", "30");
+
+  const response = await fetch(url, {
+    headers: { Accept: "text/csv" },
+    signal: AbortSignal.timeout(12000)
+  });
+  if (!response.ok) {
+    console.error("Bank of Israel market feed failed:", response.status);
+    throw new Error("Bank of Israel data feed is temporarily unavailable");
+  }
+
+  const csv = await response.text();
+  const rates = parseRepresentativeRates(csv);
+  return {
+    source: "Bank of Israel",
+    sourceType: "official representative exchange rates",
+    retrievedAt: new Date().toISOString(),
+    available: rates.filter(rate => rate.available).length,
+    rates
+  };
+}
+
 export default async function handler(req, res) {
   if (req.method !== "GET") {
     res.setHeader("Allow", "GET");
@@ -85,32 +113,8 @@ export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   if (!enforceRateLimit(req, res, { scope: "market", limit: 20, windowMs: 60000 })) return;
   try {
-    const url = new URL(
-      "https://edge.boi.gov.il/FusionEdgeServer/sdmx/v2/data/dataflow/BOI.STATISTICS/EXR/1.0/"
-    );
-    url.searchParams.set("c[SERIES_CODE]", "RER_USD_ILS,RER_EUR_ILS");
-    url.searchParams.set("format", "csv");
-    url.searchParams.set("lastNObservations", "30");
-
-    const response = await fetch(url, {
-      headers: { Accept: "text/csv" },
-      signal: AbortSignal.timeout(12000)
-    });
-    if (!response.ok) {
-      console.error("Bank of Israel market feed failed:", response.status);
-      return res.status(502).json({ error: "Bank of Israel data feed is temporarily unavailable" });
-    }
-
-    const csv = await response.text();
-    const rates = parseRepresentativeRates(csv);
-    const available = rates.filter(rate => rate.available).length;
-    return res.status(200).json({
-      source: "Bank of Israel",
-      sourceType: "official representative exchange rates",
-      retrievedAt: new Date().toISOString(),
-      available,
-      rates
-    });
+    const snapshot = await fetchMarketSnapshot();
+    return res.status(200).json(snapshot);
   } catch (error) {
     console.error("GRAVIS market feed error:", error.name || "UnknownError");
     return res.status(502).json({ error: "Unable to retrieve Israeli representative exchange rates" });
