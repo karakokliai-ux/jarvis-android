@@ -204,7 +204,15 @@ footer{text-align:center;margin-top:20px;color:#477b8c;font:9px Orbitron,sans-se
      <div id="market-cards" class="market-cards"></div>
      <p class="cc-note">מקור: בנק ישראל · שערים יציגים · הנתון האחרון הזמין לפי מועד הפרסום הרשמי.</p>
     </div>
-    <div class="cc-tile"><strong>GLOBAL MARKETS</strong><p>מדדי מניות, אג"ח וסחורות יתווספו לאחר חיבור ספק נתונים מאומת והרשאות מתאימות.</p><span class="cc-tag">NEXT DATA CONNECTOR</span></div>
+    <div class="cc-tile cc-wide">
+      <strong>GLOBAL MARKETS // FINNHUB</strong>
+      <p>ממשק מוכן לחדשות שוק ולשערי מניות בארה״ב. נדרש מפתח FINNHUB_API_KEY בשרת. נתונים מחוץ לארה״ב עשויים להיות מושהים או לא זמינים.</p>
+      <div class="input-row"><input id="market-symbol" placeholder="סימול מניה, למשל AAPL או NVDA"><button type="button" id="market-quote">בדוק מניה</button></div>
+      <div class="cc-actions"><button type="button" id="market-news">טען חדשות שוק</button></div>
+      <div id="global-market-status" class="cc-note">ממתין לחיבור ספק נתוני שוק.</div>
+      <div id="global-market-results" class="cc-list"></div>
+     </div>
+     <div class="cc-tile"><strong>ISRAEL // TASE DATA</strong><p>לנתוני מסחר ישראליים נדרש חיבור מורשה ל-TASE Data Hub או ספק נתונים מורשה. אין כרגע חיבור כזה.</p><span class="cc-tag">ISRAEL DATA CONNECTOR PENDING</span></div>
     <div class="cc-tile"><strong>PORTFOLIO & RISK</strong><p>ניתוח סיכונים, תרחישים ואופק השקעה. לא יופקו המלצות קנייה על בסיס נתונים חסרים או לא מעודכנים.</p></div>
    </div>
   </div>
@@ -1176,6 +1184,62 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
   }
  }
  checkSession();
+})();
+
+</script>
+<script>
+(function(){
+ const quoteButton=document.getElementById('market-quote');
+ const newsButton=document.getElementById('market-news');
+ const symbolInput=document.getElementById('market-symbol');
+ const status=document.getElementById('global-market-status');
+ const results=document.getElementById('global-market-results');
+ if(!quoteButton||!newsButton||!status||!results)return;
+
+ async function request(params){
+  const response=await fetch('/api/finance?'+new URLSearchParams(params).toString(),{method:'GET',cache:'no-store'});
+  const data=await response.json();
+  if(!response.ok){
+   if(data.code==='FINNHUB_NOT_CONFIGURED')throw new Error('ספק Finnhub עדיין לא הוגדר בשרת. נדרש מפתח API.');
+   throw new Error(data.error||'שגיאת ספק נתונים');
+  }
+  return data;
+ }
+
+ quoteButton.addEventListener('click',async()=>{
+  const symbol=symbolInput.value.trim().toUpperCase();
+  if(!symbol){status.textContent='הזן סימול מניה.';return;}
+  quoteButton.disabled=true;status.textContent='טוען נתוני '+symbol+'...';results.replaceChildren();
+  try{
+   const data=await request({type:'quote',symbol});
+   if(!data.available){status.textContent='לא התקבל ציטוט זמין עבור '+symbol;return;}
+   const q=data.quote;
+   const card=document.createElement('div');card.className='cc-item';
+   const change=(q.changePercent>0?'+':'')+Number(q.changePercent).toFixed(2)+'%';
+   const detail=document.createElement('span');
+   detail.textContent='מחיר: '+q.current+' · שינוי: '+change+' · פתיחה: '+q.open+' · גבוה: '+q.high+' · נמוך: '+q.low;
+   const label=document.createElement('strong');label.textContent=symbol+' // '+data.provider;
+   card.append(label,detail);results.appendChild(card);
+   status.textContent=data.marketScope+' · נשלף: '+new Date(data.retrievedAt).toLocaleString('he-IL');
+  }catch(error){status.textContent=error.message;}
+  finally{quoteButton.disabled=false;}
+ });
+
+ newsButton.addEventListener('click',async()=>{
+  newsButton.disabled=true;status.textContent='טוען חדשות שוק...';results.replaceChildren();
+  try{
+   const data=await request({type:'news',category:'general'});
+   if(!data.articles.length){status.textContent='לא נמצאו כתבות זמינות כרגע.';return;}
+   data.articles.forEach(article=>{
+    const item=document.createElement('div');item.className='cc-item';
+    const link=document.createElement('a');link.href=article.url;link.target='_blank';link.rel='noopener noreferrer';link.textContent=article.headline;
+    const meta=document.createElement('small');meta.textContent=[article.source,article.publishedAt?new Date(article.publishedAt*1000).toLocaleString('he-IL'):null].filter(Boolean).join(' · ');
+    item.append(link,meta);results.appendChild(item);
+   });
+   status.textContent='מקור: Finnhub · '+data.articles.length+' כתבות · נשלף: '+new Date(data.retrievedAt).toLocaleString('he-IL');
+  }catch(error){status.textContent=error.message;}
+  finally{newsButton.disabled=false;}
+ });
 })();
 </script>
 
