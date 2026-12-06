@@ -427,6 +427,7 @@ async function sendMessage(){
   const responseText=queued
    ?'בקשת פתיחת '+appLaunch.label+' נשלחה לאימות במכשיר. אשר באמצעות טביעת אצבע או נעילת המכשיר.'
    :'פתיחת אפליקציות זמינה רק באפליקציית GRAVIS ל-Android, או שהאפליקציה אינה מותקנת.';
+  if(!queued)window.gravisPendingApprovalActionId=null;
   conversation.push({role:'user',content:text},{role:'assistant',content:responseText});
   persistChatHistory();
   addMessage(responseText,'ai');
@@ -647,6 +648,7 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
    const queued=window.AndroidGravis.requestOpenApp(actionId,button.dataset.openPackage);
    if(!queued){
     pendingApprovalActionId=null;
+    window.gravisPendingApprovalActionId=null;
     result.textContent='האפליקציה אינה מותקנת או שהבקשה נדחתה. לא בוצעה פעולה.';
    }
   });
@@ -665,7 +667,7 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
   window.gravisPendingApprovalActionId=actionId;
   result.textContent='ממתין לאימות המכשיר...';
   const queued=window.AndroidGravis.requestSensitiveApproval(actionId,description);
-  if(!queued){pendingApprovalActionId=null;result.textContent='בקשת האישור נדחתה. לא בוצעה פעולה.';}
+  if(!queued){pendingApprovalActionId=null;window.gravisPendingApprovalActionId=null;result.textContent='בקשת האישור נדחתה. לא בוצעה פעולה.';}
   modal.classList.remove('open');
  });
  window.onNativeApprovalResult=function(payload){
