@@ -216,6 +216,10 @@ footer{text-align:center;margin-top:20px;color:#477b8c;font:9px Orbitron,sans-se
     <input class="cc-input" id="gravis-account-email" type="email" autocomplete="username" placeholder="name@example.com">
     <label for="gravis-account-password">סיסמה (לפחות 8 תווים)</label>
     <input class="cc-input" id="gravis-account-password" type="password" autocomplete="current-password" placeholder="סיסמה לחשבון GRAVIS">
+    <label for="gravis-profile-notes">מה חשוב ש-GRAVIS יידע עליך?</label>
+    <textarea class="cc-input" id="gravis-profile-notes" rows="4" placeholder="העדפות, מטרות, סגנון עבודה ופרטים שתרצה לשמור בפרופיל האישי..."></textarea>
+    <div class="cc-actions"><button type="button" id="gravis-save-profile">שמור פרופיל</button></div>
+    <p class="cc-note">אל תשמור כאן סיסמאות או פרטי גישה. הפרופיל יישמר מקומית ויסתנכרן לענן רק לאחר התחברות.</p>
     <div class="cc-actions">
      <button type="button" id="gravis-signup">צור חשבון</button>
      <button type="button" id="gravis-login">התחבר וסנכרן</button>
@@ -990,6 +994,8 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
  const status=document.getElementById('gravis-sync-status');
  const email=document.getElementById('gravis-account-email');
  const password=document.getElementById('gravis-account-password');
+ const profileNotes=document.getElementById('gravis-profile-notes');
+ const saveProfile=document.getElementById('gravis-save-profile');
  const signup=document.getElementById('gravis-signup');
  const login=document.getElementById('gravis-login');
  const syncNow=document.getElementById('gravis-sync-now');
@@ -1026,6 +1032,13 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
    conversation:Array.isArray(conversation)?conversation.filter(x=>x&&['user','assistant'].includes(x.role)&&typeof x.content==='string').slice(-30):[]
   };
  }
+
+ if(profileNotes)profileNotes.value=String(readObject('gravis_profile').notes||'');
+ if(saveProfile)saveProfile.addEventListener('click',()=>{
+  localStorage.setItem('gravis_profile',JSON.stringify({notes:profileNotes.value.trim()}));
+  window.gravisScheduleCloudSync?.();
+  status.textContent=cloudSyncEnabled?'הפרופיל נשמר וייכלל בסנכרון הבא.':'הפרופיל נשמר מקומית במכשיר הזה.';
+ });
 
  async function saveCloudState(){
   if(!cloudSyncEnabled||syncInFlight)return;
@@ -1074,6 +1087,7 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
    conversation:conversation.slice(-30)
   };
   localStorage.setItem('gravis_profile',JSON.stringify(payload.profile));
+  if(profileNotes)profileNotes.value=String(payload.profile.notes||'');
   localStorage.setItem('gravis_preferences',JSON.stringify(payload.preferences));
   localStorage.setItem('gravis_tasks',JSON.stringify(payload.tasks));
   localStorage.setItem('gravis_chat_history',JSON.stringify(payload.conversation));
