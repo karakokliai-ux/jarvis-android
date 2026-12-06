@@ -536,6 +536,7 @@ $('clear-chat').addEventListener('click',()=>{
  localStorage.removeItem('gravis_chat_history');
  $('messages').replaceChildren();
  addMessage('היסטוריית השיחה המקומית נמחקה מהמכשיר הזה.','ai');
+ window.gravisScheduleCloudSync?.();
 });
 checkServiceStatus();
 
