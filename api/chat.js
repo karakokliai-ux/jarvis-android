@@ -79,21 +79,21 @@ export default async function handler(req, res) {
     // Fetch official BOI representative rates server-side when the user asks about FX.
     // The phone/browser does not need direct open-web access for this integration.
     const latestUserText = [...safeMessages].reverse().find(message => message.role === "user")?.content || "";
-    const asksForFx = /(שערי? חליפין|שער הדולר|שער האירו|דולר.{0,12}שקל|אירו.{0,12}שקל|usd\\s*\\/?\\s*ils|eur\\s*\\/?\\s*ils|כמה הדולר|כמה האירו|מטבע.{0,12}(עדכני|היום|נוכחי))/i.test(latestUserText);
+    const asksForFx = /(שערי? חליפין|שער הדולר|שער האירו|דולר.{0,12}שקל|אירו.{0,12}שקל|usd\s*\/?\s*ils|eur\s*\/?\s*ils|כמה הדולר|כמה האירו|מטבע.{0,12}(עדכני|היום|נוכחי))/i.test(latestUserText);
     let marketContext = "";
     if (asksForFx) {
       try {
         const snapshot = await fetchMarketSnapshot();
-        marketContext = "\\n\\nנתוני מטבע שנשלפו עכשיו בצד השרת ממקור רשמי — בנק ישראל (שערים יציגים, לא מסחר בזמן אמת):\\n" +
+        marketContext = "\n\nנתוני מטבע שנשלפו עכשיו בצד השרת ממקור רשמי — בנק ישראל (שערים יציגים, לא מסחר בזמן אמת):\\n" +
           JSON.stringify(snapshot.rates.map(rate => ({
             currency: rate.symbol, label: rate.label, available: rate.available,
             date: rate.date || null, value: rate.value ?? null,
             previous: rate.previous ?? null, changePct: rate.changePct ?? null
           }))) +
-          "\\nזמן שליפה: " + snapshot.retrievedAt +
-          "\\nהשתמש רק בנתונים אלה לשאלת שערי המטבע, ציין תאריך שער ומקור, ואל תציג אותם כשערי מסחר חיים.";
+          "\nזמן שליפה: " + snapshot.retrievedAt +
+          "\nהשתמש רק בנתונים אלה לשאלת שערי המטבע, ציין תאריך שער ומקור, ואל תציג אותם כשערי מסחר חיים.";
       } catch (error) {
-        marketContext = "\\n\\nניסיון שליפת שערי בנק ישראל נכשל כרגע. אמור למשתמש שלא הצלחת להביא נתון עדכני; אל תנחש שער.";
+        marketContext = "\n\nניסיון שליפת שערי בנק ישראל נכשל כרגע. אמור למשתמש שלא הצלחת להביא נתון עדכני; אל תנחש שער.";
       }
     }
 
