@@ -11,13 +11,15 @@ Hebrew-first personal assistant with a Vercel-hosted web interface and an Androi
 - Android launcher is `WebShellActivity`, loading the production web app in a restricted WebView.
 - Android native Hebrew speech recognition and device text-to-speech bridge.
 - Android `BiometricPrompt` using strong biometrics or device credential for a one-time, action-description-bound approval request.
+- Allowlisted app launching (Phone, Messages, WhatsApp, Calendar, Maps, Settings) after successful biometric/device-credential approval and audit pre-write. This is the only live Android action currently implemented.
 - Encrypted local Android approval audit events using Android Keystore and AES-GCM.
 - Browser chat history and task list are persisted locally in browser storage. A local clear-history control is available. This is not cloud sync.
 
 ### Not implemented / blocked
 - No user account system or cloud database is currently connected. Conversations, tasks and profile data do not synchronize between devices.
-- The biometric approval flow is a confirmation test only. It does not execute SMS, calls, app launches, calendar changes or other Android actions.
+- The generic biometric approval preview is a test only. Allowlisted app launches are implemented; SMS, calls, message sending, calendar changes and other Android actions are not implemented.
 - No enrolled speaker identity verification, anti-replay or synthetic-voice detection.
+- Explicit in-chat commands such as `הפעל את מועצת שבעת הסוכנים ובדוק...` route to the seven-agent endpoint; ordinary chat messages do not trigger the council.
 - No always-listening wake word or clap activation.
 - No live market-news feed or live stock-price provider. The current finance feed is limited to official Bank of Israel representative FX rates.
 - ElevenLabs cloud TTS is unavailable until both `ELEVENLABS_API_KEY` and `ELEVENLABS_VOICE_ID` are configured. Android device TTS is the fallback.
