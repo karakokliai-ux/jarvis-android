@@ -33,7 +33,7 @@ async function askAgent(apiKey, name, instruction, task) {
       temperature: 0.25,
       max_completion_tokens: 650
     }),
-    signal: AbortSignal.timeout(45000)
+    signal: AbortSignal.timeout(30000)
   });
 
   if (!response.ok) {
@@ -107,7 +107,7 @@ export default async function handler(req, res) {
         temperature: 0.2,
         max_completion_tokens: 1800
       }),
-      signal: AbortSignal.timeout(45000)
+      signal: AbortSignal.timeout(18000)
     });
 
     if (!synthesisResponse.ok) {
