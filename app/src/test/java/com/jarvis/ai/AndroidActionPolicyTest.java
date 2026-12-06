@@ -31,10 +31,10 @@ public class AndroidActionPolicyTest {
     public void validatesSmsBodyAndCalendarTitle() {
         assertTrue(AndroidActionPolicy.isValidSmsBody("שלום"));
         assertFalse(AndroidActionPolicy.isValidSmsBody("  "));
-        assertFalse(AndroidActionPolicy.isValidSmsBody(new String(new char[2001]).replace('\\0', 'x')));
+        assertFalse(AndroidActionPolicy.isValidSmsBody(new String(new char[2001]).replace((char) 0, 'x')));
         assertTrue(AndroidActionPolicy.isValidCalendarTitle("פגישה"));
         assertFalse(AndroidActionPolicy.isValidCalendarTitle(" "));
-        assertFalse(AndroidActionPolicy.isValidCalendarTitle(new String(new char[121]).replace('\\0', 'x')));
+        assertFalse(AndroidActionPolicy.isValidCalendarTitle(new String(new char[121]).replace((char) 0, 'x')));
     }
 
     @Test
