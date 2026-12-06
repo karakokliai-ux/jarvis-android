@@ -228,7 +228,7 @@ footer{text-align:center;margin-top:20px;color:#477b8c;font:9px Orbitron,sans-se
  <div class="panel">
   <div class="panel-title">MISSION QUEUE // LOCAL TASKS</div>
   <div class="input-row"><input id="cc-task-input" placeholder="הוסף יעד או משימה ל-GRAVIS"><button id="cc-add-task">הוסף</button></div>
-  <div class="cc-list" id="cc-task-list"><div class="cc-item">בנה ליבת אישורים מאובטחת <span class="cc-tag">NEXT</span></div><div class="cc-item">חבר ספק נתוני שוק <span class="cc-tag">PLANNED</span></div><div class="cc-item">חבר אפליקציית Android <span class="cc-tag">PLANNED</span></div></div>
+  <div class="cc-list" id="cc-task-list"><div class="cc-item cc-empty-tasks">אין עדיין משימות שנשמרו במכשיר הזה.</div></div>
   <p class="cc-note">המשימות נשמרות בדפדפן במכשיר זה בלבד; עדיין אין סנכרון בין מכשירים.</p>
  </div>
 </section>
@@ -555,6 +555,7 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
   }catch(e){}
  }
  function addTask(value,save=true){
+  const empty=list.querySelector('.cc-empty-tasks');if(empty)empty.remove();
   const item=document.createElement('div');item.className='cc-item cc-user-task';
   const label=document.createElement('span');label.textContent=value;
   const done=document.createElement('button');done.textContent='הושלם';
