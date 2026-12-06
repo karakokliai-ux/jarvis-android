@@ -12,6 +12,9 @@ export default async function handler(req, res) {
   const voiceConfigured = Boolean(
     process.env.ELEVENLABS_API_KEY && process.env.ELEVENLABS_VOICE_ID
   );
+  const cloudMemoryConfigured = Boolean(
+    process.env.SUPABASE_URL && process.env.SUPABASE_ANON_KEY
+  );
 
   if (!apiKey) {
     return res.status(503).json({
@@ -20,7 +23,8 @@ export default async function handler(req, res) {
       configured: false,
       providerReachable: false,
       modelAvailable: false,
-      voiceConfigured
+      voiceConfigured,
+      cloudMemoryConfigured
     });
   }
 
@@ -39,7 +43,8 @@ export default async function handler(req, res) {
         configured: true,
         providerReachable: response.status !== 401 && response.status !== 403,
         modelAvailable: false,
-        voiceConfigured
+        voiceConfigured,
+        cloudMemoryConfigured
       });
     }
 
@@ -53,7 +58,8 @@ export default async function handler(req, res) {
       configured: true,
       providerReachable: true,
       modelAvailable,
-      voiceConfigured
+      voiceConfigured,
+      cloudMemoryConfigured
     });
   } catch (error) {
     console.error("Groq health probe error:", error.name || "UnknownError");
