@@ -29,6 +29,7 @@ create policy "Users can update their own GRAVIS state"
   using (auth.uid() = user_id)
   with check (auth.uid() = user_id);
 
+grant usage on schema public to authenticated;
 grant select, insert, update on public.gravis_user_state to authenticated;
 
 
