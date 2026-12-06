@@ -32,8 +32,8 @@ public class WebShellActivity extends FragmentActivity {
 
     private WebView webView;
     private boolean voiceRequestPending;
-    private String activeApprovalActionId;
-    private Intent activeApprovalIntent;
+    private volatile String activeApprovalActionId;
+    private volatile Intent activeApprovalIntent;
     private TextToSpeech textToSpeech;
     private volatile boolean textToSpeechReady;
     private final ApprovalGate approvalGate = new ApprovalGate();
@@ -103,8 +103,7 @@ public class WebShellActivity extends FragmentActivity {
                 description == null || description.trim().isEmpty() || description.length() > 500) {
                 return false;
             }
-            runOnUiThread(() -> launchBiometricApproval(actionId.trim(), description.trim()));
-            return true;
+            return queueApprovalRequest(actionId.trim(), description.trim(), null);
         }
 
         @JavascriptInterface
@@ -116,9 +115,7 @@ public class WebShellActivity extends FragmentActivity {
             Intent launchIntent = getPackageManager().getLaunchIntentForPackage(packageName);
             if (launchIntent == null) return false;
             String label = AndroidActionPolicy.labelForPackage(packageName);
-            runOnUiThread(() -> launchBiometricApproval(
-                actionId.trim(), "פתיחת אפליקציית " + label, launchIntent));
-            return true;
+            return queueApprovalRequest(actionId.trim(), "פתיחת אפליקציית " + label, launchIntent);
         }
 
         @JavascriptInterface
@@ -143,6 +140,15 @@ public class WebShellActivity extends FragmentActivity {
         }
     }
 
+    private synchronized boolean queueApprovalRequest(
+            String actionId, String description, Intent actionIntent) {
+        if (activeApprovalActionId != null) return false;
+        activeApprovalActionId = actionId;
+        activeApprovalIntent = actionIntent;
+        runOnUiThread(() -> launchBiometricApproval(actionId, description, actionIntent));
+        return true;
+    }
+
     private boolean recordApprovalEvent(String actionId, String outcome) {
         try {
             ApprovalAuditLog.append(this, actionId, outcome);
@@ -158,7 +164,7 @@ public class WebShellActivity extends FragmentActivity {
     }
 
     private void launchBiometricApproval(String actionId, String description, Intent actionIntent) {
-        if (activeApprovalActionId != null) {
+        if (activeApprovalActionId != null && !activeApprovalActionId.equals(actionId)) {
             sendApprovalResult(actionId, false, "כבר מתבצע אימות עבור פעולה אחרת");
             return;
         }
