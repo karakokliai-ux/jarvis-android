@@ -186,12 +186,12 @@ footer{text-align:center;margin-top:20px;color:#477b8c;font:9px Orbitron,sans-se
   <div class="cc-view" id="cc-safety">
    <div class="cc-tile">
     <strong>ACTION APPROVAL PREVIEW</strong>
-    <p>הצג בקשת אישור חד־פעמית לבדיקה. אין עדיין אימות ביומטרי או ביצוע פעולה חיצונית דרך הממשק הזה.</p>
+    <p>באפליקציית Android קיים אימות מערכת באמצעות טביעת אצבע או נעילת המכשיר ורישום מקומי מוצפן. כרגע זהו אישור בדיקה בלבד ואינו מפעיל פעולה חיצונית.</p>
     <input class="cc-input" id="cc-action" placeholder="לדוגמה: שלח הודעה ל...">
     <div class="cc-actions"><button id="cc-preview">הצג בקשת אישור</button></div>
     <div id="cc-approval-result" class="cc-note">אין פעולות ממתינות.</div>
    </div>
-   <p class="cc-note">באפליקציית Android קיים מנגנון אישור מקומי חד־פעמי לבדיקה, אך הוא עדיין אינו אימות ביומטרי ואינו מחובר לביצוע פעולות. זיהוי קול אישי, אימות מול שרת ומחבר פעולות Android עדיין אינם מחוברים.</p>
+   <p class="cc-note">אימות Android משתמש ב-BiometricPrompt (טביעת אצבע/נעילת מכשיר) וביומן אירועים מקומי מוצפן. האישור אינו מחובר עדיין לביצוע פעולות Android. זיהוי קול אישי נגד התחזות ואימות מול שרת עדיין אינם מחוברים.</p>
   </div>
   <div class="cc-view" id="cc-finance">
    <div class="cc-grid">
@@ -261,6 +261,8 @@ footer{text-align:center;margin-top:20px;color:#477b8c;font:9px Orbitron,sans-se
   <button id="send">שלח</button>
  </div>
  <button class="mic" id="mic">◉ ACTIVATE VOICE</button>
+  <button class="mic" id="clear-chat" type="button">נקה היסטוריית שיחה במכשיר זה</button>
+  <p class="cc-note">היסטוריית השיחה נשמרת מקומית בדפדפן הזה בלבד. אין עדיין סנכרון ענן בין מכשירים.</p>
 </section>
 
 <footer>GRAVIS AI // INTERFACE VERSION 2.0</footer>
@@ -312,6 +314,28 @@ function addMessage(text,type){
 function setStatus(text,color){
  $('aiStatus').textContent=text;
  $('aiStatus').style.color=color;
+}
+
+function persistChatHistory(){
+ try{
+  const history=conversation.filter(message=>message.role==='user'||message.role==='assistant').slice(-30);
+  localStorage.setItem('gravis_chat_history',JSON.stringify(history));
+ }catch(error){}
+}
+
+function restoreChatHistory(){
+ try{
+  const history=JSON.parse(localStorage.getItem('gravis_chat_history')||'[]');
+  if(!Array.isArray(history))return;
+  const valid=history.filter(message=>message&&
+   (message.role==='user'||message.role==='assistant')&&
+   typeof message.content==='string'&&message.content.length>0&&message.content.length<=12000
+  ).slice(-30);
+  if(!valid.length)return;
+  conversation.push(...valid);
+  $('messages').replaceChildren();
+  valid.forEach(message=>addMessage(message.content,message.role==='user'?'user':'ai'));
+ }catch(error){}
 }
 
 // Check cloud service readiness independently from an active chat session.
@@ -427,6 +451,13 @@ async function sendMessage(){
  }
 }
 
+restoreChatHistory();
+$('clear-chat').addEventListener('click',()=>{
+ conversation.splice(1);
+ localStorage.removeItem('gravis_chat_history');
+ $('messages').replaceChildren();
+ addMessage('היסטוריית השיחה המקומית נמחקה מהמכשיר הזה.','ai');
+});
 checkServiceStatus();
 
 $('send').addEventListener('click',sendMessage);
