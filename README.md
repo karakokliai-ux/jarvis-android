@@ -50,3 +50,15 @@ Hebrew-first personal assistant with a Vercel-hosted web interface and an Androi
 The `.github/workflows/android.yml` workflow validates JavaScript syntax, runs Android unit tests, builds a debug APK, uploads it as an artifact, and publishes it as a GitHub release on pushes to `main`.
 
 Always check the workflow run and release asset before telling the user an APK is ready.
+
+
+## Environment variables
+
+Configure these in Vercel Project Settings → Environment Variables. Never commit secret values to GitHub.
+
+- `GROQ_API_KEY` — required for central chat.
+- `ELEVENLABS_API_KEY` and `ELEVENLABS_VOICE_ID` — optional cloud voice output.
+- `FINNHUB_API_KEY` — optional global market news and US stock quote data.
+- `SUPABASE_URL` and `SUPABASE_ANON_KEY` — required to activate account login and cloud memory. Apply the SQL migration before enabling sync.
+
+The Supabase sync uses HttpOnly session cookies, authenticated user tokens, row-level security, and an atomic database function to detect concurrent edits. It does not use the Supabase service-role key.
