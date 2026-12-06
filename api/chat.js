@@ -85,7 +85,7 @@ export default async function handler(req, res) {
     if (asksForFx) {
       try {
         const snapshot = await fetchMarketSnapshot();
-        marketContext = "\n\nנתוני מטבע שנשלפו עכשיו בצד השרת ממקור רשמי — בנק ישראל (שערים יציגים, לא מסחר בזמן אמת):\\n" +
+        marketContext = "\n\nנתוני מטבע שנשלפו עכשיו בצד השרת ממקור רשמי — בנק ישראל (שערים יציגים, לא מסחר בזמן אמת):\n" +
           JSON.stringify(snapshot.rates.map(rate => ({
             currency: rate.symbol, label: rate.label, available: rate.available,
             date: rate.date || null, value: rate.value ?? null,
