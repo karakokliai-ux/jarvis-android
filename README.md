@@ -13,10 +13,11 @@ Hebrew-first personal assistant with a Vercel-hosted web interface and an Androi
 - Android `BiometricPrompt` using strong biometrics or device credential for a one-time, action-description-bound approval request.
 - Allowlisted app launching (Phone, Messages, WhatsApp, Calendar, Maps, Settings) after successful biometric/device-credential approval and audit pre-write. This is the only live Android action currently implemented.
 - Encrypted local Android approval audit events using Android Keystore and AES-GCM.
-- Browser chat history and task list are persisted locally in browser storage. A local clear-history control is available. This is not cloud sync.
+- Browser chat history and task list are persisted locally in browser storage. A local clear-history control is available.
+- Supabase Auth and per-user cloud-sync endpoints are scaffolded: `/api/auth` and `/api/sync`. The RLS migration is in `supabase/migrations/001_gravis_user_state.sql`. Cloud sync remains inactive until a Supabase project is connected, the migration is applied, and `SUPABASE_URL` plus `SUPABASE_ANON_KEY` are configured in Vercel.
 
 ### Not implemented / blocked
-- No user account system or cloud database is currently connected. Conversations, tasks and profile data do not synchronize between devices.
+- No Supabase project is currently connected. The account and sync code is prepared, but conversations, tasks and profile data do not synchronize between devices until Supabase setup is completed.
 - The generic biometric approval preview is a test only. Allowlisted app launches are implemented; SMS, calls, message sending, calendar changes and other Android actions are not implemented.
 - No enrolled speaker identity verification, anti-replay or synthetic-voice detection.
 - Explicit in-chat commands such as `הפעל את מועצת שבעת הסוכנים ובדוק...` route to the seven-agent endpoint; ordinary chat messages do not trigger the council.
@@ -30,7 +31,9 @@ Hebrew-first personal assistant with a Vercel-hosted web interface and an Androi
 - `POST /api/chat` — central chat
 - `POST /api/agents` — on-demand seven-agent council
 - `GET /api/market` — Bank of Israel representative FX rates
-- `GET /api/health` — server/provider health
+- `GET /api/health` — server/provider health and cloud-memory configuration status
+- `GET /api/auth`, `POST /api/auth` — account status, signup, login and logout
+- `GET /api/sync`, `PUT /api/sync` — authenticated per-user cloud memory
 - `POST /api/tts` — optional ElevenLabs TTS
 - `GET /api/voices` — optional ElevenLabs voice discovery
 
