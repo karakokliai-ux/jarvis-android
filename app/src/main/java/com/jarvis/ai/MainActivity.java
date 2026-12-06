@@ -584,7 +584,7 @@ public class MainActivity extends Activity {
         content.setPadding(0, dp(18), 0, 0);
 
         addStatusRow(content, "חיבור למנוע AI בענן", "בדיקת מפתח Groq וזמינות המודל בזמן אמת", Color.rgb(80, 220, 160));
-        addStatusRow(content, "אישור מפורש חד-פעמי", "BiometricPrompt + יומן מוצפן מקומי • אישור בדיקה בלבד, ללא ביצוע פעולות Android", Color.rgb(235, 190, 80));
+        addStatusRow(content, "אישור מפורש חד-פעמי", "BiometricPrompt + יומן מוצפן • פתיחת אפליקציות מאושרות בלבד", Color.rgb(235, 190, 80));
         addStatusRow(content, "זיהוי קולי אישי ואימות ביומטרי", "טרם מומשו", Color.LTGRAY);
         addStatusRow(content, "שליטה בפעולות Android", "טרם מומשה", Color.LTGRAY);
         addStatusRow(content, "מודיעין פיננסי ושבעת הסוכנים", "מועצת סוכנים זמינה לפי דרישה; שערי מטבע מבנק ישראל זמינים. חדשות ומניות עדיין לא מחוברות", Color.rgb(235, 190, 80));
@@ -599,7 +599,7 @@ public class MainActivity extends Activity {
         approvalTest.setOnClickListener(v -> showApprovalTest());
 
         TextView note = text(
-            "הערה: WebShell כולל אימות מערכת Android ורישום אישורים מקומי מוצפן, אך אין עדיין זיהוי קול אישי נגד התחזות או מחבר שמבצע פעולות במכשיר. לא תתבצע פעולה בטלפון דרך מנגנון זה.",
+            "הערה: WebShell כולל אימות מערכת Android, רישום מקומי מוצפן ופתיחת אפליקציות מרשימת הרשאה לאחר אישור. שליחת הודעות, שיחות, שינוי נתונים וזיהוי קול אישי נגד התחזות עדיין אינם מחוברים.",
             13, Color.rgb(170, 190, 205), false);
         note.setPadding(dp(14), dp(16), dp(14), dp(16));
         note.setBackground(shape(Color.rgb(19, 30, 49), 14));
