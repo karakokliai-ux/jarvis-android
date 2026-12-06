@@ -219,7 +219,7 @@ footer{text-align:center;margin-top:20px;color:#477b8c;font:9px Orbitron,sans-se
     <label for="gravis-profile-notes">מה חשוב ש-GRAVIS יידע עליך?</label>
     <textarea class="cc-input" id="gravis-profile-notes" rows="4" placeholder="העדפות, מטרות, סגנון עבודה ופרטים שתרצה לשמור בפרופיל האישי..."></textarea>
     <div class="cc-actions"><button type="button" id="gravis-save-profile">שמור פרופיל</button></div>
-    <p class="cc-note">אל תשמור כאן סיסמאות או פרטי גישה. הפרופיל יישמר מקומית ויסתנכרן לענן רק לאחר התחברות.</p>
+    <p class="cc-note">אל תשמור כאן סיסמאות או פרטי גישה. הפרופיל יצורף לבקשות הצ׳אט, יישמר מקומית ויסתנכרן לענן רק לאחר התחברות.</p>
     <div class="cc-actions">
      <button type="button" id="gravis-signup">צור חשבון</button>
      <button type="button" id="gravis-login">התחבר וסנכרן</button>
@@ -359,6 +359,13 @@ function persistChatHistory(){
  }catch(error){}
 }
 
+function getGravisProfile(){
+ try{
+  const profile=JSON.parse(localStorage.getItem('gravis_profile')||'{}');
+  return profile&&typeof profile==='object'&&!Array.isArray(profile)?profile:{};
+ }catch(error){return {};}
+}
+
 function detectAppLaunchCommand(text){
  const commands=[
   {pattern:/^(?:ג'?רביס[, ]*)?(?:פתח|תפתח)\s+(?:את\s+)?(?:הטלפון|טלפון)$/i,packageName:'com.samsung.android.dialer',label:'טלפון'},
@@ -493,7 +500,7 @@ async function sendMessage(){
   const response=await fetch(councilIntent?'/api/agents':'/api/chat',{
    method:'POST',
    headers:{'Content-Type':'application/json'},
-   body:JSON.stringify(councilIntent?{task:text}:{messages:conversation})
+   body:JSON.stringify(councilIntent?{task:text}:{messages:conversation,profile:getGravisProfile()})
   });
 
   const data=await response.json();
