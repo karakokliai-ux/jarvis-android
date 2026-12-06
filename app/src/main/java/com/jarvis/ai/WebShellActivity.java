@@ -119,6 +119,45 @@ public class WebShellActivity extends FragmentActivity {
         }
 
         @JavascriptInterface
+        public boolean requestDialNumber(String actionId, String phone) {
+            if (!validActionId(actionId) || !AndroidActionPolicy.isValidPhoneNumber(phone)) return false;
+            Intent dialIntent = new Intent(Intent.ACTION_DIAL,
+                Uri.fromParts("tel", phone.trim(), null));
+            return queueApprovalRequest(actionId.trim(), "פתיחת חייגן למספר " + phone.trim(), dialIntent);
+        }
+
+        @JavascriptInterface
+        public boolean requestComposeSms(String actionId, String phone, String body) {
+            if (!validActionId(actionId) || !AndroidActionPolicy.isValidPhoneNumber(phone) ||
+                !AndroidActionPolicy.isValidSmsBody(body)) return false;
+            Intent smsIntent = new Intent(Intent.ACTION_SENDTO,
+                Uri.fromParts("smsto", phone.trim(), null));
+            smsIntent.putExtra("sms_body", body);
+            return queueApprovalRequest(actionId.trim(),
+                "פתיחת הודעת SMS לנמען " + phone.trim() + " (ההודעה לא תישלח אוטומטית)", smsIntent);
+        }
+
+        @JavascriptInterface
+        public boolean requestCreateCalendarDraft(String actionId, String title) {
+            if (!validActionId(actionId) || !AndroidActionPolicy.isValidCalendarTitle(title)) return false;
+            long start = System.currentTimeMillis() + 60L * 60L * 1000L;
+            long end = start + 60L * 60L * 1000L;
+            Intent calendarIntent = new Intent(Intent.ACTION_INSERT,
+                android.provider.CalendarContract.Events.CONTENT_URI);
+            calendarIntent.putExtra(android.provider.CalendarContract.Events.TITLE, title.trim());
+            calendarIntent.putExtra(android.provider.CalendarContract.EXTRA_EVENT_BEGIN_TIME, start);
+            calendarIntent.putExtra(android.provider.CalendarContract.EXTRA_EVENT_END_TIME, end);
+            calendarIntent.putExtra(android.provider.CalendarContract.Events.EVENT_TIMEZONE,
+                java.util.TimeZone.getDefault().getID());
+            return queueApprovalRequest(actionId.trim(),
+                "פתיחת טיוטת אירוע ביומן: " + title.trim() + " (יש לבדוק ולשמור ביומן)", calendarIntent);
+        }
+
+        private boolean validActionId(String actionId) {
+            return actionId != null && !actionId.trim().isEmpty() && actionId.length() <= 100;
+        }
+
+        @JavascriptInterface
         public boolean speakText(String text) {
             if (text == null || text.trim().isEmpty() ||
                 !textToSpeechReady || textToSpeech == null) return false;
