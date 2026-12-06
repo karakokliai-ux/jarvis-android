@@ -18,6 +18,26 @@ public class AndroidActionPolicyTest {
     }
 
     @Test
+    public void validatesPhoneNumbersWithoutAllowingUriInjection() {
+        assertTrue(AndroidActionPolicy.isValidPhoneNumber("+972 50-123-4567"));
+        assertTrue(AndroidActionPolicy.isValidPhoneNumber("(03) 555-1234"));
+        assertFalse(AndroidActionPolicy.isValidPhoneNumber("smsto:123"));
+        assertFalse(AndroidActionPolicy.isValidPhoneNumber("tel:123"));
+        assertFalse(AndroidActionPolicy.isValidPhoneNumber("12"));
+        assertFalse(AndroidActionPolicy.isValidPhoneNumber(null));
+    }
+
+    @Test
+    public void validatesSmsBodyAndCalendarTitle() {
+        assertTrue(AndroidActionPolicy.isValidSmsBody("שלום"));
+        assertFalse(AndroidActionPolicy.isValidSmsBody("  "));
+        assertFalse(AndroidActionPolicy.isValidSmsBody(new String(new char[2001]).replace('\\0', 'x')));
+        assertTrue(AndroidActionPolicy.isValidCalendarTitle("פגישה"));
+        assertFalse(AndroidActionPolicy.isValidCalendarTitle(" "));
+        assertFalse(AndroidActionPolicy.isValidCalendarTitle(new String(new char[121]).replace('\\0', 'x')));
+    }
+
+    @Test
     public void returnsSafeDisplayLabels() {
         assertEquals("טלפון", AndroidActionPolicy.labelForPackage("com.google.android.dialer"));
         assertEquals("WhatsApp", AndroidActionPolicy.labelForPackage("com.whatsapp"));
