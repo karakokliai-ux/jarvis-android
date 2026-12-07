@@ -15,6 +15,7 @@ import android.widget.*;
 import android.media.MediaPlayer;
 import android.speech.RecognizerIntent;
 import android.content.Intent;
+import android.net.Uri;
 import android.content.pm.PackageManager;
 import android.Manifest;
 import java.util.Locale;
@@ -470,17 +471,25 @@ public class MainActivity extends FragmentActivity {
         addStatusRow(content, "חיבור למנוע AI בענן", "בדיקת מפתח Groq וזמינות המודל בזמן אמת", Color.rgb(80, 220, 160));
         addStatusRow(content, "אישור מפורש חד-פעמי", "אימות ביומטרי חזק + אישור חד-פעמי בבדיקת מערכת בלבד • ללא ביצוע פעולות", Color.rgb(235, 190, 80));
         addStatusRow(content, "אימות ביומטרי", "מחובר לבדיקת אישור בלבד • זיהוי קולי אישי טרם מומש", Color.rgb(235, 190, 80));
-        addStatusRow(content, "שליטה בפעולות Android", "טרם מומשה", Color.LTGRAY);
+        addStatusRow(content, "פעולות Android מוגבלות", "חייגן ופתיחת טיוטת SMS בלבד, לאחר אישור ביומטרי • אין חיוג או שליחה אוטומטיים", Color.rgb(235, 190, 80));
         addStatusRow(content, "מודיעין פיננסי ושבעת הסוכנים", "טרם מומשו", Color.LTGRAY);
         addStatusRow(content, "מחוות ידיים וחלונות", "טרם מומשו", Color.LTGRAY);
 
-        Button approvalTest = navButton("בדיקת אישור חד-פעמי (ללא פעולה)");
+        Button approvalTest = navButton("בדיקת אימות ביומטרי (ללא פעולה)");
         approvalTest.setTextColor(Color.WHITE);
         approvalTest.setBackground(shape(Color.rgb(0, 115, 145), 16));
         LinearLayout.LayoutParams approvalParams = new LinearLayout.LayoutParams(-1, dp(50));
         approvalParams.setMargins(0, dp(8), 0, dp(8));
         content.addView(approvalTest, approvalParams);
         approvalTest.setOnClickListener(v -> showApprovalTest());
+
+        Button actionTest = navButton("פעולה מאושרת: חייגן או טיוטת SMS");
+        actionTest.setTextColor(Color.WHITE);
+        actionTest.setBackground(shape(Color.rgb(0, 135, 155), 16));
+        LinearLayout.LayoutParams actionParams = new LinearLayout.LayoutParams(-1, dp(50));
+        actionParams.setMargins(0, 0, 0, dp(8));
+        content.addView(actionTest, actionParams);
+        actionTest.setOnClickListener(v -> showApprovedActionComposer());
 
         TextView note = text(
             "הערה: המסך הזה מציג מצב פיתוח אמיתי. אין עדיין רישום קול או אימות בעלים פעיל, ולא תתבצע פעולה בטלפון בלי הרשאה ואישור מפורש.",
@@ -496,11 +505,75 @@ public class MainActivity extends FragmentActivity {
     }
 
     private void showApprovalTest() {
-        final String action = "בדיקת מנגנון האישור בלבד. לא תישלח הודעה ולא תתבצע פעולה בטלפון.";
+        requestBiometricApproval(null);
+    }
+
+    private void showApprovedActionComposer() {
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setPadding(dp(18), dp(8), dp(18), 0);
+        EditText phone = new EditText(this);
+        phone.setSingleLine(true);
+        phone.setInputType(android.text.InputType.TYPE_CLASS_PHONE);
+        phone.setHint("מספר טלפון");
+        phone.setTextColor(Color.WHITE);
+        phone.setHintTextColor(Color.GRAY);
+        panel.addView(phone);
+        EditText message = new EditText(this);
+        message.setMinLines(2);
+        message.setMaxLines(5);
+        message.setGravity(Gravity.TOP);
+        message.setHint("תוכן הודעה (טיוטה בלבד)");
+        message.setTextColor(Color.WHITE);
+        message.setHintTextColor(Color.GRAY);
+        panel.addView(message);
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+            .setTitle("בחירת פעולה מוגבלת")
+            .setMessage("אפשר לפתוח חייגן או להכין טיוטת SMS. GRAVIS לא יחייג ולא ישלח הודעה.")
+            .setView(panel)
+            .setNegativeButton("סגור", null)
+            .setNeutralButton("פתיחת חייגן", null)
+            .setPositiveButton("הכנת טיוטת SMS", null)
+            .create();
+        dialog.setOnShowListener(ignored -> {
+            dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> {
+                try {
+                    ApprovedAndroidAction action = ApprovedAndroidAction.openDialer(phone.getText().toString());
+                    dialog.dismiss();
+                    requestBiometricApproval(action);
+                } catch (IllegalArgumentException error) {
+                    phone.setError("הזן מספר טלפון תקין");
+                }
+            });
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+                try {
+                    ApprovedAndroidAction action = ApprovedAndroidAction.composeSms(
+                        phone.getText().toString(), message.getText().toString());
+                    dialog.dismiss();
+                    requestBiometricApproval(action);
+                } catch (IllegalArgumentException error) {
+                    if (phone.getText().toString().trim().length() < 3) {
+                        phone.setError("הזן מספר טלפון תקין");
+                    } else {
+                        message.setError("הזן הודעה באורך 1–1000 תווים");
+                    }
+                }
+            });
+        });
+        dialog.show();
+    }
+
+    private void requestBiometricApproval(ApprovedAndroidAction action) {
+        final String actionId = action == null
+            ? "approval-test:" + UUID.randomUUID().toString()
+            : action.actionId;
+        final String description = action == null
+            ? "בדיקת מנגנון האישור בלבד. לא תתבצע פעולה בטלפון."
+            : action.description;
         final ApprovalGate.PendingApproval request;
         try {
-            String actionId = "approval-test:" + UUID.randomUUID().toString();
-            request = approvalGate.request(actionId, action, System.currentTimeMillis());
+            request = approvalGate.request(actionId, description, System.currentTimeMillis());
         } catch (Exception error) {
             Toast.makeText(this, "לא ניתן ליצור בקשת אישור", Toast.LENGTH_SHORT).show();
             return;
@@ -511,15 +584,15 @@ public class MainActivity extends FragmentActivity {
         if (availability != BiometricManager.BIOMETRIC_SUCCESS) {
             approvalGate.cancel(request.requestId);
             String reason = availability == BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED
-                ? "לא הוגדרה במכשיר טביעת אצבע או ביומטריה חזקה. יש להגדיר זאת בהגדרות Android."
+                ? "לא הוגדרה במכשיר ביומטריה חזקה. יש להגדיר טביעת אצבע בהגדרות Android."
                 : "אימות ביומטרי חזק אינו זמין כרגע במכשיר.";
             Toast.makeText(this, reason, Toast.LENGTH_LONG).show();
             return;
         }
 
         AlertDialog dialog = new AlertDialog.Builder(this)
-            .setTitle("אישור מאובטח")
-            .setMessage(action + "\n\nהבקשה תקפה ל-60 שניות. כדי לאשר אותה נדרש אימות ביומטרי חזק.")
+            .setTitle("אישור פעולה מאובטח")
+            .setMessage(description + "\n\nתוקף הבקשה: 60 שניות. נדרש אימות ביומטרי חזק.")
             .setNegativeButton("ביטול", (d, which) -> approvalGate.cancel(request.requestId))
             .setPositiveButton("אימות ביומטרי", null)
             .create();
@@ -531,10 +604,15 @@ public class MainActivity extends FragmentActivity {
                     super.onAuthenticationSucceeded(result);
                     boolean accepted = approvalGate.consume(request.requestId, request.actionId,
                         true, System.currentTimeMillis());
-                    runOnUiThread(() -> Toast.makeText(MainActivity.this,
-                        accepted ? "האימות הביומטרי והאישור החד-פעמי אומתו. לא בוצעה פעולה."
-                                 : "האישור נדחה או שפג תוקפו.",
-                        Toast.LENGTH_LONG).show());
+                    runOnUiThread(() -> {
+                        if (!accepted) {
+                            Toast.makeText(MainActivity.this, "האישור נדחה או שפג תוקפו.", Toast.LENGTH_LONG).show();
+                        } else if (action == null) {
+                            Toast.makeText(MainActivity.this, "האימות אומת. לא בוצעה פעולה.", Toast.LENGTH_LONG).show();
+                        } else {
+                            executeApprovedAndroidAction(action);
+                        }
+                    });
                 }
 
                 @Override
@@ -548,15 +626,14 @@ public class MainActivity extends FragmentActivity {
                 @Override
                 public void onAuthenticationFailed() {
                     super.onAuthenticationFailed();
-                    // A non-matching biometric attempt does not approve the request.
                 }
             };
             BiometricPrompt prompt = new BiometricPrompt(
                 MainActivity.this, ContextCompat.getMainExecutor(MainActivity.this), callback);
             BiometricPrompt.PromptInfo promptInfo = new BiometricPrompt.PromptInfo.Builder()
                 .setTitle("אימות בעלים – GRAVIS")
-                .setSubtitle("אשר רק את הבקשה המוצגת")
-                .setDescription(request.actionDescription)
+                .setSubtitle("אשר רק את הפעולה המוצגת")
+                .setDescription(description)
                 .setNegativeButtonText("ביטול")
                 .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
                 .build();
@@ -564,6 +641,29 @@ public class MainActivity extends FragmentActivity {
             dialog.dismiss();
         }));
         dialog.show();
+    }
+
+    private void executeApprovedAndroidAction(ApprovedAndroidAction action) {
+        if (isFinishing() || isDestroyed()) return;
+        try {
+            Intent intent;
+            if (action.type == ApprovedAndroidAction.Type.OPEN_DIALER) {
+                intent = new Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", action.destination, null));
+            } else if (action.type == ApprovedAndroidAction.Type.COMPOSE_SMS) {
+                intent = new Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", action.destination, null));
+                intent.putExtra("sms_body", action.message);
+            } else {
+                Toast.makeText(this, "סוג הפעולה אינו מורשה", Toast.LENGTH_LONG).show();
+                return;
+            }
+            if (intent.resolveActivity(getPackageManager()) == null) {
+                Toast.makeText(this, "לא נמצאה אפליקציה מתאימה לביצוע הפעולה", Toast.LENGTH_LONG).show();
+                return;
+            }
+            startActivity(intent);
+        } catch (Exception error) {
+            Toast.makeText(this, "לא ניתן לפתוח את הפעולה המאושרת", Toast.LENGTH_LONG).show();
+        }
     }
 
     private void addStatusRow(LinearLayout parent, String title, String detail, int color) {
