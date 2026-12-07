@@ -5,10 +5,9 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * In-memory, action-bound confirmation gate.
- * This is a safety foundation only: it does not authenticate the owner,
- * execute Android actions, or survive process death. Callers must fail closed
- * unless a matching request is explicitly approved and consumed once.
+ * In-memory, action-bound approval gate.
+ * Owner authentication is supplied only by the trusted Android biometric callback.
+ * This class does not execute actions or survive process death.
  */
 public final class ApprovalGate {
     private static final long DEFAULT_TTL_MS = 60_000L;
@@ -47,27 +46,28 @@ public final class ApprovalGate {
         random.nextBytes(bytes);
         StringBuilder id = new StringBuilder();
         for (byte value : bytes) id.append(String.format("%02x", value));
+        long expiresAt = nowMillis > Long.MAX_VALUE - DEFAULT_TTL_MS
+            ? Long.MAX_VALUE : nowMillis + DEFAULT_TTL_MS;
         PendingApproval request = new PendingApproval(
-            id.toString(), actionId.trim(), actionDescription.trim(), nowMillis + DEFAULT_TTL_MS);
+            id.toString(), actionId.trim(), actionDescription.trim(), expiresAt);
         pending.put(request.requestId, request);
         return request;
     }
 
-    private synchronized boolean approve(String requestId, String actionId,
-                                        String typedConfirmation, long nowMillis) {
+    /**
+     * Consume only after the AndroidX BiometricPrompt reports authentication success.
+     * The request is action-bound, time-limited, and single-use.
+     */
+    public synchronized boolean consume(String requestId, String actionId,
+                                        boolean ownerAuthenticated, long nowMillis) {
         PendingApproval request = pending.get(requestId);
-        if (request == null || nowMillis >= request.expiresAtMillis ||
-            actionId == null || !request.actionId.equals(actionId)) {
+        if (request == null) return false;
+        if (nowMillis >= request.expiresAtMillis ||
+            actionId == null || !request.actionId.equals(actionId) ||
+            !ownerAuthenticated) {
             pending.remove(requestId);
             return false;
         }
-        return "מאשר".equals(typedConfirmation);
-    }
-
-    /** Validate the exact action and confirmation, then consume this request exactly once. */
-    public synchronized boolean consume(String requestId, String actionId,
-                                        String typedConfirmation, long nowMillis) {
-        if (!approve(requestId, actionId, typedConfirmation, nowMillis)) return false;
         pending.remove(requestId);
         return true;
     }
