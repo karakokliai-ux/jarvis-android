@@ -1,6 +1,9 @@
 package com.jarvis.ai;
 
-import android.app.Activity;
+import androidx.fragment.app.FragmentActivity;
+import androidx.biometric.BiometricManager;
+import androidx.biometric.BiometricPrompt;
+import androidx.core.content.ContextCompat;
 import android.app.AlertDialog;
 import android.os.Bundle;
 import android.graphics.Color;
@@ -22,7 +25,7 @@ import java.io.*;
 import java.util.concurrent.*;
 import java.util.UUID;
 
-public class MainActivity extends Activity {
+public class MainActivity extends FragmentActivity {
     private static final String CHAT_URL = "https://jarvis-android-cyan.vercel.app/api/chat";
     private static final int BG = Color.rgb(7, 12, 25);
     private static final int CYAN = Color.rgb(0, 220, 255);
@@ -465,8 +468,8 @@ public class MainActivity extends Activity {
         content.setPadding(0, dp(18), 0, 0);
 
         addStatusRow(content, "חיבור למנוע AI בענן", "בדיקת מפתח Groq וזמינות המודל בזמן אמת", Color.rgb(80, 220, 160));
-        addStatusRow(content, "אישור מפורש חד-פעמי", "בדיקת ממשק אישור בלבד • עדיין לא מחובר לפעולות Android", Color.rgb(235, 190, 80));
-        addStatusRow(content, "זיהוי קולי אישי ואימות ביומטרי", "טרם מומשו", Color.LTGRAY);
+        addStatusRow(content, "אישור מפורש חד-פעמי", "אימות ביומטרי חזק + אישור חד-פעמי בבדיקת מערכת בלבד • ללא ביצוע פעולות", Color.rgb(235, 190, 80));
+        addStatusRow(content, "אימות ביומטרי", "מחובר לבדיקת אישור בלבד • זיהוי קולי אישי טרם מומש", Color.rgb(235, 190, 80));
         addStatusRow(content, "שליטה בפעולות Android", "טרם מומשה", Color.LTGRAY);
         addStatusRow(content, "מודיעין פיננסי ושבעת הסוכנים", "טרם מומשו", Color.LTGRAY);
         addStatusRow(content, "מחוות ידיים וחלונות", "טרם מומשו", Color.LTGRAY);
@@ -503,35 +506,62 @@ public class MainActivity extends Activity {
             return;
         }
 
-        LinearLayout panel = new LinearLayout(this);
-        panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setPadding(dp(20), dp(8), dp(20), 0);
-        TextView description = text(action + "\n\nתוקף הבקשה: 60 שניות. כדי לבדוק את מנגנון האישור, הקלד בדיוק: מאשר", 14, Color.WHITE, false);
-        panel.addView(description);
-        EditText confirmation = new EditText(this);
-        confirmation.setSingleLine(true);
-        confirmation.setHint("הקלד: מאשר");
-        confirmation.setTextColor(Color.WHITE);
-        confirmation.setHintTextColor(Color.GRAY);
-        panel.addView(confirmation);
+        BiometricManager biometricManager = BiometricManager.from(this);
+        int availability = biometricManager.canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG);
+        if (availability != BiometricManager.BIOMETRIC_SUCCESS) {
+            approvalGate.cancel(request.requestId);
+            String reason = availability == BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED
+                ? "לא הוגדרה במכשיר טביעת אצבע או ביומטריה חזקה. יש להגדיר זאת בהגדרות Android."
+                : "אימות ביומטרי חזק אינו זמין כרגע במכשיר.";
+            Toast.makeText(this, reason, Toast.LENGTH_LONG).show();
+            return;
+        }
 
         AlertDialog dialog = new AlertDialog.Builder(this)
-            .setTitle("אישור פעולה")
-            .setView(panel)
+            .setTitle("אישור מאובטח")
+            .setMessage(action + "\n\nהבקשה תקפה ל-60 שניות. כדי לאשר אותה נדרש אימות ביומטרי חזק.")
             .setNegativeButton("ביטול", (d, which) -> approvalGate.cancel(request.requestId))
-            .setPositiveButton("אשר בדיקה", null)
+            .setPositiveButton("אימות ביומטרי", null)
             .create();
+
         dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(button -> {
-            boolean accepted = approvalGate.consume(request.requestId, request.actionId,
-                confirmation.getText().toString(), System.currentTimeMillis());
-            if (accepted) {
-                Toast.makeText(this, "האישור החד-פעמי אומת. לא בוצעה פעולה.", Toast.LENGTH_LONG).show();
-                dialog.dismiss();
-            } else {
-                Toast.makeText(this, "האישור נדחה או שפג תוקפו.", Toast.LENGTH_SHORT).show();
-                approvalGate.cancel(request.requestId);
-                dialog.dismiss();
-            }
+            BiometricPrompt.AuthenticationCallback callback = new BiometricPrompt.AuthenticationCallback() {
+                @Override
+                public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result) {
+                    super.onAuthenticationSucceeded(result);
+                    boolean accepted = approvalGate.consume(request.requestId, request.actionId,
+                        "מאשר", System.currentTimeMillis());
+                    runOnUiThread(() -> Toast.makeText(MainActivity.this,
+                        accepted ? "האימות הביומטרי והאישור החד-פעמי אומתו. לא בוצעה פעולה."
+                                 : "האישור נדחה או שפג תוקפו.",
+                        Toast.LENGTH_LONG).show());
+                }
+
+                @Override
+                public void onAuthenticationError(int errorCode, CharSequence errString) {
+                    super.onAuthenticationError(errorCode, errString);
+                    approvalGate.cancel(request.requestId);
+                    runOnUiThread(() -> Toast.makeText(MainActivity.this,
+                        "האימות בוטל או נכשל: " + errString, Toast.LENGTH_LONG).show());
+                }
+
+                @Override
+                public void onAuthenticationFailed() {
+                    super.onAuthenticationFailed();
+                    // A non-matching biometric attempt does not approve the request.
+                }
+            };
+            BiometricPrompt prompt = new BiometricPrompt(
+                MainActivity.this, ContextCompat.getMainExecutor(MainActivity.this), callback);
+            BiometricPrompt.PromptInfo promptInfo = new BiometricPrompt.PromptInfo.Builder()
+                .setTitle("אימות בעלים – GRAVIS")
+                .setSubtitle("אשר רק את הבקשה המוצגת")
+                .setDescription(request.actionDescription)
+                .setNegativeButtonText("ביטול")
+                .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
+                .build();
+            prompt.authenticate(promptInfo);
+            dialog.dismiss();
         }));
         dialog.show();
     }
