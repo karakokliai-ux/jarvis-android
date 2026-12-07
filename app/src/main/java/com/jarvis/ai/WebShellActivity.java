@@ -289,7 +289,16 @@ public class WebShellActivity extends FragmentActivity {
             .setAllowedAuthenticators(authenticators)
             .setConfirmationRequired(true)
             .build();
-        prompt.authenticate(promptInfo);
+        try {
+            prompt.authenticate(promptInfo);
+        } catch (Exception error) {
+            approvalGate.cancel(request.requestId);
+            activeApprovalActionId = null;
+            activeApprovalIntent = null;
+            recordApprovalEvent(actionId, "BIOMETRIC_PROMPT_START_FAILED");
+            android.util.Log.e("GRAVIS_APPROVAL", "Could not start biometric approval prompt", error);
+            sendApprovalResult(actionId, false, "לא ניתן להפעיל את מסך האישור; הפעולה לא בוצעה");
+        }
     }
 
     private void sendApprovalResult(String actionId, boolean approved, String message) {
