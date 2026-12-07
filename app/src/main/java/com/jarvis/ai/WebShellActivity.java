@@ -134,7 +134,8 @@ public class WebShellActivity extends FragmentActivity {
                 Uri.fromParts("smsto", phone.trim(), null));
             smsIntent.putExtra("sms_body", body);
             return queueApprovalRequest(actionId.trim(),
-                "פתיחת הודעת SMS לנמען " + phone.trim() + " (ההודעה לא תישלח אוטומטית)", smsIntent);
+                "פתיחת הודעת SMS לנמען " + phone.trim() + "\nתוכן ההודעה: " + body.trim() +
+                "\nהאישור פותח טיוטה בלבד; ההודעה לא תישלח אוטומטית", smsIntent);
         }
 
         @JavascriptInterface
