@@ -26,6 +26,14 @@ public class ApprovedAndroidActionTest {
         assertEquals(ApprovedAndroidAction.Type.COMPOSE_SMS, sms.type);
     }
 
+    @Test
+    public void acceptsMaximumSmsBodyAndBindsItToApprovalDescription() {
+        String body = new String(new char[1000]).replace('\0', 'x');
+        ApprovedAndroidAction action = ApprovedAndroidAction.composeSms("0501234567", body);
+        assertTrue(action.description.contains(body));
+        assertEquals(64, action.actionId.length());
+    }
+
     @Test(expected = IllegalArgumentException.class)
     public void rejectsInvalidPhoneNumber() {
         ApprovedAndroidAction.openDialer("05012abc");
