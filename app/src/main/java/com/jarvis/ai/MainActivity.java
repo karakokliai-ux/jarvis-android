@@ -530,7 +530,7 @@ public class MainActivity extends FragmentActivity {
                 public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result) {
                     super.onAuthenticationSucceeded(result);
                     boolean accepted = approvalGate.consume(request.requestId, request.actionId,
-                        "מאשר", System.currentTimeMillis());
+                        true, System.currentTimeMillis());
                     runOnUiThread(() -> Toast.makeText(MainActivity.this,
                         accepted ? "האימות הביומטרי והאישור החד-פעמי אומתו. לא בוצעה פעולה."
                                  : "האישור נדחה או שפג תוקפו.",
