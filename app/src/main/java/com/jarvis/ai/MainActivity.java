@@ -330,7 +330,7 @@ public class MainActivity extends FragmentActivity {
         addModuleCard(content, "01  •  המוח המרכזי", "שיחה חכמה בעברית וחיבור למנוע הענן", "זמין לבדיקה", Color.rgb(80, 220, 160));
         addModuleCard(content, "02  •  שבעת הסוכנים", "חלוקת משימות למחקר, תכנון, ביצוע ובקרה", "בתכנון • טרם מומש", Color.LTGRAY);
         addModuleCard(content, "03  •  מודיעין פיננסי", "חדשות שוק, ניתוח ומעקב אחר הזדמנויות", "בתכנון • טרם מומש", Color.LTGRAY);
-        addModuleCard(content, "04  •  אבטחה והרשאות", "אימות בעלים ואישור חד־פעמי לכל פעולה רגישה", "בתכנון • טרם מומש", Color.LTGRAY);
+        addModuleCard(content, "04  •  אבטחה והרשאות", "אימות ביומטרי ואישור חד־פעמי לפעולות Android מוגבלות", "מימוש ראשוני • נדרשת בדיקת APK", Color.rgb(235, 190, 80));
         addModuleCard(content, "05  •  קול ושליטה", "הפעלה קולית ופעולות Android בהרשאה", "בתכנון • טרם מומש", Color.LTGRAY);
         addModuleCard(content, "06  •  ממשק מחוות", "חלונות אינטראקטיביים ושליטה בתנועות ידיים", "בתכנון • טרם מומש", Color.LTGRAY);
 
