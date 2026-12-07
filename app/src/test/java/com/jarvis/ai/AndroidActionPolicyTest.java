@@ -31,7 +31,8 @@ public class AndroidActionPolicyTest {
     public void validatesSmsBodyAndCalendarTitle() {
         assertTrue(AndroidActionPolicy.isValidSmsBody("שלום"));
         assertFalse(AndroidActionPolicy.isValidSmsBody("  "));
-        assertFalse(AndroidActionPolicy.isValidSmsBody(new String(new char[2001]).replace((char) 0, 'x')));
+        assertTrue(AndroidActionPolicy.isValidSmsBody(new String(new char[350]).replace((char) 0, 'x')));
+        assertFalse(AndroidActionPolicy.isValidSmsBody(new String(new char[351]).replace((char) 0, 'x')));
         assertTrue(AndroidActionPolicy.isValidCalendarTitle("פגישה"));
         assertFalse(AndroidActionPolicy.isValidCalendarTitle(" "));
         assertFalse(AndroidActionPolicy.isValidCalendarTitle(new String(new char[121]).replace((char) 0, 'x')));

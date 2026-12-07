@@ -14,7 +14,7 @@ Hebrew-first personal assistant with a Vercel-hosted web interface and an Androi
 - Android `BiometricPrompt` using strong biometrics or device credential for a one-time, action-description-bound approval request.
 - Allowlisted app launching (Phone, Messages, WhatsApp, Calendar, Maps, Settings) after successful biometric/device-credential approval and audit pre-write.
 - Biometric-gated Android intents to open the phone dialer with a validated number, open an SMS composer with a validated recipient/body, and open a calendar event draft with a title. These actions only open Android's own review screen; they do not place calls, send messages, or save events automatically.
-- Strict input validation for phone numbers, SMS body length, and calendar titles, with unit tests.
+- Strict input validation for phone numbers, SMS body length (maximum 350 characters so the complete message can be shown in the biometric confirmation), and calendar titles, with unit tests. The SMS biometric prompt displays both recipient and full message content before opening the draft.
 - Encrypted local Android approval audit events using Android Keystore and AES-GCM.
 - Browser chat history and task list are persisted locally in browser storage. A local clear-history control is available.
 - Supabase Auth and per-user cloud-sync endpoints are scaffolded: `/api/auth` and `/api/sync`. The RLS migration is in `supabase/migrations/001_gravis_user_state.sql`. Cloud sync remains inactive until a Supabase project is connected, the migration is applied, and `SUPABASE_URL` plus `SUPABASE_ANON_KEY` are configured in Vercel.
