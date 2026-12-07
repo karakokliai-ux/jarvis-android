@@ -198,12 +198,12 @@ footer{text-align:center;margin-top:20px;color:#477b8c;font:9px Orbitron,sans-se
   <div class="cc-view" id="cc-safety">
    <div class="cc-tile">
     <strong>ACTION APPROVAL PREVIEW</strong>
-    <p>באפליקציית Android קיים אימות מערכת באמצעות טביעת אצבע או נעילת המכשיר ורישום מקומי מוצפן. כרגע זהו אישור בדיקה בלבד ואינו מפעיל פעולה חיצונית.</p>
+    <p>באפליקציית Android כל בקשת אישור מתחילה באתגר קולי אקראי בעברית, ולאחריו נדרש אימות מערכת באמצעות טביעת אצבע או נעילת המכשיר. האתגר מאשר כוונה בלבד ואינו מזהה את זהות הדובר.</p>
     <input class="cc-input" id="cc-action" placeholder="לדוגמה: שלח הודעה ל...">
     <div class="cc-actions"><button id="cc-preview">הצג בקשת אישור</button></div>
     <div id="cc-approval-result" class="cc-note">אין פעולות ממתינות.</div>
    </div>
-   <p class="cc-note">אימות Android משתמש ב-BiometricPrompt (טביעת אצבע/נעילת מכשיר) וביומן אירועים מקומי מוצפן. האישור אינו מחובר עדיין לביצוע פעולות Android. זיהוי קול אישי נגד התחזות ואימות מול שרת עדיין אינם מחוברים.</p>
+   <p class="cc-note">אימות Android משלב אתגר קולי חד-פעמי ואחריו BiometricPrompt (טביעת אצבע/נעילת מכשיר) ויומן אירועים מקומי מוצפן. האתגר הקולי אינו זיהוי דובר ואינו חסין מהשמעת קול מוקלט; זהות המשתמש מאומתת בשלב הביומטרי. זיהוי דובר ייעודי נגד התחזות עדיין אינו מחובר.</p>
   </div>
   <div class="cc-view" id="cc-finance">
    <div class="cc-grid">
@@ -302,7 +302,7 @@ footer{text-align:center;margin-top:20px;color:#477b8c;font:9px Orbitron,sans-se
  </div>
 </section>
 <div class="cc-modal" id="cc-modal" role="dialog" aria-modal="true" aria-labelledby="cc-modal-title">
- <div class="cc-dialog"><h3 id="cc-modal-title">GRAVIS // אישור פעולה</h3><p id="cc-modal-text"></p><p class="cc-note">באפליקציית Android תתבקש לאמת באמצעות טביעת אצבע או נעילת המכשיר. האימות אינו מבצע את הפעולה.</p><div class="cc-actions"><button id="cc-cancel">ביטול</button><button id="cc-confirm">אמת זהות במכשיר</button></div></div>
+ <div class="cc-dialog"><h3 id="cc-modal-title">GRAVIS // אישור פעולה</h3><p id="cc-modal-text"></p><p class="cc-note">באפליקציית Android תתבקש לומר אתגר אקראי בעברית ולאחר מכן לאמת באמצעות טביעת אצבע או נעילת המכשיר. האתגר הקולי אינו מזהה את הדובר; האימות הביומטרי הוא גורם זיהוי הבעלים.</p><div class="cc-actions"><button id="cc-cancel">ביטול</button><button id="cc-confirm">אמת זהות במכשיר</button></div></div>
 </div>
 
 <section class="metrics">

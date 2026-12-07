@@ -64,3 +64,10 @@ Configure these in Vercel Project Settings → Environment Variables. Never comm
 - `SUPABASE_URL` and `SUPABASE_ANON_KEY` — required to activate account login and cloud memory. Apply the SQL migration before enabling sync.
 
 The Supabase sync uses HttpOnly session cookies, authenticated user tokens, row-level security, and an atomic database function to detect concurrent edits. It does not use the Supabase service-role key.
+
+
+## Voice approval gate (in progress)
+- Android approval requests now require a fresh random Hebrew spoken challenge followed by Android BiometricPrompt / device credential.
+- The spoken challenge is an explicit-intent/liveness friction step only. It is NOT speaker identity verification and is not claimed to defeat replay or synthetic voice. Owner identity still depends on Android's protected biometric/device credential prompt.
+- Approval fails closed if microphone permission is denied, speech recognition is unavailable, the phrase does not match, or biometric approval fails.
+- Dedicated enrolled speaker verification and robust anti-replay / synthetic-voice detection remain unimplemented and require a vetted on-device or server-side speaker-verification model with privacy and threat-model review.

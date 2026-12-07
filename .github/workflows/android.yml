@@ -9,6 +9,7 @@ on:
     branches:
       - main
       - security/action-bound-approval
+      - feature/voice-confirmation-gate
 
 permissions:
   contents: write
