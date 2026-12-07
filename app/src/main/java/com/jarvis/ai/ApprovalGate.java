@@ -12,6 +12,7 @@ import java.util.Map;
 public final class ApprovalGate {
     private static final long DEFAULT_TTL_MS = 60_000L;
     private static final int MAX_PENDING_APPROVALS = 10;
+    private static final int MAX_DESCRIPTION_LENGTH = 1500;
     private final SecureRandom random = new SecureRandom();
     private final Map<String, PendingApproval> pending = new HashMap<>();
 
@@ -35,7 +36,7 @@ public final class ApprovalGate {
             throw new IllegalArgumentException("A valid action ID is required");
         }
         if (actionDescription == null || actionDescription.trim().isEmpty() ||
-            actionDescription.length() > 500) {
+            actionDescription.length() > MAX_DESCRIPTION_LENGTH) {
             throw new IllegalArgumentException("A valid action description is required");
         }
         clearExpired(nowMillis);
