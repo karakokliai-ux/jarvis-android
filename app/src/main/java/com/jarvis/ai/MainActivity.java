@@ -715,6 +715,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        // Never let a pending approval survive the Activity lifecycle.
+        approvalGate.clearAll();
         executor.shutdownNow();
         if (voicePlayer != null) {
             voicePlayer.release();
