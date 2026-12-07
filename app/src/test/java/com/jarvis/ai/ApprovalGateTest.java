@@ -33,12 +33,26 @@ public class ApprovalGateTest {
     }
 
     @Test
-    public void rejectsWrongConfirmationWithoutConsumingRequest() {
+    public void wrongConfirmationBurnsOneTimeRequest() {
         ApprovalGate gate = new ApprovalGate();
         ApprovalGate.PendingApproval request = gate.request("call:123", "ביצוע שיחה", 1_000L);
 
         assertFalse(gate.consume(request.requestId, "call:123", "ביצוע שיחה", "כן", 1_001L));
-        assertTrue(gate.consume(request.requestId, "call:123", "ביצוע שיחה", "מאשר", 1_002L));
+        assertFalse(gate.consume(request.requestId, "call:123", "ביצוע שיחה", "מאשר", 1_002L));
+    }
+
+    @Test
+    public void mismatchedActionBurnsOneTimeRequest() {
+        ApprovalGate gate = new ApprovalGate();
+        ApprovalGate.PendingApproval request = gate.request("call:123", "ביצוע שיחה", 1_000L);
+
+        assertFalse(gate.consume(request.requestId, "call:999", "ביצוע שיחה", "מאשר", 1_001L));
+        assertFalse(gate.consume(request.requestId, "call:123", "ביצוע שיחה", "מאשר", 1_002L));
+    }
+
+    @Test(expected = IllegalArgumentException.class)
+    public void rejectsTimestampThatWouldOverflowExpiry() {
+        new ApprovalGate().request("action:1", "פעולה", Long.MAX_VALUE);
     }
 
     @Test
