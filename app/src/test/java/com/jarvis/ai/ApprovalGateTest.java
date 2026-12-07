@@ -6,30 +6,30 @@ import static org.junit.Assert.*;
 
 public class ApprovalGateTest {
     @Test
-    public void consumesApprovalOnlyOnceForMatchingAction() {
+    public void consumesApprovalOnlyOnceForMatchingAuthenticatedAction() {
         ApprovalGate gate = new ApprovalGate();
-        ApprovalGate.PendingApproval request = gate.request("sms:42", "שליחת הודעה", 1_000L);
+        ApprovalGate.PendingApproval request = gate.request("sms:42", "הכנת הודעה", 1_000L);
 
-        assertTrue(gate.consume(request.requestId, "sms:42", "מאשר", 1_001L));
-        assertFalse(gate.consume(request.requestId, "sms:42", "מאשר", 1_002L));
+        assertTrue(gate.consume(request.requestId, "sms:42", true, 1_001L));
+        assertFalse(gate.consume(request.requestId, "sms:42", true, 1_002L));
     }
 
     @Test
-    public void rejectsDifferentActionEvenWhenConfirmationIsCorrect() {
+    public void rejectsDifferentActionAndInvalidatesRequest() {
         ApprovalGate gate = new ApprovalGate();
-        ApprovalGate.PendingApproval request = gate.request("sms:42", "שליחת הודעה", 1_000L);
+        ApprovalGate.PendingApproval request = gate.request("sms:42", "הכנת הודעה", 1_000L);
 
-        assertFalse(gate.consume(request.requestId, "sms:99", "מאשר", 1_001L));
-        assertFalse(gate.consume(request.requestId, "sms:42", "מאשר", 1_002L));
+        assertFalse(gate.consume(request.requestId, "sms:99", true, 1_001L));
+        assertFalse(gate.consume(request.requestId, "sms:42", true, 1_002L));
     }
 
     @Test
-    public void rejectsWrongConfirmationWithoutConsumingRequest() {
+    public void rejectsUnauthenticatedAttemptAndInvalidatesRequest() {
         ApprovalGate gate = new ApprovalGate();
-        ApprovalGate.PendingApproval request = gate.request("call:123", "ביצוע שיחה", 1_000L);
+        ApprovalGate.PendingApproval request = gate.request("call:123", "פתיחת חייגן", 1_000L);
 
-        assertFalse(gate.consume(request.requestId, "call:123", "כן", 1_001L));
-        assertTrue(gate.consume(request.requestId, "call:123", "מאשר", 1_002L));
+        assertFalse(gate.consume(request.requestId, "call:123", false, 1_001L));
+        assertFalse(gate.consume(request.requestId, "call:123", true, 1_002L));
     }
 
     @Test
@@ -37,7 +37,7 @@ public class ApprovalGateTest {
         ApprovalGate gate = new ApprovalGate();
         ApprovalGate.PendingApproval request = gate.request("action:1", "פעולה", 1_000L);
 
-        assertFalse(gate.consume(request.requestId, "action:1", "מאשר", request.expiresAtMillis));
+        assertFalse(gate.consume(request.requestId, "action:1", true, request.expiresAtMillis));
     }
 
     @Test
@@ -47,7 +47,7 @@ public class ApprovalGateTest {
 
         gate.cancel(request.requestId);
 
-        assertFalse(gate.consume(request.requestId, "action:1", "מאשר", 1_001L));
+        assertFalse(gate.consume(request.requestId, "action:1", true, 1_001L));
     }
 
     @Test
@@ -58,8 +58,8 @@ public class ApprovalGateTest {
         ApprovalGate.PendingApproval next = gate.request("action:new", "פעולה חדשה", first.expiresAtMillis);
 
         assertNotNull(next);
-        assertFalse(gate.consume(first.requestId, "action:old", "מאשר", first.expiresAtMillis));
-        assertTrue(gate.consume(next.requestId, "action:new", "מאשר", first.expiresAtMillis + 1));
+        assertFalse(gate.consume(first.requestId, "action:old", true, first.expiresAtMillis));
+        assertTrue(gate.consume(next.requestId, "action:new", true, first.expiresAtMillis + 1));
     }
 
     @Test
@@ -84,8 +84,17 @@ public class ApprovalGateTest {
 
         gate.clearAll();
 
-        assertFalse(gate.consume(first.requestId, "action:1", "מאשר", 1_001L));
-        assertFalse(gate.consume(second.requestId, "action:2", "מאשר", 1_001L));
+        assertFalse(gate.consume(first.requestId, "action:1", true, 1_001L));
+        assertFalse(gate.consume(second.requestId, "action:2", true, 1_001L));
+    }
+
+    @Test
+    public void expiryDoesNotOverflowAtMaximumTimestamp() {
+        ApprovalGate gate = new ApprovalGate();
+        ApprovalGate.PendingApproval request = gate.request("action:max", "פעולה", Long.MAX_VALUE - 5L);
+
+        assertEquals(Long.MAX_VALUE, request.expiresAtMillis);
+        assertFalse(gate.consume(request.requestId, "action:max", true, Long.MAX_VALUE));
     }
 
     @Test(expected = IllegalArgumentException.class)
