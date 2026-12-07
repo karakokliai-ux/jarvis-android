@@ -23,15 +23,20 @@ import android.speech.tts.TextToSpeech;
 
 import java.util.ArrayList;
 import java.util.Locale;
+import java.security.SecureRandom;
 import org.json.JSONObject;
 
 public class WebShellActivity extends FragmentActivity {
     private static final int REQUEST_AUDIO = 8101;
     private static final int REQUEST_SPEECH = 8102;
+    private static final int REQUEST_APPROVAL_SPEECH = 8103;
     private static final String APP_URL = "https://jarvis-android-cyan.vercel.app/";
 
     private WebView webView;
     private boolean voiceRequestPending;
+    private boolean approvalVoicePermissionPending;
+    private String pendingApprovalDescription;
+    private String pendingApprovalChallenge;
     private volatile String activeApprovalActionId;
     private volatile Intent activeApprovalIntent;
     private TextToSpeech textToSpeech;
@@ -179,12 +184,52 @@ public class WebShellActivity extends FragmentActivity {
         }
     }
 
+
+    /**
+     * Spoken challenge is an explicit-intent check, NOT speaker identity verification.
+     * A fresh phrase is required, then Android BiometricPrompt/device credential
+     * remains mandatory as the owner-authentication factor.
+     */
+    private void beginVoiceApproval(String actionId, String description, Intent actionIntent) {
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            approvalVoicePermissionPending = true;
+            requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, REQUEST_AUDIO);
+            return;
+        }
+        launchApprovalVoiceChallenge(actionId, description, actionIntent);
+    }
+
+    private void launchApprovalVoiceChallenge(String actionId, String description, Intent actionIntent) {
+        pendingApprovalChallenge = VoiceApprovalChallenge.create(new SecureRandom());
+        try {
+            Intent intent = new Intent("android.speech.action.RECOGNIZE_SPEECH");
+            intent.putExtra("android.speech.extra.LANGUAGE_MODEL", "free_form");
+            intent.putExtra("android.speech.extra.LANGUAGE", "he-IL");
+            intent.putExtra("android.speech.extra.LANGUAGE_PREFERENCE", "he-IL");
+            intent.putExtra("android.speech.extra.PROMPT",
+                "לאישור הפעולה: " + description + ". אמור עכשיו: " + pendingApprovalChallenge);
+            startActivityForResult(intent, REQUEST_APPROVAL_SPEECH);
+        } catch (Exception error) {
+            failPendingApproval(actionId, "זיהוי קולי אינו זמין; הפעולה לא אושרה");
+        }
+    }
+
+    private void failPendingApproval(String actionId, String message) {
+        activeApprovalActionId = null;
+        activeApprovalIntent = null;
+        pendingApprovalDescription = null;
+        pendingApprovalChallenge = null;
+        recordApprovalEvent(actionId, "VOICE_CHALLENGE_REJECTED");
+        sendApprovalResult(actionId, false, message);
+    }
+
     private synchronized boolean queueApprovalRequest(
             String actionId, String description, Intent actionIntent) {
         if (activeApprovalActionId != null) return false;
         activeApprovalActionId = actionId;
         activeApprovalIntent = actionIntent;
-        runOnUiThread(() -> launchBiometricApproval(actionId, description, actionIntent));
+        pendingApprovalDescription = description;
+        runOnUiThread(() -> beginVoiceApproval(actionId, description, actionIntent));
         return true;
     }
 
@@ -242,6 +287,8 @@ public class WebShellActivity extends FragmentActivity {
                     activeApprovalActionId = null;
                     Intent approvedIntent = activeApprovalIntent;
                     activeApprovalIntent = null;
+                    pendingApprovalDescription = null;
+                    pendingApprovalChallenge = null;
                     boolean audited = recordApprovalEvent(actionId,
                         consumed ? "BIOMETRIC_APPROVAL_GRANTED" : "APPROVAL_EXPIRED");
                     boolean approvedAndAudited = consumed && audited;
@@ -272,6 +319,8 @@ public class WebShellActivity extends FragmentActivity {
                     approvalGate.cancel(request.requestId);
                     activeApprovalActionId = null;
                     activeApprovalIntent = null;
+                    pendingApprovalDescription = null;
+                    pendingApprovalChallenge = null;
                     recordApprovalEvent(actionId, "BIOMETRIC_AUTHENTICATION_CANCELLED");
                     sendApprovalResult(actionId, false, errString == null ? "האימות בוטל" : errString.toString());
                 }
@@ -346,6 +395,16 @@ public class WebShellActivity extends FragmentActivity {
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == REQUEST_AUDIO && approvalVoicePermissionPending) {
+            approvalVoicePermissionPending = false;
+            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED &&
+                activeApprovalActionId != null && pendingApprovalDescription != null) {
+                launchApprovalVoiceChallenge(activeApprovalActionId, pendingApprovalDescription, activeApprovalIntent);
+            } else if (activeApprovalActionId != null) {
+                failPendingApproval(activeApprovalActionId, "לא ניתנה הרשאת מיקרופון; הפעולה לא אושרה");
+            }
+            return;
+        }
         if (requestCode == REQUEST_AUDIO && voiceRequestPending) {
             voiceRequestPending = false;
             if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
@@ -360,6 +419,25 @@ public class WebShellActivity extends FragmentActivity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQUEST_APPROVAL_SPEECH) {
+            String actionId = activeApprovalActionId;
+            if (actionId == null) return;
+            if (resultCode == RESULT_OK && data != null) {
+                ArrayList<String> spokenResults = data.getStringArrayListExtra("android.speech.extra.RESULTS");
+                String spoken = spokenResults == null || spokenResults.isEmpty() ? "" : spokenResults.get(0);
+                if (VoiceApprovalChallenge.matches(pendingApprovalChallenge, spoken)) {
+                    String description = pendingApprovalDescription;
+                    Intent approvedIntent = activeApprovalIntent;
+                    pendingApprovalChallenge = null;
+                    launchBiometricApproval(actionId, description, approvedIntent);
+                } else {
+                    failPendingApproval(actionId, "המשפט הקולי לא תאם לאתגר. לא אושרה פעולה");
+                }
+            } else {
+                failPendingApproval(actionId, "האישור הקולי בוטל. לא אושרה פעולה");
+            }
+            return;
+        }
         if (requestCode == REQUEST_SPEECH) {
             if (resultCode == RESULT_OK && data != null) {
                 ArrayList<String> results = data.getStringArrayListExtra("android.speech.extra.RESULTS");
@@ -394,6 +472,8 @@ public class WebShellActivity extends FragmentActivity {
     protected void onDestroy() {
         activeApprovalActionId = null;
         activeApprovalIntent = null;
+        pendingApprovalDescription = null;
+        pendingApprovalChallenge = null;
         approvalGate.clearAll();
         if (webView != null) {
             webView.removeJavascriptInterface("AndroidGravis");
