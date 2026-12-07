@@ -43,7 +43,7 @@ public final class AndroidActionPolicy {
     }
 
     public static boolean isValidSmsBody(String body) {
-        return body != null && !body.trim().isEmpty() && body.length() <= 2000;
+        return body != null && !body.trim().isEmpty() && body.length() <= 350;
     }
 
     public static boolean isValidCalendarTitle(String title) {
