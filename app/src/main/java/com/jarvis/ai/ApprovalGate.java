@@ -39,6 +39,9 @@ public final class ApprovalGate {
             actionDescription.length() > 500) {
             throw new IllegalArgumentException("A valid action description is required");
         }
+        if (nowMillis < 0 || nowMillis > Long.MAX_VALUE - DEFAULT_TTL_MS) {
+            throw new IllegalArgumentException("A valid monotonic timestamp is required");
+        }
         clearExpired(nowMillis);
         if (pending.size() >= MAX_PENDING_APPROVALS) {
             throw new IllegalStateException("Too many pending approval requests");
@@ -53,27 +56,21 @@ public final class ApprovalGate {
         return request;
     }
 
-    private synchronized boolean approve(String requestId, String actionId,
-                                        String actionDescription, String typedConfirmation,
-                                        long nowMillis) {
-        PendingApproval request = pending.get(requestId);
-        if (request == null || nowMillis >= request.expiresAtMillis ||
-            actionId == null || !request.actionId.equals(actionId) ||
-            actionDescription == null ||
-            !request.actionDescription.equals(actionDescription.trim())) {
-            pending.remove(requestId);
-            return false;
-        }
-        return "מאשר".equals(typedConfirmation);
-    }
-
-    /** Validate the exact action and confirmation, then consume this request exactly once. */
+    /**
+     * Every consume attempt burns the one-time request, including a mismatch.
+     * This prevents retries against the same approval token.
+     */
     public synchronized boolean consume(String requestId, String actionId,
                                         String actionDescription, String typedConfirmation,
                                         long nowMillis) {
-        if (!approve(requestId, actionId, actionDescription, typedConfirmation, nowMillis)) return false;
-        pending.remove(requestId);
-        return true;
+        PendingApproval request = pending.remove(requestId);
+        if (request == null || nowMillis < 0 || nowMillis >= request.expiresAtMillis ||
+            actionId == null || !request.actionId.equals(actionId) ||
+            actionDescription == null ||
+            !request.actionDescription.equals(actionDescription.trim())) {
+            return false;
+        }
+        return "מאשר".equals(typedConfirmation);
     }
 
     public synchronized void cancel(String requestId) { pending.remove(requestId); }
