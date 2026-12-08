@@ -111,6 +111,28 @@ public class WebShellActivity extends FragmentActivity {
         }
 
         @JavascriptInterface
+        public String requestDialer(String phoneNumber) {
+            try {
+                ApprovedAndroidAction action = ApprovedAndroidAction.openDialer(phoneNumber);
+                runOnUiThread(() -> launchApprovedActionApproval(action));
+                return action.actionId;
+            } catch (IllegalArgumentException error) {
+                return "";
+            }
+        }
+
+        @JavascriptInterface
+        public String requestSms(String phoneNumber, String message) {
+            try {
+                ApprovedAndroidAction action = ApprovedAndroidAction.composeSms(phoneNumber, message);
+                runOnUiThread(() -> launchApprovedActionApproval(action));
+                return action.actionId;
+            } catch (IllegalArgumentException error) {
+                return "";
+            }
+        }
+
+        @JavascriptInterface
         public void startVoiceInput() {
             runOnUiThread(() -> {
                 if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
@@ -181,6 +203,93 @@ public class WebShellActivity extends FragmentActivity {
             .setConfirmationRequired(true)
             .build();
         prompt.authenticate(promptInfo);
+    }
+
+    private void launchApprovedActionApproval(ApprovedAndroidAction action) {
+        if (activeApprovalActionId != null) {
+            sendApprovalResult(action.actionId, false, "כבר מתבצע אימות עבור פעולה אחרת");
+            return;
+        }
+        activeApprovalActionId = action.actionId;
+        final ApprovalGate.PendingApproval request;
+        try {
+            request = approvalGate.request(
+                action.actionId, action.description, android.os.SystemClock.elapsedRealtime());
+        } catch (Exception error) {
+            activeApprovalActionId = null;
+            sendApprovalResult(action.actionId, false, "לא ניתן ליצור בקשת אישור");
+            return;
+        }
+
+        int authenticators = BiometricManager.Authenticators.BIOMETRIC_STRONG |
+            BiometricManager.Authenticators.DEVICE_CREDENTIAL;
+        BiometricManager manager = BiometricManager.from(this);
+        if (manager.canAuthenticate(authenticators) != BiometricManager.BIOMETRIC_SUCCESS) {
+            approvalGate.cancel(request.requestId);
+            activeApprovalActionId = null;
+            sendApprovalResult(action.actionId, false, "אימות מכשיר חזק אינו זמין");
+            return;
+        }
+
+        BiometricPrompt prompt = new BiometricPrompt(this,
+            ContextCompat.getMainExecutor(this),
+            new BiometricPrompt.AuthenticationCallback() {
+                @Override
+                public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result) {
+                    boolean consumed = approvalGate.consume(
+                        request.requestId, action.actionId, true,
+                        android.os.SystemClock.elapsedRealtime());
+                    activeApprovalActionId = null;
+                    sendApprovalResult(action.actionId, consumed,
+                        consumed ? "האישור אומת; נפתחת אפליקציית המערכת להשלמת הפעולה"
+                                 : "האישור נדחה או שפג תוקפו");
+                    if (consumed) executeApprovedAndroidAction(action);
+                }
+
+                @Override
+                public void onAuthenticationError(int errorCode, CharSequence errString) {
+                    approvalGate.cancel(request.requestId);
+                    activeApprovalActionId = null;
+                    sendApprovalResult(action.actionId, false,
+                        errString == null ? "האימות בוטל" : errString.toString());
+                }
+
+                @Override
+                public void onAuthenticationFailed() {
+                    // Keep the prompt open; Android controls retry behavior.
+                }
+            });
+
+        BiometricPrompt.PromptInfo promptInfo = new BiometricPrompt.PromptInfo.Builder()
+            .setTitle("אישור פעולה ב-GRAVIS")
+            .setSubtitle(action.description)
+            .setDescription("האישור חל רק על הנמען והתוכן המוצגים. לא תתבצע שליחה או שיחה אוטומטית.")
+            .setAllowedAuthenticators(authenticators)
+            .setConfirmationRequired(true)
+            .build();
+        prompt.authenticate(promptInfo);
+    }
+
+    private void executeApprovedAndroidAction(ApprovedAndroidAction action) {
+        if (isFinishing() || isDestroyed()) return;
+        try {
+            Intent intent;
+            if (action.type == ApprovedAndroidAction.Type.OPEN_DIALER) {
+                intent = new Intent(Intent.ACTION_DIAL,
+                    Uri.fromParts("tel", action.destination, null));
+            } else if (action.type == ApprovedAndroidAction.Type.COMPOSE_SMS) {
+                intent = new Intent(Intent.ACTION_SENDTO,
+                    Uri.fromParts("smsto", action.destination, null));
+                intent.putExtra("sms_body", action.message);
+            } else {
+                sendApprovalResult(action.actionId, false, "סוג פעולה שאינו מורשה");
+                return;
+            }
+            startActivity(intent);
+        } catch (Exception error) {
+            sendApprovalResult(action.actionId, false,
+                "לא ניתן לפתוח את אפליקציית המערכת להשלמת הפעולה");
+        }
     }
 
     private void sendApprovalResult(String actionId, boolean approved, String message) {
