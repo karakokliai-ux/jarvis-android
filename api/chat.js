@@ -1,3 +1,5 @@
+import { enforceRateLimit } from "../lib/rateLimit.js";
+
 const MODEL = "openai/gpt-oss-120b";
 const MAX_MESSAGES = 40;
 const MAX_MESSAGE_CHARS = 12000;
@@ -24,6 +26,7 @@ export default async function handler(req, res) {
   }
 
   res.setHeader("Cache-Control", "no-store");
+  if (!enforceRateLimit(req, res, { scope: "chat", limit: 20, windowMs: 60000 })) return;
 
   const apiKey = process.env.GROQ_API_KEY;
   if (!apiKey) {
