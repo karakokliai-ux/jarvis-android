@@ -202,7 +202,13 @@ public class WebShellActivity extends FragmentActivity {
             .setAllowedAuthenticators(authenticators)
             .setConfirmationRequired(true)
             .build();
-        prompt.authenticate(promptInfo);
+        try {
+            prompt.authenticate(promptInfo);
+        } catch (Exception error) {
+            approvalGate.cancel(request.requestId);
+            activeApprovalActionId = null;
+            sendApprovalResult(actionId, false, "לא ניתן להפעיל אימות ביומטרי");
+        }
     }
 
     private void launchApprovedActionApproval(ApprovedAndroidAction action) {
@@ -267,7 +273,13 @@ public class WebShellActivity extends FragmentActivity {
             .setAllowedAuthenticators(authenticators)
             .setConfirmationRequired(true)
             .build();
-        prompt.authenticate(promptInfo);
+        try {
+            prompt.authenticate(promptInfo);
+        } catch (Exception error) {
+            approvalGate.cancel(request.requestId);
+            activeApprovalActionId = null;
+            sendApprovalResult(action.actionId, false, "לא ניתן להפעיל אימות ביומטרי");
+        }
     }
 
     private void executeApprovedAndroidAction(ApprovedAndroidAction action) {
