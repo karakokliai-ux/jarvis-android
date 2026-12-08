@@ -53,7 +53,24 @@ public class WebShellActivity extends FragmentActivity {
         webView.setWebViewClient(new WebViewClient() {
             private boolean isTrusted(Uri uri) {
                 return uri != null && "https".equals(uri.getScheme()) &&
-                    "jarvis-android-cyan.vercel.app".equals(uri.getHost());
+                    "jarvis-android-cyan.vercel.app".equals(uri.getHost()) &&
+                    (uri.getPort() == -1 || uri.getPort() == 443);
+            }
+
+            @Override
+            public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
+                Uri uri = Uri.parse(url);
+                if (!isTrusted(uri)) {
+                    // Redirects and script-driven top-level navigations may bypass
+                    // shouldOverrideUrlLoading. Remove the native bridge before any
+                    // untrusted origin can use it, then stop the navigation.
+                    view.removeJavascriptInterface("AndroidGravis");
+                    view.stopLoading();
+                    Toast.makeText(WebShellActivity.this,
+                        "נחסמה טעינה של כתובת שאינה מאושרת", Toast.LENGTH_LONG).show();
+                    return;
+                }
+                super.onPageStarted(view, url, favicon);
             }
 
             @Override
