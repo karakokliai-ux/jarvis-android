@@ -9,13 +9,24 @@ export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
 
   const apiKey = process.env.GROQ_API_KEY;
+  const voiceConfigured = Boolean(
+    process.env.ELEVENLABS_API_KEY && process.env.ELEVENLABS_VOICE_ID
+  );
+  const cloudMemoryConfigured = Boolean(
+    process.env.SUPABASE_URL && process.env.SUPABASE_ANON_KEY
+  );
+  const marketNewsConfigured = Boolean(process.env.FINNHUB_API_KEY);
+
   if (!apiKey) {
     return res.status(503).json({
       ok: false,
       service: "gravis-chat",
       configured: false,
       providerReachable: false,
-      modelAvailable: false
+      modelAvailable: false,
+      voiceConfigured,
+      cloudMemoryConfigured,
+      marketNewsConfigured
     });
   }
 
@@ -33,7 +44,10 @@ export default async function handler(req, res) {
         service: "gravis-chat",
         configured: true,
         providerReachable: response.status !== 401 && response.status !== 403,
-        modelAvailable: false
+        modelAvailable: false,
+        voiceConfigured,
+        cloudMemoryConfigured,
+        marketNewsConfigured
       });
     }
 
@@ -46,7 +60,10 @@ export default async function handler(req, res) {
       service: "gravis-chat",
       configured: true,
       providerReachable: true,
-      modelAvailable
+      modelAvailable,
+      voiceConfigured,
+      cloudMemoryConfigured,
+      marketNewsConfigured
     });
   } catch (error) {
     console.error("Groq health probe error:", error.name || "UnknownError");
@@ -55,7 +72,10 @@ export default async function handler(req, res) {
       service: "gravis-chat",
       configured: true,
       providerReachable: false,
-      modelAvailable: false
+      modelAvailable: false,
+      voiceConfigured,
+      cloudMemoryConfigured,
+      marketNewsConfigured
     });
   }
 }
