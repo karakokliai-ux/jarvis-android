@@ -528,7 +528,10 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
  const nativePhone=document.getElementById('cc-native-phone');
  const nativeMessage=document.getElementById('cc-native-message');
  const nativeResult=document.getElementById('cc-native-result');
+ const nativeDialButton=document.getElementById('cc-native-dial');
+ const nativeSmsButton=document.getElementById('cc-native-sms');
  function requestNativeAction(method,args){
+  if(pendingNativeActionId)return;
   const bridge=window.AndroidGravis;
   if(!bridge||typeof bridge[method]!=='function'){
    nativeResult.textContent='הפעולה זמינה רק באפליקציית GRAVIS ל-Android.';
@@ -540,6 +543,8 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
    return;
   }
   pendingNativeActionId=actionId;
+  nativeDialButton.disabled=true;
+  nativeSmsButton.disabled=true;
   nativeResult.textContent='ממתין לאימות המכשיר עבור הפעולה המדויקת...';
  }
  document.getElementById('cc-native-dial').addEventListener('click',()=>{
@@ -574,6 +579,8 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
   if(!payload||typeof payload.approved!=='boolean'||typeof payload.actionId!=='string')return;
   if(payload.actionId===pendingNativeActionId){
    pendingNativeActionId=null;
+   nativeDialButton.disabled=false;
+   nativeSmsButton.disabled=false;
    nativeResult.textContent=payload.approved
     ? 'האישור אומת. אפליקציית המערכת נפתחה להשלמת הפעולה: '+payload.message
     : 'הפעולה לא אושרה: '+(payload.message||'');
