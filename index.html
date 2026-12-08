@@ -177,7 +177,18 @@ footer{text-align:center;margin-top:20px;color:#477b8c;font:9px Orbitron,sans-se
     <div class="cc-actions"><button id="cc-preview">הצג בקשת אישור</button></div>
     <div id="cc-approval-result" class="cc-note">אין פעולות ממתינות.</div>
    </div>
-   <p class="cc-note">אימות המכשיר והאישור החד-פעמי מחוברים כעת באפליקציית Android. זיהוי קול אישי, יומן ביקורת מאובטח, אימות מול שרת וביצוע פעולות Android עדיין אינם מחוברים.</p>
+   <div class="cc-tile" style="margin-top:10px">
+    <strong>ANDROID ACTION HANDOFF // ALLOWLISTED</strong>
+    <p>לאחר אישור ביומטרי ניתן לפתוח את החייגן או להכין טיוטת SMS. GRAVIS לא מבצע שיחה ולא שולח הודעה; ההחלטה הסופית נשארת אצלך באפליקציית המערכת.</p>
+    <input class="cc-input" id="cc-native-phone" type="tel" inputmode="tel" placeholder="מספר טלפון">
+    <input class="cc-input" id="cc-native-message" placeholder="תוכן הודעת SMS (לטיוטה בלבד)">
+    <div class="cc-actions">
+     <button id="cc-native-dial">אמת ופתח חייגן</button>
+     <button id="cc-native-sms">אמת ופתח טיוטת SMS</button>
+    </div>
+    <div id="cc-native-result" class="cc-note">ממתין לפעולה מוגבלת.</div>
+   </div>
+   <p class="cc-note">אימות קולי אישי, הגנה מהקלטות, יומן ביקורת מאובטח ואימות מול שרת עדיין אינם מחוברים. פעולות Android נוספות אינן מורשות.</p>
   </div>
   <div class="cc-view" id="cc-finance">
    <div class="cc-grid">
@@ -513,6 +524,30 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
  });
  const modal=document.getElementById('cc-modal'), action=document.getElementById('cc-action');
  let pendingApprovalActionId=null;
+ let pendingNativeActionId=null;
+ const nativePhone=document.getElementById('cc-native-phone');
+ const nativeMessage=document.getElementById('cc-native-message');
+ const nativeResult=document.getElementById('cc-native-result');
+ function requestNativeAction(method,args){
+  const bridge=window.AndroidGravis;
+  if(!bridge||typeof bridge[method]!=='function'){
+   nativeResult.textContent='הפעולה זמינה רק באפליקציית GRAVIS ל-Android.';
+   return;
+  }
+  const actionId=bridge[method](...args);
+  if(typeof actionId!=='string'||!actionId){
+   nativeResult.textContent='הנתונים אינם תקינים. בדוק את מספר הטלפון ואת תוכן ההודעה.';
+   return;
+  }
+  pendingNativeActionId=actionId;
+  nativeResult.textContent='ממתין לאימות המכשיר עבור הפעולה המדויקת...';
+ }
+ document.getElementById('cc-native-dial').addEventListener('click',()=>{
+  requestNativeAction('requestDialer',[nativePhone.value.trim()]);
+ });
+ document.getElementById('cc-native-sms').addEventListener('click',()=>{
+  requestNativeAction('requestSms',[nativePhone.value.trim(),nativeMessage.value]);
+ });
  document.getElementById('cc-preview').addEventListener('click',()=>{
   const value=action.value.trim();if(!value)return;
   document.getElementById('cc-modal-text').textContent='הפעולה המבוקשת: '+value;
@@ -536,10 +571,17 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
   modal.classList.remove('open');
  });
  window.onNativeApprovalResult=function(payload){
-  const result=document.getElementById('cc-approval-result');
-  if(!payload||typeof payload.approved!=='boolean'||
-     typeof payload.actionId!=='string'||payload.actionId!==pendingApprovalActionId)return;
+  if(!payload||typeof payload.approved!=='boolean'||typeof payload.actionId!=='string')return;
+  if(payload.actionId===pendingNativeActionId){
+   pendingNativeActionId=null;
+   nativeResult.textContent=payload.approved
+    ? 'האישור אומת. אפליקציית המערכת נפתחה להשלמת הפעולה: '+payload.message
+    : 'הפעולה לא אושרה: '+(payload.message||'');
+   return;
+  }
+  if(payload.actionId!==pendingApprovalActionId)return;
   pendingApprovalActionId=null;
+  const result=document.getElementById('cc-approval-result');
   result.textContent=payload.approved
    ? 'האימות הביומטרי הצליח והאישור החד-פעמי נצרך. לא בוצעה פעולה: '+payload.message
    : 'האימות נכשל או בוטל. לא אושרה פעולה: '+(payload.message||'');
