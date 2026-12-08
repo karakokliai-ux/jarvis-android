@@ -573,7 +573,7 @@ public class MainActivity extends FragmentActivity {
             : action.description;
         final ApprovalGate.PendingApproval request;
         try {
-            request = approvalGate.request(actionId, description, System.currentTimeMillis());
+            request = approvalGate.request(actionId, description, android.os.SystemClock.elapsedRealtime());
         } catch (Exception error) {
             Toast.makeText(this, "לא ניתן ליצור בקשת אישור", Toast.LENGTH_SHORT).show();
             return;
@@ -603,7 +603,7 @@ public class MainActivity extends FragmentActivity {
                 public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result) {
                     super.onAuthenticationSucceeded(result);
                     boolean accepted = approvalGate.consume(request.requestId, request.actionId,
-                        true, System.currentTimeMillis());
+                        true, android.os.SystemClock.elapsedRealtime());
                     runOnUiThread(() -> {
                         if (!accepted) {
                             Toast.makeText(MainActivity.this, "האישור נדחה או שפג תוקפו.", Toast.LENGTH_LONG).show();
