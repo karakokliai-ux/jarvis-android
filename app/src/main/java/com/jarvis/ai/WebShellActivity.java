@@ -53,7 +53,8 @@ public class WebShellActivity extends FragmentActivity {
         webView.setWebViewClient(new WebViewClient() {
             private boolean isTrusted(Uri uri) {
                 return uri != null && "https".equals(uri.getScheme()) &&
-                    "jarvis-android-cyan.vercel.app".equals(uri.getHost()) &&
+                    ("jarvis-android-cyan.vercel.app".equals(uri.getHost()) ||
+                     "jarvis-android-git-security-action-bound-8403ce-jarvis-ai-bf34.vercel.app".equals(uri.getHost())) &&
                     (uri.getPort() == -1 || uri.getPort() == 443);
             }
 
