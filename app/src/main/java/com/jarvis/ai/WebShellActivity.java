@@ -137,7 +137,7 @@ public class WebShellActivity extends FragmentActivity {
                 @Override
                 public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result) {
                     boolean consumed = approvalGate.consume(
-                        request.requestId, actionId, "מאשר", System.currentTimeMillis());
+                        request.requestId, actionId, true, System.currentTimeMillis());
                     activeApprovalActionId = null;
                     sendApprovalResult(actionId, consumed,
                         consumed ? "האימות הצליח; לא בוצעה פעולה חיצונית" : "פג תוקף האישור");
