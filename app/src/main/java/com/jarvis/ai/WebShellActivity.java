@@ -25,7 +25,7 @@ import org.json.JSONObject;
 public class WebShellActivity extends FragmentActivity {
     private static final int REQUEST_AUDIO = 8101;
     private static final int REQUEST_SPEECH = 8102;
-    private static final String APP_URL = "https://jarvis-android-cyan.vercel.app/";
+    private static final String APP_URL = "https://jarvis-android-git-security-action-bound-8403ce-jarvis-ai-bf34.vercel.app/";
 
     private WebView webView;
     private boolean voiceRequestPending;
