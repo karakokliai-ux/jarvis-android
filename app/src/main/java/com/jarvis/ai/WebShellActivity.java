@@ -257,6 +257,8 @@ public class WebShellActivity extends FragmentActivity {
 
     private void launchBiometricPrompt(String actionId, String description, Intent actionIntent,
             ApprovalGate.PendingApproval request) {
+        int authenticators = BiometricManager.Authenticators.BIOMETRIC_STRONG |
+            BiometricManager.Authenticators.DEVICE_CREDENTIAL;
         BiometricPrompt prompt = new BiometricPrompt(this,
             ContextCompat.getMainExecutor(this),
             new BiometricPrompt.AuthenticationCallback() {
@@ -325,9 +327,6 @@ public class WebShellActivity extends FragmentActivity {
             sendApprovalResult(actionId, false, "לא ניתן להפעיל את מסך האישור; הפעולה לא בוצעה");
         }
     }
-
-    }
-
 
     private void sendApprovalResult(String actionId, boolean approved, String message) {
         if (webView == null) return;
