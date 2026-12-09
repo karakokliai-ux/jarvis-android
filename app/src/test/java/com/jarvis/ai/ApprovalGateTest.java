@@ -56,6 +56,15 @@ public class ApprovalGateTest {
     }
 
     @Test
+    public void rejectsApprovalTimestampBeforeRequestCreation() {
+        ApprovalGate gate = new ApprovalGate();
+        ApprovalGate.PendingApproval request = gate.request("action:clock", "פעולה", 5_000L);
+
+        assertFalse(gate.consume(request.requestId, "action:clock", "פעולה", "מאשר", 4_999L));
+        assertFalse(gate.consume(request.requestId, "action:clock", "פעולה", "מאשר", 5_001L));
+    }
+
+    @Test
     public void expiresAtExactDeadline() {
         ApprovalGate gate = new ApprovalGate();
         ApprovalGate.PendingApproval request = gate.request("action:1", "פעולה", 1_000L);
