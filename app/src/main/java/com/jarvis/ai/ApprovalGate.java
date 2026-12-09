@@ -20,13 +20,16 @@ public final class ApprovalGate {
         public final String requestId;
         public final String actionId;
         public final String actionDescription;
+        public final long createdAtMillis;
         public final long expiresAtMillis;
 
         private PendingApproval(String requestId, String actionId,
-                                String actionDescription, long expiresAtMillis) {
+                                String actionDescription, long createdAtMillis,
+                                long expiresAtMillis) {
             this.requestId = requestId;
             this.actionId = actionId;
             this.actionDescription = actionDescription;
+            this.createdAtMillis = createdAtMillis;
             this.expiresAtMillis = expiresAtMillis;
         }
     }
@@ -51,7 +54,8 @@ public final class ApprovalGate {
         StringBuilder id = new StringBuilder();
         for (byte value : bytes) id.append(String.format("%02x", value));
         PendingApproval request = new PendingApproval(
-            id.toString(), actionId.trim(), actionDescription.trim(), nowMillis + DEFAULT_TTL_MS);
+            id.toString(), actionId.trim(), actionDescription.trim(), nowMillis,
+            nowMillis + DEFAULT_TTL_MS);
         pending.put(request.requestId, request);
         return request;
     }
@@ -64,7 +68,8 @@ public final class ApprovalGate {
                                         String actionDescription, String typedConfirmation,
                                         long nowMillis) {
         PendingApproval request = pending.remove(requestId);
-        if (request == null || nowMillis < 0 || nowMillis >= request.expiresAtMillis ||
+        if (request == null || nowMillis < request.createdAtMillis ||
+            nowMillis >= request.expiresAtMillis ||
             actionId == null || !request.actionId.equals(actionId) ||
             actionDescription == null ||
             !request.actionDescription.equals(actionDescription.trim())) {
