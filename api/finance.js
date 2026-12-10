@@ -54,6 +54,58 @@ export async function fetchFinnhubQuote(symbol) {
   };
 }
 
+export async function searchFinnhubSymbols(query) {
+  const normalized = String(query || "").trim().slice(0, 100);
+  if (!normalized) throw new Error("Search query is required");
+  const data = await finnhubRequest("/search", { q: normalized });
+  const results = Array.isArray(data?.result) ? data.result.slice(0, 12).map(item => ({
+    symbol: String(item.symbol || ""),
+    displaySymbol: String(item.displaySymbol || item.symbol || ""),
+    description: String(item.description || ""),
+    type: String(item.type || "")
+  })).filter(item => item.symbol && item.description) : [];
+  return { type: "symbol-search", provider: "Finnhub", query: normalized, count: results.length, results, retrievedAt: new Date().toISOString() };
+}
+
+export async function fetchFinnhubCompanyAnalysis(symbol) {
+  const normalized = String(symbol || "").trim().toUpperCase();
+  if (!validFinnhubSymbol(normalized)) throw new Error("Invalid ticker symbol");
+  const settled = await Promise.allSettled([
+    finnhubRequest("/stock/profile2", { symbol: normalized }),
+    finnhubRequest("/stock/metric", { symbol: normalized, metric: "all" })
+  ]);
+  const profile = settled[0].status === "fulfilled" && settled[0].value && Object.keys(settled[0].value).length
+    ? settled[0].value : null;
+  const financials = settled[1].status === "fulfilled" ? settled[1].value : null;
+  let quote = null;
+  let quoteStatus = "not_requested_for_non_us_or_unverified_listing";
+  if (profile?.country === "US") {
+    try {
+      const result = await fetchFinnhubQuote(normalized);
+      quote = result.available ? result : null;
+      quoteStatus = result.available ? "available" : "not_available_from_provider";
+    } catch {
+      quoteStatus = "provider_unavailable_or_not_entitled";
+    }
+  }
+  return {
+    type: "company-analysis-data",
+    provider: "Finnhub",
+    symbol: normalized,
+    retrievedAt: new Date().toISOString(),
+    profile,
+    basicFinancials: financials?.metric || null,
+    quote,
+    quoteStatus,
+    availability: {
+      profile: Boolean(profile),
+      basicFinancials: Boolean(financials?.metric && Object.keys(financials.metric).length),
+      quote: Boolean(quote)
+    },
+    note: "Data availability and quote delay depend on exchange and Finnhub subscription entitlements. Missing fields must not be inferred."
+  };
+}
+
 export async function fetchFinnhubNews(category = "general") {
   const normalized = String(category || "general").toLowerCase();
   if (!NEWS_CATEGORIES.has(normalized)) throw new Error("Unsupported news category");
@@ -90,11 +142,19 @@ export default async function handler(req, res) {
       const result = await fetchFinnhubQuote(req.query?.symbol);
       return res.status(200).json(result);
     }
+    if (type === "search") {
+      const result = await searchFinnhubSymbols(req.query?.q);
+      return res.status(200).json(result);
+    }
+    if (type === "analysis") {
+      const result = await fetchFinnhubCompanyAnalysis(req.query?.symbol);
+      return res.status(200).json(result);
+    }
     if (type === "news") {
       const result = await fetchFinnhubNews(req.query?.category || "general");
       return res.status(200).json(result);
     }
-    return res.status(400).json({ error: "type must be quote or news" });
+    return res.status(400).json({ error: "type must be quote, search, analysis or news" });
   } catch (error) {
     if (error.code === "FINNHUB_NOT_CONFIGURED") {
       return res.status(503).json({
