@@ -2,6 +2,7 @@ import { enforceRateLimit } from "../lib/rateLimit.js";
 import { fetchMarketSnapshot } from "./market.js";
 import { fetchFinnhubNews, fetchFinnhubQuote, fetchFinnhubCompanyAnalysis, searchFinnhubSymbols } from "./finance.js";
 import { fetchSecCompanyFacts } from "./sec.js";
+import { fetchTaseData } from "./tase.js";
 
 const MODEL = "openai/gpt-oss-120b";
 const MAX_MESSAGES = 40;
@@ -110,7 +111,16 @@ export default async function handler(req, res) {
       }
     }
     if (asksIsraeliMarket) {
-      financeContext += "\nנתוני מסחר של TASE דורשים API והרשאה נפרדים. אין כרגע בפרויקט מפתח TASE פעיל; אל תציג מחירים כאילו אומתו.";
+      if (process.env.TASE_API_KEY && process.env.TASE_MARKET_ENDPOINT) {
+        try {
+          const taseData = await fetchTaseData("market");
+          financeContext += "\n\nנתוני TASE Data Hub שנשלפו כעת מהבורסה: " + JSON.stringify(taseData).slice(0, 12000) + "\nהשתמש רק בשדות שהוחזרו בפועל; ציין זמן שליפה וסוג נתון, ואל תסיק מחיר חסר.";
+        } catch {
+          financeContext += "\nשליפת נתוני TASE נכשלה בבקשה זו; אל תציג נתונים כאילו אומתו.";
+        }
+      } else {
+        financeContext += "\nנתוני מסחר של TASE דורשים TASE_API_KEY והרשמת מוצר/כתובת API מתאימה. כרגע חסרה הגדרת הגישה בשרת; אל תציג מחירים כאילו אומתו.";
+      }
     }
 
     let totalChars = SYSTEM_PROMPT.length + profileContext.length + financeContext.length;
