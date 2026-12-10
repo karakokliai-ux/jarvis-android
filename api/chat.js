@@ -111,15 +111,17 @@ export default async function handler(req, res) {
       }
     }
     if (asksIsraeliMarket) {
-      if (process.env.TASE_API_KEY && process.env.TASE_MARKET_ENDPOINT) {
+      if (process.env.TASE_API_KEY) {
         try {
-          const taseData = await fetchTaseData("market");
-          financeContext += "\n\nנתוני TASE Data Hub שנשלפו כעת מהבורסה: " + JSON.stringify(taseData).slice(0, 12000) + "\nהשתמש רק בשדות שהוחזרו בפועל; ציין זמן שליפה וסוג נתון, ואל תסיק מחיר חסר.";
-        } catch {
-          financeContext += "\nשליפת נתוני TASE נכשלה בבקשה זו; אל תציג נתונים כאילו אומתו.";
+          const taseData = await fetchTaseData("index-rate");
+          financeContext += "\n\nנתוני מדדי TASE Data Hub שנשלפו כעת: " + JSON.stringify(taseData).slice(0, 12000) + "\nהשתמש רק בשדות שהוחזרו בפועל; ציין זמן שליפה וסוג נתון. אלה נתוני מדדים בלבד ואינם מחירי מניות בודדות.";
+        } catch (error) {
+          financeContext += error.status === 403
+            ? "\nמפתח TASE קיים אך אינו מורשה למוצר המדדים שהתבקש; אל תציג נתונים כאילו אומתו."
+            : "\nשליפת נתוני TASE נכשלה או שהמפתח אינו מוגדר כראוי; אל תציג נתונים כאילו אומתו.";
         }
       } else {
-        financeContext += "\nנתוני מסחר של TASE דורשים TASE_API_KEY והרשמת מוצר/כתובת API מתאימה. כרגע חסרה הגדרת הגישה בשרת; אל תציג מחירים כאילו אומתו.";
+        financeContext += "\nנתוני TASE דורשים TASE_API_KEY והרשמה למוצר הנתונים המתאים. כרגע אין מפתח פעיל בשרת; אל תציג מחירים כאילו אומתו.";
       }
     }
 
