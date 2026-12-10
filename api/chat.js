@@ -64,8 +64,13 @@ export default async function handler(req, res) {
     )?.content || "";
     let financeContext = "";
     const asksMarketNews = /(חדשות|עדכונים).{0,30}(שוק|בורסה|מניות)|שוק ההון|market news/i.test(latestUserText);
-    const symbolMatch = latestUserText.match(/(?:מניית|מניה|סימול|ticker|stock|quote|מחיר|שער)\s+(?:של\s+)?([A-Z][A-Z0-9.-]{0,8})\b/);
-    const requestedSymbol = symbolMatch?.[1] || null;
+    // Hebrew inflections such as "מנייה" and "מניית" were not all matched by
+    // the original regex. Also accept a standalone uppercase ticker when the
+    // same message clearly asks about a stock/quote, e.g. "מנייה VRT".
+    const asksStockQuote = /(מנ(?:יה|ייה|יית|יות)|סימול|ticker|stock|quote|מחיר|שער)/i.test(latestUserText);
+    const symbolMatch = latestUserText.match(/(?:מנ(?:יה|ייה|יית|יות)|סימול|ticker|stock|quote|מחיר|שער)\s+(?:של\s+)?\$?([A-Z][A-Z0-9.-]{0,8})\b/i)
+      || (asksStockQuote ? latestUserText.match(/\$?\b([A-Z]{1,5}(?:[.-][A-Z]{1,3})?)\b/) : null);
+    const requestedSymbol = symbolMatch?.[1]?.toUpperCase() || null;
     const asksIsraeliMarket = /(תל אביב|ת״א|תא.?35|בורסה בישראל|מניות ישראליות)/i.test(latestUserText);
 
     if (asksMarketNews || requestedSymbol) {
