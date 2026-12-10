@@ -1,6 +1,6 @@
 # GRAVIS security implementation status
 
-Last reviewed: 2026-12-07
+Last reviewed: 2026-12-09
 
 ## Implemented in the Android application
 
@@ -25,13 +25,15 @@ Last reviewed: 2026-12-07
 
 ## Next security milestones
 
-1. Add an explicit native confirmation screen that shows the exact target, content, and consequences before the biometric prompt.
-2. Bind each supported action to a canonical immutable payload and revalidate the payload immediately before launch.
-3. Add owner voice enrollment only as a secondary signal, with a separate device-authentication step for sensitive actions.
-4. Evaluate a maintained liveness/anti-spoofing solution before claiming protection against recordings or synthetic speech.
-5. Add Android instrumentation tests for biometric success, cancellation, unavailable authenticators, prompt-start failure, audit failure, and actual intent behavior.
-6. Keep all new action adapters disabled until their confirmation, audit, and test requirements are met.
+1. Bind each supported action to a canonical immutable payload and revalidate the payload immediately before launch.
+2. Add owner voice enrollment only as a secondary signal, with a separate device-authentication step for sensitive actions.
+3. Evaluate a maintained liveness/anti-spoofing solution before claiming protection against recordings or synthetic speech.
+4. Add Android instrumentation tests for biometric success, cancellation, unavailable authenticators, prompt-start failure, audit failure, and actual intent behavior.
+5. Keep all new action adapters disabled until their confirmation, audit, and test requirements are met.
 
 ## Build verification
 
-GitHub Actions runs are triggered for the commits that modify the approval gate, its tests, and the Android prompt failure path. Their final status must be checked before treating this phase as build-verified.
+- 2026-12-09: PR #22 adds a native pre-authentication review dialog. The user can inspect the action description and cancel before device authentication; cancellation invalidates the pending one-time request and records an audit outcome.
+- GitHub Actions run 48364357210 completed successfully: JavaScript syntax validation, Android unit tests, debug APK build, and artifact upload all passed.
+- The resulting `JARVIS-APK` artifact belongs to the PR branch and is a debug APK. It is not a signed production release and has not been installed or device-tested.
+- Vercel preview deployment for the branch completed successfully. Production was not changed.

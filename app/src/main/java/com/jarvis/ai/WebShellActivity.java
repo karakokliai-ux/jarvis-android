@@ -1,6 +1,7 @@
 package com.jarvis.ai;
 
 import android.Manifest;
+import android.app.AlertDialog;
 import androidx.fragment.app.FragmentActivity;
 import androidx.biometric.BiometricPrompt;
 import androidx.biometric.BiometricManager;
@@ -233,6 +234,31 @@ public class WebShellActivity extends FragmentActivity {
             return;
         }
 
+        new AlertDialog.Builder(this)
+            .setTitle("בדיקת הפעולה לפני אישור")
+            .setMessage(description + "\n\nבדוק שהנמען, התוכן והפעולה נכונים. שום פעולה לא תתבצע לפני אימות במכשיר. אם משהו אינו נכון, בחר ביטול.")
+            .setPositiveButton("המשך לאימות", (dialog, which) ->
+                launchBiometricPrompt(actionId, description, actionIntent, request))
+            .setNegativeButton("ביטול", (dialog, which) ->
+                cancelPendingApproval(actionId, request, "הפעולה בוטלה לפני האימות"))
+            .setOnCancelListener(dialog ->
+                cancelPendingApproval(actionId, request, "האימות בוטל"))
+            .show();
+    }
+
+    private void cancelPendingApproval(String actionId, ApprovalGate.PendingApproval request,
+            String message) {
+        approvalGate.cancel(request.requestId);
+        activeApprovalActionId = null;
+        activeApprovalIntent = null;
+        recordApprovalEvent(actionId, "APPROVAL_REVIEW_CANCELLED");
+        sendApprovalResult(actionId, false, message);
+    }
+
+    private void launchBiometricPrompt(String actionId, String description, Intent actionIntent,
+            ApprovalGate.PendingApproval request) {
+        int authenticators = BiometricManager.Authenticators.BIOMETRIC_STRONG |
+            BiometricManager.Authenticators.DEVICE_CREDENTIAL;
         BiometricPrompt prompt = new BiometricPrompt(this,
             ContextCompat.getMainExecutor(this),
             new BiometricPrompt.AuthenticationCallback() {
