@@ -314,7 +314,17 @@ footer{text-align:center;margin-top:20px;color:#477b8c;font:9px Orbitron,sans-se
       <div id="global-market-status" class="cc-note">ממתין לחיבור ספק נתוני שוק.</div>
       <div id="global-market-results" class="cc-list"></div>
      </div>
-     <div class="cc-tile"><strong>ISRAEL // TASE DATA</strong><p>לנתוני מסחר ישראליים נדרש חיבור מורשה ל-TASE Data Hub או ספק נתונים מורשה. אין כרגע חיבור כזה.</p><span class="cc-tag">ISRAEL DATA CONNECTOR PENDING</span></div>
+     <div class="cc-tile cc-wide">
+      <strong>ISRAEL // TASE OFFICIAL MARKET ACCESS</strong>
+      <p>גישה ישירה למידע הרשמי של הבורסה בתל אביב. באתר הבורסה נתוני ניירות ערך מוצגים בפיגור של 15 דקות; נתוני מדדים מתעדכנים באופן שוטף. אלה נתוני צפייה ולא חיבור מסחר או API בתוך GRAVIS.</p>
+      <div class="cc-actions">
+       <button type="button" id="tase-open-market">פתח סקירת שוק ישראלי</button>
+       <button type="button" id="tase-open-securities">חפש מניות וניירות ערך</button>
+       <button type="button" id="tase-open-datahub">בדוק חיבור API רשמי</button>
+      </div>
+      <div class="cc-note">המקור הרשמי נפתח בכרטיסייה נפרדת. חיבור נתונים אוטומטי ל-GRAVIS יופעל רק לאחר הרשאה למוצר API מתאים; אין להציג נתוני TASE כאילו הם מחוברים כרגע.</div>
+      <span class="cc-tag">OFFICIAL SOURCE LINKS · API PENDING AUTHORIZATION</span>
+     </div>
     <div class="cc-tile"><strong>PORTFOLIO & RISK</strong><p>ניתוח סיכונים, תרחישים ואופק השקעה. לא יופקו המלצות קנייה על בסיס נתונים חסרים או לא מעודכנים.</p></div>
    </div>
   </div>
@@ -1408,6 +1418,21 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
    status.textContent='מקור: Finnhub · '+data.articles.length+' כתבות · נשלף: '+new Date(data.retrievedAt).toLocaleString('he-IL');
   }catch(error){status.textContent=error.message;}
   finally{newsButton.disabled=false;}
+ });
+})();
+</script>
+
+
+<script>
+(function(){
+ const links={
+  'tase-open-market':'https://market.tase.co.il/',
+  'tase-open-securities':'https://market.tase.co.il/en/market_data/securities/data/all',
+  'tase-open-datahub':'https://www.tase.co.il/he/content/products_lobby/datahub'
+ };
+ Object.entries(links).forEach(([id,url])=>{
+  const button=document.getElementById(id);
+  if(button)button.addEventListener('click',()=>window.open(url,'_blank','noopener,noreferrer'));
  });
 })();
 </script>
