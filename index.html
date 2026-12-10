@@ -125,6 +125,97 @@ footer{text-align:center;margin-top:20px;color:#477b8c;font:9px Orbitron,sans-se
 .panel.gravis-manipulating{z-index:20;box-shadow:0 0 28px rgba(0,225,255,.22)}
 @media(max-width:520px){.panel-title{min-height:22px}.gravis-resize{width:24px;height:24px}}
 
+
+/* Mobile-first layout correction — Galaxy / narrow screens */
+@media (max-width: 600px) {
+  html { width:100%; min-width:0; overflow-x:hidden; }
+  body { width:100%; min-width:0; min-height:100svh; overflow-x:hidden; }
+  .app {
+    width:100%;
+    max-width:100%;
+    min-height:100svh;
+    margin:0;
+    padding: max(12px, env(safe-area-inset-top)) 12px calc(18px + env(safe-area-inset-bottom));
+  }
+  header { gap:8px; align-items:center; padding-bottom:11px; }
+  .brand { font-size:19px; letter-spacing:2.5px; }
+  .brand small { font-size:8px; letter-spacing:1.8px; }
+  .status { font-size:8px; letter-spacing:.5px; white-space:nowrap; }
+  .clock { margin-top:14px; font-size:11px; letter-spacing:1.5px; }
+  .core-wrap { height:230px; min-height:210px; overflow:hidden; }
+  .core { width:132px; height:132px; }
+  .core-inner { width:66px; height:66px; font-size:19px; }
+  .core::before { inset:-12px; }
+  .core::after { inset:-22px; }
+  .orbit { width:205px; height:205px; }
+  .orbit.two { width:230px; height:230px; }
+  .center-label { bottom:7px; font-size:9px; letter-spacing:2px; }
+  .command-center { margin:10px 0; gap:10px; min-width:0; }
+  .panel { min-width:0; max-width:100%; padding:11px; border-radius:11px; }
+  .panel-title { font-size:9px; letter-spacing:1px; margin-bottom:10px; line-height:1.5; }
+  .cc-nav {
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:7px;
+    overflow:visible;
+    padding:0 0 8px;
+  }
+  .cc-nav button {
+    width:100%;
+    min-width:0;
+    min-height:42px;
+    padding:8px 6px;
+    white-space:normal;
+    overflow-wrap:anywhere;
+    line-height:1.3;
+    font-size:11px;
+  }
+  .cc-grid { grid-template-columns:minmax(0,1fr); gap:8px; }
+  .cc-wide { grid-column:auto; }
+  .cc-tile { min-width:0; padding:11px; overflow-wrap:anywhere; }
+  .cc-tile p { font-size:12px; line-height:1.55; }
+  .cc-actions { gap:7px; }
+  .cc-actions button { flex:1 1 135px; min-width:0; min-height:42px; white-space:normal; }
+  .cc-input, input, textarea { max-width:100%; min-width:0; font-size:16px; }
+  .input-row { min-width:0; flex-wrap:wrap; }
+  .input-row input { flex:1 1 170px; width:100%; }
+  .input-row button { min-height:44px; flex:0 0 auto; }
+  .metrics { grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
+  .metric { min-width:0; padding:10px 3px; }
+  .metric strong { font-size:13px; }
+  .metric span { font-size:9px; }
+  .messages { height:min(34svh,300px); min-height:170px; }
+  .message { max-width:94%; font-size:14px; }
+  .input-row button, button { min-height:42px; }
+  .mic { min-height:48px; }
+  .market-cards { grid-template-columns:minmax(0,1fr); }
+  .voice-list { max-height:40svh; }
+  .cc-dialog { max-height:calc(100svh - 32px); overflow-y:auto; }
+  footer { font-size:8px; letter-spacing:1px; }
+  /* Keep gesture manipulation from pushing cards beyond the phone viewport. */
+  .panel { transform:translate(clamp(-5px,var(--gx,0px),5px),clamp(-5px,var(--gy,0px),5px)) rotate(clamp(-1deg,var(--gr,0deg),1deg)) scale(clamp(.99,var(--gs,1),1.01)); }
+}
+@media (max-width:360px) {
+  .app { padding-left:9px; padding-right:9px; }
+  .brand { font-size:17px; }
+  .status { font-size:7px; }
+  .cc-nav { grid-template-columns:minmax(0,1fr); }
+  .cc-nav button { min-height:40px; }
+  .core-wrap { height:210px; }
+}
+@media (max-height:700px) and (max-width:600px) {
+  .core-wrap { height:190px; min-height:180px; }
+  .core { width:116px; height:116px; }
+  .orbit { width:180px; height:180px; }
+  .orbit.two { width:202px; height:202px; }
+}
+@media (orientation:landscape) and (max-height:500px) {
+  .core-wrap { height:150px; min-height:140px; }
+  .core { width:100px; height:100px; }
+  .orbit { width:150px; height:150px; }
+  .orbit.two { width:170px; height:170px; }
+}
+
 </style>
 </head>
 
