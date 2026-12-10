@@ -1,39 +1,76 @@
 import { enforceRateLimit } from "../lib/rateLimit.js";
 
-const ENDPOINTS = {
-  securities: "TASE_SECURITIES_ENDPOINT",
-  indices: "TASE_INDICES_ENDPOINT",
-  market: "TASE_MARKET_ENDPOINT"
+// Production gateway documented by the TASE Data Hub integration ecosystem.
+// Product-specific endpoint access is controlled by the API key's TASE subscription.
+const BASE_URL = "https://datawise.tase.co.il";
+
+const ROUTES = {
+  companies: "/v1/basic-securities/companies-list",
+  indices: "/api/v2/basic-indices/indices-list",
+  "index-rate": "/v1/tase-indices-online-data/last-rate",
+  "index-intraday": "/v1/tase-indices-online-data/intraday",
+  "index-components": "/api/v2/basic-indices/index-components-basic"
 };
 
-function getConfig(type) {
-  const apiKey = process.env.TASE_API_KEY;
-  const endpointEnv = ENDPOINTS[type];
-  const endpoint = endpointEnv ? process.env[endpointEnv] : null;
-  if (!apiKey || !endpoint) {
-    const error = new Error("TASE API credentials or endpoint are not configured");
-    error.code = "TASE_NOT_CONFIGURED";
-    throw error;
+function invalid(message) {
+  const error = new Error(message);
+  error.code = "TASE_INVALID_REQUEST";
+  return error;
+}
+
+function validDate(value) {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(value + "T00:00:00.000Z");
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
+function buildRequest(type, params = {}) {
+  const normalizedType = type === "market" ? "index-rate" : type;
+  const route = ROUTES[normalizedType];
+  if (!route) throw invalid("Unsupported TASE data type");
+
+  const url = new URL(route, BASE_URL);
+  const query = {};
+
+  if (normalizedType === "index-rate") {
+    if (params.indexId !== undefined) {
+      if (!/^\d{1,10}$/.test(String(params.indexId))) throw invalid("Invalid indexId");
+      query.indexId = String(params.indexId);
+    }
+  } else if (normalizedType === "index-intraday") {
+    if (params.indexId !== undefined) {
+      if (!/^\d{1,10}$/.test(String(params.indexId))) throw invalid("Invalid indexId");
+      query.indexId = String(params.indexId);
+    }
+    if (params.startTime !== undefined) {
+      const time = String(params.startTime);
+      if (time.length > 40 || Number.isNaN(Date.parse(time))) throw invalid("Invalid startTime");
+      query.startTime = time;
+    }
+  } else if (normalizedType === "index-components") {
+    if (!/^\d{1,10}$/.test(String(params.indexId ?? ""))) throw invalid("indexId is required");
+    if (!validDate(params.tradeDate)) throw invalid("tradeDate must be YYYY-MM-DD");
+    query.IndexId = String(params.indexId);
+    query.TradeDate = params.tradeDate;
   }
-  let url;
-  try { url = new URL(endpoint); } catch {
-    throw new Error("Invalid TASE endpoint configuration");
+
+  for (const [key, value] of Object.entries(query)) {
+    url.searchParams.set(key, value);
   }
-  if (url.protocol !== "https:" || !/(^|\.)tase\.co\.il$/i.test(url.hostname)) {
-    throw new Error("TASE endpoint must use an official HTTPS TASE host");
-  }
-  return { apiKey, url };
+  return { url, normalizedType };
 }
 
 export async function fetchTaseData(type = "market", params = {}) {
-  if (!Object.hasOwn(ENDPOINTS, type)) throw new Error("Unsupported TASE data type");
-  const { apiKey, url } = getConfig(type);
-  for (const [key, value] of Object.entries(params)) {
-    if (typeof value === "string" || typeof value === "number") {
-      url.searchParams.set(key, String(value).slice(0, 120));
-    }
+  const apiKey = process.env.TASE_API_KEY;
+  if (!apiKey) {
+    const error = new Error("TASE API key is not configured");
+    error.code = "TASE_NOT_CONFIGURED";
+    throw error;
   }
+
+  const { url, normalizedType } = buildRequest(type, params);
   const response = await fetch(url, {
+    method: "GET",
     headers: {
       apikey: apiKey,
       Accept: "application/json",
@@ -41,16 +78,18 @@ export async function fetchTaseData(type = "market", params = {}) {
     },
     signal: AbortSignal.timeout(15000)
   });
+
   if (!response.ok) {
     const error = new Error("TASE Data Hub request failed");
     error.code = "TASE_REQUEST_FAILED";
     error.status = response.status;
     throw error;
   }
+
   const data = await response.json();
   return {
     provider: "Tel Aviv Stock Exchange Data Hub",
-    dataType: type,
+    dataType: normalizedType,
     retrievedAt: new Date().toISOString(),
     data
   };
@@ -63,21 +102,36 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: "Method not allowed" });
   }
   if (!enforceRateLimit(req, res, { scope: "tase", limit: 20, windowMs: 60000 })) return;
+
   try {
     const type = String(req.query?.type || "market");
     const params = {};
-    for (const key of ["symbol", "issuerId", "securityId", "indexId"]) {
+    for (const key of ["indexId", "tradeDate", "startTime"]) {
       const value = req.query?.[key];
-      if (typeof value === "string" && value.length <= 120) params[key] = value;
+      if (typeof value === "string" && value.length <= 40) params[key] = value;
     }
     const result = await fetchTaseData(type, params);
     return res.status(200).json(result);
   } catch (error) {
     if (error.code === "TASE_NOT_CONFIGURED") {
       return res.status(503).json({
-        error: "TASE Data Hub is not fully configured",
+        error: "TASE Data Hub API key is not configured",
         code: "TASE_NOT_CONFIGURED",
-        required: ["TASE_API_KEY", "TASE_MARKET_ENDPOINT"]
+        required: ["TASE_API_KEY", "TASE product registration for the requested endpoint"]
+      });
+    }
+    if (error.code === "TASE_INVALID_REQUEST") {
+      return res.status(400).json({ error: error.message, code: error.code });
+    }
+    if (error.status === 401 || error.status === 403 || error.status === 429) {
+      console.error("GRAVIS TASE API access issue:", error.status);
+      return res.status(error.status).json({
+        error: error.status === 403
+          ? "TASE API key is not authorized for this data product"
+          : error.status === 401
+            ? "TASE API key was rejected"
+            : "TASE API rate limit reached",
+        code: "TASE_REQUEST_FAILED"
       });
     }
     console.error("GRAVIS TASE API error:", error.code || error.name || "UnknownError");
