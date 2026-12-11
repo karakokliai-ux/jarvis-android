@@ -1194,6 +1194,7 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
    try{data=await response.json();}catch(e){data={};}
    if(!response.ok){
     if(data.code==='ELEVENLABS_KEY_MISSING')throw new Error('מפתח ElevenLabs חסר בהגדרות השרת.');
+    if(data.code==='ELEVENLABS_VOICE_DISCOVERY_FAILED'&&data.providerCode==='api_key_id_used_as_api_key')throw new Error('הוגדר ב-Vercel מזהה API (Key ID) במקום מפתח API מלא. יש להחליף את ELEVENLABS_API_KEY במפתח API האמיתי מתוך ElevenLabs (בדרך כלל מתחיל ב-sk_). אין לשלוח את המפתח בצ׳אט.');
     if(data.code==='ELEVENLABS_VOICE_DISCOVERY_FAILED')throw new Error('ElevenLabs דחה את הבקשה (HTTP '+(data.providerStatus||response.status)+'). בדוק הרשאות API ומכסת חשבון.');
     if(data.code==='ELEVENLABS_VOICE_DISCOVERY_TIMEOUT')throw new Error('השרת של ElevenLabs לא הגיב בזמן. נסה שוב.');
     throw new Error(data.error||'שגיאת שרת (HTTP '+response.status+').');
