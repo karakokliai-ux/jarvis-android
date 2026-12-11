@@ -599,7 +599,7 @@ public class MainActivity extends Activity {
         approvalTest.setOnClickListener(v -> showApprovalTest());
 
         TextView note = text(
-            "הערה: WebShell כולל אימות מערכת Android, רישום מקומי מוצפן ופתיחת אפליקציות מרשימת הרשאה לאחר אישור. שליחת הודעות, שיחות, שינוי נתונים וזיהוי קול אישי נגד התחזות עדיין אינם מחוברים.",
+            "הערה: קיימת בדיקת אישור חד-פעמי מקומית בלבד. אימות ביומטרי, יומן מוצפן וחיבור לביצוע פעולות Android עדיין לא מומשו.",
             13, Color.rgb(170, 190, 205), false);
         note.setPadding(dp(14), dp(16), dp(14), dp(16));
         note.setBackground(shape(Color.rgb(19, 30, 49), 14));
