@@ -35,13 +35,22 @@ export default async function handler(req, res) {
 
     if (!response.ok) {
       const providerBody = await response.text().catch(() => "");
-      // Log only the provider's error response, never request headers or API credentials.
-      console.error("ElevenLabs voice discovery failed:", response.status,
-        providerBody.slice(0, 600));
+      let providerCode = "";
+      try {
+        const providerError = JSON.parse(providerBody);
+        providerCode = typeof providerError?.detail?.code === "string"
+          ? providerError.detail.code.slice(0, 80)
+          : "";
+      } catch {
+        // Keep provider diagnostics generic when its error body is not JSON.
+      }
+      // Never log request headers or API credentials.
+      console.error("ElevenLabs voice discovery failed:", response.status, providerCode || "provider_error");
       return res.status(502).json({
         code: "ELEVENLABS_VOICE_DISCOVERY_FAILED",
         error: "ElevenLabs rejected the voice-library request",
-        providerStatus: response.status
+        providerStatus: response.status,
+        providerCode
       });
     }
 
