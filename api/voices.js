@@ -11,7 +11,7 @@ export default async function handler(req, res) {
 
   const apiKey = process.env.ELEVENLABS_API_KEY;
   if (!apiKey) {
-    return res.status(503).json({ error: "ElevenLabs API key is not configured" });
+    return res.status(503).json({ code: "ELEVENLABS_KEY_MISSING", error: "ElevenLabs API key is not configured" });
   }
 
   const search = typeof req.query?.search === "string"
@@ -39,7 +39,8 @@ export default async function handler(req, res) {
       console.error("ElevenLabs voice discovery failed:", response.status,
         providerBody.slice(0, 600));
       return res.status(502).json({
-        error: "Unable to retrieve available voices",
+        code: "ELEVENLABS_VOICE_DISCOVERY_FAILED",
+        error: "ElevenLabs rejected the voice-library request",
         providerStatus: response.status
       });
     }
@@ -61,6 +62,11 @@ export default async function handler(req, res) {
     });
   } catch (error) {
     console.error("ElevenLabs voice discovery error:", error.name || "UnknownError");
-    return res.status(502).json({ error: "Voice discovery request failed" });
+    return res.status(502).json({
+      code: error.name === "TimeoutError" || error.name === "AbortError"
+        ? "ELEVENLABS_VOICE_DISCOVERY_TIMEOUT"
+        : "ELEVENLABS_VOICE_DISCOVERY_UNAVAILABLE",
+      error: "Voice discovery request failed"
+    });
   }
 }
