@@ -584,7 +584,7 @@ public class MainActivity extends Activity {
         content.setPadding(0, dp(18), 0, 0);
 
         addStatusRow(content, "חיבור למנוע AI בענן", "בדיקת מפתח Groq וזמינות המודל בזמן אמת", Color.rgb(80, 220, 160));
-        addStatusRow(content, "אישור מפורש חד-פעמי", "BiometricPrompt + יומן מוצפן • פתיחת אפליקציות מאושרות בלבד", Color.rgb(235, 190, 80));
+        addStatusRow(content, "בדיקת אישור חד-פעמי", "מנגנון תוכנה מקומי בלבד • ללא אימות ביומטרי או ביצוע פעולות", Color.rgb(235, 190, 80));
         addStatusRow(content, "זיהוי קולי אישי ואימות ביומטרי", "טרם מומשו", Color.LTGRAY);
         addStatusRow(content, "שליטה בפעולות Android", "טרם מומשה", Color.LTGRAY);
         addStatusRow(content, "מודיעין פיננסי ושבעת הסוכנים", "מועצת סוכנים זמינה לפי דרישה; שערי מטבע מבנק ישראל זמינים. חדשות ומניות עדיין לא מחוברות", Color.rgb(235, 190, 80));
