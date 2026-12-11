@@ -74,12 +74,16 @@ export default async function handler(req, res) {
     const reports = settled
       .filter(item => item.status === "fulfilled")
       .map(item => item.value);
+    const failedAgents = settled
+      .map((item, index) => item.status === "rejected" ? SPECIALISTS[index][0] : null)
+      .filter(Boolean);
 
     if (reports.length < 4) {
       console.error("GRAVIS agent council had too few successful specialists:", reports.length);
       return res.status(502).json({
         error: "Agent council could not reach its minimum quorum",
         successfulAgents: reports.length,
+        failedAgents,
         requiredAgents: 4
       });
     }
@@ -125,8 +129,10 @@ export default async function handler(req, res) {
       result: result.trim(),
       mode: "seven-independent-specialists-plus-command-core",
       successfulAgents: reports.length,
+      successfulAgentNames: reports.map(report => report.name),
+      failedAgents,
       totalAgents: SPECIALISTS.length,
-      incompleteAgents: SPECIALISTS.length - reports.length
+      incompleteAgents: failedAgents.length
     });
   } catch (error) {
     if (error.name === "TimeoutError" || error.name === "AbortError") {
