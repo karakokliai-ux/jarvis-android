@@ -12,6 +12,14 @@ const ROUTES = {
   "index-components": "/api/v2/basic-indices/index-components-basic"
 };
 
+const REQUIRED_PRODUCTS = {
+  companies: "Securities - Basic",
+  indices: "Indices - Basic",
+  "index-rate": "TASE Indices Online Data",
+  "index-intraday": "TASE Indices Online Data",
+  "index-components": "Indices - Basic"
+};
+
 function invalid(message) {
   const error = new Error(message);
   error.code = "TASE_INVALID_REQUEST";
@@ -124,14 +132,17 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: error.message, code: error.code });
     }
     if (error.status === 401 || error.status === 403 || error.status === 429) {
-      console.error("GRAVIS TASE API access issue:", error.status);
+      const normalizedType = type === "market" ? "index-rate" : type;
+      console.error("GRAVIS TASE API access issue:", error.status, normalizedType);
       return res.status(error.status).json({
         error: error.status === 403
           ? "TASE API key is not authorized for this data product"
           : error.status === 401
             ? "TASE API key was rejected"
             : "TASE API rate limit reached",
-        code: "TASE_REQUEST_FAILED"
+        code: "TASE_REQUEST_FAILED",
+        dataType: normalizedType,
+        requiredProduct: REQUIRED_PRODUCTS[normalizedType] || null
       });
     }
     console.error("GRAVIS TASE API error:", error.code || error.name || "UnknownError");
