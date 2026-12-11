@@ -26,7 +26,13 @@ const moduleFiles = [
   "api/market.js",
   "api/tts.js",
   "api/voices.js",
-  "lib/rateLimit.js"
+  "api/finance.js",
+  "api/tase.js",
+  "api/sec.js",
+  "api/auth.js",
+  "api/sync.js",
+  "lib/rateLimit.js",
+  "lib/supabaseAuth.js"
 ];
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), "gravis-syntax-"));
 
