@@ -16,6 +16,7 @@ export default async function handler(req, res) {
     process.env.SUPABASE_URL && process.env.SUPABASE_ANON_KEY
   );
   const marketNewsConfigured = Boolean(process.env.FINNHUB_API_KEY);
+  const taseConfigured = Boolean(process.env.TASE_API_KEY);
 
   if (!apiKey) {
     return res.status(503).json({
@@ -26,7 +27,8 @@ export default async function handler(req, res) {
       modelAvailable: false,
       voiceConfigured,
       cloudMemoryConfigured,
-      marketNewsConfigured
+      marketNewsConfigured,
+      taseConfigured
     });
   }
 
@@ -47,7 +49,8 @@ export default async function handler(req, res) {
         modelAvailable: false,
         voiceConfigured,
         cloudMemoryConfigured,
-        marketNewsConfigured
+        marketNewsConfigured,
+      taseConfigured
       });
     }
 
@@ -63,7 +66,8 @@ export default async function handler(req, res) {
       modelAvailable,
       voiceConfigured,
       cloudMemoryConfigured,
-      marketNewsConfigured
+      marketNewsConfigured,
+      taseConfigured
     });
   } catch (error) {
     console.error("Groq health probe error:", error.name || "UnknownError");
@@ -75,7 +79,8 @@ export default async function handler(req, res) {
       modelAvailable: false,
       voiceConfigured,
       cloudMemoryConfigured,
-      marketNewsConfigured
+      marketNewsConfigured,
+      taseConfigured
     });
   }
 }
