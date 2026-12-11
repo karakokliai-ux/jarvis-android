@@ -330,8 +330,11 @@ body.gravis-layout-mode .gravis-resize{display:block}
        <button type="button" id="tase-open-securities">חפש מניות וניירות ערך</button>
        <button type="button" id="tase-open-datahub">בדוק חיבור API רשמי</button>
       </div>
-      <div class="cc-note">המקור הרשמי נפתח בכרטיסייה נפרדת. חיבור נתונים אוטומטי ל-GRAVIS יופעל רק לאחר הרשאה למוצר API מתאים; אין להציג נתוני TASE כאילו הם מחוברים כרגע.</div>
-      <span class="cc-tag">OFFICIAL SOURCE LINKS · API PENDING AUTHORIZATION</span>
+      <div class="input-row" style="margin-top:10px"><input id="tase-search-term" placeholder="חפש חברה או קוד נייר בעברית / באנגלית"><button type="button" id="tase-search-companies">חפש חברות</button><button type="button" id="tase-search-codes">חפש קודי נייר</button></div>
+      <div id="tase-api-status" class="cc-note">מוכן לחיפוש במאגרי הייחוס של TASE Data Hub.</div>
+      <div id="tase-api-results" class="cc-list"></div>
+      <div class="cc-note">החיפוש משתמש במוצר Securities - Basic ומחזיר רשימות ייחוס בלבד. ציטוטי מחיר למניה בודדת דורשים מוצר נתוני מחירים מתאים והרשאה נפרדת; אין להציג רשימת ניירות כציטוט מסחר.</div>
+      <span class="cc-tag">TASE DATA HUB · SECURITIES REFERENCE DATA</span>
      </div>
     <div class="cc-tile"><strong>PORTFOLIO & RISK</strong><p>ניתוח סיכונים, תרחישים ואופק השקעה. לא יופקו המלצות קנייה על בסיס נתונים חסרים או לא מעודכנים.</p></div>
    </div>
@@ -1557,6 +1560,70 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
   const button=document.getElementById(id);
   if(button)button.addEventListener('click',()=>window.open(url,'_blank','noopener,noreferrer'));
  });
+})();
+</script>
+
+
+<script>
+(function(){
+ const term=document.getElementById('tase-search-term');
+ const status=document.getElementById('tase-api-status');
+ const results=document.getElementById('tase-api-results');
+ const companiesButton=document.getElementById('tase-search-companies');
+ const codesButton=document.getElementById('tase-search-codes');
+ if(!term||!status||!results||!companiesButton||!codesButton)return;
+
+ function collectRecords(value, output, depth){
+  if(depth>8||output.length>=5000||value==null)return;
+  if(Array.isArray(value)){value.forEach(item=>collectRecords(item,output,depth+1));return;}
+  if(typeof value==='object'){
+   const scalarEntries=Object.entries(value).filter(([,v])=>['string','number','boolean'].includes(typeof v));
+   if(scalarEntries.length)output.push(value);
+   Object.values(value).forEach(item=>{if(item&&typeof item==='object')collectRecords(item,output,depth+1);});
+  }
+ }
+ function renderRows(data, query){
+  results.replaceChildren();
+  const records=[];
+  collectRecords(data.data,records,0);
+  const normalized=query.trim().toLocaleLowerCase();
+  const filtered=records.filter(record=>!normalized||JSON.stringify(record).toLocaleLowerCase().includes(normalized)).slice(0,30);
+  if(!filtered.length){
+   const empty=document.createElement('div');empty.className='cc-note';
+   empty.textContent='לא נמצאו התאמות. נסה שם חברה, סימול או קוד נייר אחר.';
+   results.appendChild(empty);return;
+  }
+  filtered.forEach(record=>{
+   const row=document.createElement('div');row.className='cc-item';
+   const value=document.createElement('span');
+   value.textContent=Object.entries(record).filter(([,v])=>['string','number','boolean'].includes(typeof v)).map(([k,v])=>k+': '+String(v)).join(' · ').slice(0,900);
+   row.appendChild(value);results.appendChild(row);
+  });
+  const note=document.createElement('div');note.className='cc-note';
+  note.textContent='מוצגות '+filtered.length+' התאמות לכל היותר. מקור: TASE Data Hub · '+new Date(data.retrievedAt).toLocaleString('he-IL');
+  results.appendChild(note);
+ }
+ async function search(type,button){
+  const query=term.value.trim();
+  button.disabled=true;status.textContent='טוען נתוני '+(type==='companies'?'חברות':'קודי נייר')+' מ-TASE...';
+  results.replaceChildren();
+  try{
+   const response=await fetch('/api/tase?type='+encodeURIComponent(type),{method:'GET',cache:'no-store'});
+   const data=await response.json();
+   if(!response.ok){
+    const required=data.requiredProduct?' · מוצר נדרש: '+data.requiredProduct:'';
+    const code=data.providerStatus?' · HTTP '+data.providerStatus:'';
+    throw new Error((data.error||'שגיאת TASE')+code+required);
+   }
+   renderRows(data,query);
+   status.textContent='התקבלו נתונים בהצלחה מ-TASE Data Hub.';
+  }catch(error){
+   status.textContent='חיפוש TASE נכשל: '+error.message;
+  }finally{button.disabled=false;}
+ }
+ companiesButton.addEventListener('click',()=>search('companies',companiesButton));
+ codesButton.addEventListener('click',()=>search('trading-codes',codesButton));
+ term.addEventListener('keydown',event=>{if(event.key==='Enter')search('companies',companiesButton);});
 })();
 </script>
 
