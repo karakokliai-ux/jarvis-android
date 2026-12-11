@@ -954,9 +954,9 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
  let layoutMode=false;
  let editSnapshot=null;
  let actionButtons=null;
- const panels=()=>[...document.querySelectorAll('.panel[data-layout-id]')];
+ const getLayoutPanels=()=>[...document.querySelectorAll('.panel[data-layout-id]')];
  function snapshotLayout(){
-  return panels().map(panel=>({panel,style:panel.getAttribute('style'),dataset:{gx:panel.dataset.gx,gy:panel.dataset.gy,gr:panel.dataset.gr,gs:panel.dataset.gs}}));
+  return getLayoutPanels().map(panel=>({panel,style:panel.getAttribute('style'),dataset:{gx:panel.dataset.gx,gy:panel.dataset.gy,gr:panel.dataset.gr,gs:panel.dataset.gs}}));
  }
  function restoreSnapshot(snapshot){
   (snapshot||[]).forEach(item=>{
@@ -967,7 +967,7 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
   });
  }
  function clearLayout(){
-  panels().forEach(panel=>{
+  getLayoutPanels().forEach(panel=>{
    ['--gx','--gy','--gr','--gs'].forEach(key=>panel.style.removeProperty(key));
    ['width','min-height'].forEach(key=>panel.style.removeProperty(key));
    ['gx','gy','gr','gs'].forEach(key=>delete panel.dataset[key]);
