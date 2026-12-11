@@ -6,6 +6,9 @@ const BASE_URL = "https://datawise.tase.co.il";
 
 const ROUTES = {
   companies: "/v1/basic-securities/companies-list",
+  "trading-codes": "/v1/basic-securities/trading-code-list",
+  "security-types": "/v1/basic-securities/securities-types",
+  "illiquid-securities": "/v1/basic-securities/illiquid-maintenance-suspension-list",
   indices: "/api/v2/basic-indices/indices-list",
   "index-rate": "/v1/tase-indices-online-data/last-rate",
   "index-intraday": "/v1/tase-indices-online-data/intraday",
@@ -26,7 +29,17 @@ function validDate(value) {
 
 function buildRequest(type, params = {}) {
   const normalizedType = type === "market" ? "index-rate" : type;
-  const route = ROUTES[normalizedType];
+  let route = ROUTES[normalizedType];
+  if (normalizedType === "traded-securities") {
+    if (!validDate(params.date)) throw invalid("date must be YYYY-MM-DD");
+    const [year, month, day] = params.date.split("-");
+    route = `/v1/basic-securities/trade-securities-list/${year}/${month}/${day}`;
+  }
+  if (normalizedType === "delisted-securities") {
+    if (!/^\\d{4}$/.test(String(params.year ?? ""))) throw invalid("year must be YYYY");
+    if (!/^(0?[1-9]|1[0-2])$/.test(String(params.month ?? ""))) throw invalid("month must be 1–12");
+    route = `/v1/basic-securities/delisted-securities-list/${params.year}/${String(params.month).padStart(2, "0")}`;
+  }
   if (!route) throw invalid("Unsupported TASE data type");
 
   const url = new URL(route, BASE_URL);
@@ -106,7 +119,7 @@ export default async function handler(req, res) {
   try {
     const type = String(req.query?.type || "market");
     const params = {};
-    for (const key of ["indexId", "tradeDate", "startTime"]) {
+    for (const key of ["indexId", "tradeDate", "startTime", "date", "year", "month"]) {
       const value = req.query?.[key];
       if (typeof value === "string" && value.length <= 40) params[key] = value;
     }
