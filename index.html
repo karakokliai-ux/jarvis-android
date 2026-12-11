@@ -966,9 +966,38 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
  const point=(e)=>({x:e.clientX,y:e.clientY});
  const distance=(a,b)=>Math.hypot(b.x-a.x,b.y-a.y);
  const angle=(a,b)=>Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI;
+ const layoutStorageKey='gravis_panel_layout_v1';
+ function loadSavedLayout(panel){
+  try{
+   const all=JSON.parse(localStorage.getItem(layoutStorageKey)||'{}');
+   const saved=all[panel.dataset.layoutId];
+   if(!saved||typeof saved!=='object')return;
+   ['gx','gy','gr','gs'].forEach(key=>{
+    if(Number.isFinite(saved[key]))panel.style.setProperty('--'+key,saved[key]+(key==='gr'?'deg':key==='gs'?'':'px'));
+   });
+   if(Number.isFinite(saved.width))panel.style.width=saved.width+'px';
+   if(Number.isFinite(saved.minHeight))panel.style.minHeight=saved.minHeight+'px';
+   ['gx','gy','gr','gs'].forEach(key=>{if(Number.isFinite(saved[key]))panel.dataset[key]=String(saved[key]);});
+  }catch(error){}
+ }
+ function saveLayout(){
+  try{
+   const all={};
+   document.querySelectorAll('.panel[data-layout-id]').forEach(panel=>{
+    all[panel.dataset.layoutId]={
+     gx:parseFloat(panel.dataset.gx||'0'),gy:parseFloat(panel.dataset.gy||'0'),
+     gr:parseFloat(panel.dataset.gr||'0'),gs:parseFloat(panel.dataset.gs||'1'),
+     width:panel.style.width?panel.offsetWidth:null,
+     minHeight:panel.style.minHeight?panel.offsetHeight:null
+    };
+   });
+   localStorage.setItem(layoutStorageKey,JSON.stringify(all));
+  }catch(error){}
+ }
  function init(panel){
   if(panels.has(panel))return;
   panels.add(panel);
+  loadSavedLayout(panel);
   const title=panel.querySelector(':scope > .panel-title');
   if(!title)return;
   const grip=document.createElement('span');
@@ -1019,7 +1048,10 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
   });
   const finish=e=>{
    active.delete(e.pointerId);
-   if(![...active.values()].some(x=>x.panel===panel))panel.classList.remove('gravis-manipulating');
+   if(![...active.values()].some(x=>x.panel===panel)){
+    panel.classList.remove('gravis-manipulating');
+    saveLayout();
+   }
    start=null;
   };
   title.addEventListener('pointerup',finish);
@@ -1034,13 +1066,16 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
     panel.style.width=clamp(w+sx-ev.clientX,220,window.innerWidth-24)+'px';
     panel.style.minHeight=clamp(h+sy-ev.clientY,130,window.innerHeight-30)+'px';
    };
-   const done=()=>{grip.removeEventListener('pointermove',move);grip.removeEventListener('pointerup',done);grip.removeEventListener('pointercancel',done);};
+   const done=()=>{grip.removeEventListener('pointermove',move);grip.removeEventListener('pointerup',done);grip.removeEventListener('pointercancel',done);saveLayout();};
    grip.addEventListener('pointermove',move);
    grip.addEventListener('pointerup',done);
    grip.addEventListener('pointercancel',done);
   });
  }
- document.querySelectorAll('.panel').forEach(init);
+ document.querySelectorAll('.panel').forEach((panel,index)=>{
+  if(!panel.dataset.layoutId)panel.dataset.layoutId='panel-'+index;
+  init(panel);
+ });
 })();
 </script>
 
