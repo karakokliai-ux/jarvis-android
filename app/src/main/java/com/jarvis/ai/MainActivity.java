@@ -92,7 +92,7 @@ public class MainActivity extends Activity {
                 boolean providerReachable = response.optBoolean("providerReachable", false);
                 boolean modelAvailable = response.optBoolean("modelAvailable", false);
                 if (ready) {
-                    label = "● מנוע GRAVIS מחובר ומאומת";
+                    label = "● מנוע GRAVIS מחובר";
                     color = Color.rgb(80, 220, 160);
                 } else if (!configured) {
                     label = "● מפתח Groq לא מוגדר";
