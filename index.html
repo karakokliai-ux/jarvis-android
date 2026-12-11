@@ -119,8 +119,14 @@ footer{text-align:center;margin-top:20px;color:#477b8c;font:9px Orbitron,sans-se
 
 /* GRAVIS gesture controls */
 .panel{position:relative;transform:translate(var(--gx,0px),var(--gy,0px)) rotate(var(--gr,0deg)) scale(var(--gs,1));transform-origin:center center}
-.panel-title{touch-action:none;cursor:grab;user-select:none}
-.panel-title:active{cursor:grabbing}
+.panel-title{user-select:none}
+.gravis-deck-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.gravis-layout-toggle{font:600 11px Heebo,sans-serif;color:#b8f8ff;background:rgba(0,140,190,.16);border:1px solid rgba(0,225,255,.35);border-radius:8px;padding:7px 10px;min-height:34px;cursor:pointer;touch-action:manipulation}
+.gravis-layout-toggle[aria-pressed="true"]{background:rgba(0,210,255,.22);border-color:#00eaff;color:#fff}
+body.gravis-layout-mode .panel-title{touch-action:none;cursor:grab}
+body.gravis-layout-mode .panel-title:active{cursor:grabbing}
+body:not(.gravis-layout-mode) .gravis-resize{display:none}
+body.gravis-layout-mode .gravis-resize{display:block}
 .gravis-resize{position:absolute;left:5px;bottom:5px;width:20px;height:20px;border-left:2px solid rgba(0,234,255,.65);border-bottom:2px solid rgba(0,234,255,.65);border-radius:0 0 0 5px;touch-action:none;cursor:nwse-resize;z-index:4}
 .panel.gravis-manipulating{z-index:20;box-shadow:0 0 28px rgba(0,225,255,.22)}
 @media(max-width:520px){.panel-title{min-height:22px}.gravis-resize{width:24px;height:24px}}
@@ -240,7 +246,7 @@ footer{text-align:center;margin-top:20px;color:#477b8c;font:9px Orbitron,sans-se
 
 <section class="command-center">
  <div class="panel">
-  <div class="panel-title">GRAVIS // COMMAND DECK <span class="cc-tag">DRAG • PINCH • ROTATE</span></div>
+  <div class="panel-title gravis-deck-heading">GRAVIS // COMMAND DECK <button type="button" id="gravis-layout-toggle" class="gravis-layout-toggle" aria-pressed="false">🔒 סידור חלונות כבוי</button></div>
   <div class="cc-nav" role="tablist">
    <button class="active" data-cc-tab="overview">מרכז שליטה</button>
    <button data-cc-tab="agents">סוכנים</button>
@@ -944,6 +950,18 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
 (function(){
  const active=new Map();
  const panels=new WeakSet();
+ const toggle=document.getElementById('gravis-layout-toggle');
+ let layoutMode=false;
+ const setLayoutMode=enabled=>{
+  layoutMode=Boolean(enabled);
+  document.body.classList.toggle('gravis-layout-mode',layoutMode);
+  if(toggle){
+   toggle.setAttribute('aria-pressed',String(layoutMode));
+   toggle.textContent=layoutMode?'✋ סיום סידור חלונות':'🔒 סידור חלונות כבוי';
+  }
+ };
+ if(toggle)toggle.addEventListener('click',()=>setLayoutMode(!layoutMode));
+ setLayoutMode(false);
  const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
  const point=(e)=>({x:e.clientX,y:e.clientY});
  const distance=(a,b)=>Math.hypot(b.x-a.x,b.y-a.y);
@@ -974,6 +992,7 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
    panel.style.setProperty('--gs',v.s);
   }
   title.addEventListener('pointerdown',e=>{
+   if(!layoutMode)return;
    if(e.button!==undefined&&e.button!==0)return;
    e.preventDefault();
    title.setPointerCapture(e.pointerId);
@@ -1006,6 +1025,7 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
   title.addEventListener('pointerup',finish);
   title.addEventListener('pointercancel',finish);
   grip.addEventListener('pointerdown',e=>{
+   if(!layoutMode)return;
    e.preventDefault();e.stopPropagation();
    grip.setPointerCapture(e.pointerId);
    const rect=panel.getBoundingClientRect(), sx=e.clientX, sy=e.clientY;
