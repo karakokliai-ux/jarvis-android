@@ -519,13 +519,12 @@ function getGravisProfile(){
    const plan=preferences&&typeof preferences==='object'?preferences.vrtPlan:null;
    if(plan&&plan.symbol==='VRT'){
     const context='תוכנית מעקב השקעה שהמשתמש שמר (לא בוצעה רכישה): VRT / Vertiv Holdings; תקציב מתוכנן $1,500; אופק 3–5 שנים; סגנון balanced. פעימה 1: $525 (35%) כניסה ראשונית; פעימה 2: $525 (35%) לשקול בירידה של 5%–7% ממחיר הפעימה הראשונה ורק אם התזה העסקית נשמרת; פעימה 3: $450 (30%) לאחר הדוח הבא ורק אם התחזית נשמרת. אין הרשאת מסחר או חיבור לברוקר. אין לטעון שהמניה נרכשה. יש לבקש אישור נפרד לפני כל פעולה כספית. כללי עצירה: הורדת תחזיות, היחלשות מהותית בהזמנות או שינוי בתזה. נתוני מחיר חייבים להישלף מספק ולכלול זמן שליפה.';
-    safeProfile.notes=[typeof safeProfile.notes==='string'?safeProfile.notes.trim():'',context].filter(Boolean).join('\\n\\n');
+    safeProfile.notes=[typeof safeProfile.notes==='string'?safeProfile.notes.trim():'',context].filter(Boolean).join('\n\n');
    }
    return safeProfile;
   }catch(error){return {};}
  }
-}
-document.getElementById('gravis-health-refresh')?.addEventListener('click',checkServiceStatus);
+ document.getElementById('gravis-health-refresh')?.addEventListener('click',checkServiceStatus);
 
 async function speak(text){
  if(!text)return;
@@ -1380,6 +1379,8 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
 })();
 </script>
 
+
+
 <script>
 (function(){
  const save=document.getElementById('vrt-save-plan');
@@ -1416,7 +1417,7 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
    const q=data.quote;
    quoteStatus.textContent='VRT: 
 </html>
-+Number(q.current).toFixed(2)+' · שינוי '+(q.changePercent>0?'+':'')+Number(q.changePercent).toFixed(2)+'% · נשלף '+new Date(data.retrievedAt).toLocaleString('he-IL')+' · '+data.provider;
++Number(q.current).toFixed(2)+' | שינוי '+(q.changePercent>0?'+':'')+Number(q.changePercent).toFixed(2)+'% | נשלף '+new Date(data.retrievedAt).toLocaleString('he-IL')+' | '+data.provider;
   }catch(error){quoteStatus.textContent='לא ניתן לאמת מחיר כרגע: '+error.message;}
   finally{refresh.disabled=false;}
  });
