@@ -6,6 +6,8 @@ const BASE_URL = "https://datawise.tase.co.il";
 
 const ROUTES = {
   companies: "/v1/basic-securities/companies-list",
+  "trading-codes": "/v1/basic-securities/trading-code-list",
+  "security-types": "/v1/basic-securities/securities-types",
   indices: "/api/v2/basic-indices/indices-list",
   "index-rate": "/v1/tase-indices-online-data/last-rate",
   "index-intraday": "/v1/tase-indices-online-data/intraday",
@@ -14,6 +16,8 @@ const ROUTES = {
 
 const REQUIRED_PRODUCTS = {
   companies: "Securities - Basic",
+  "trading-codes": "Securities - Basic",
+  "security-types": "Securities - Basic",
   indices: "Indices - Basic",
   "index-rate": "TASE Indices Online Data",
   "index-intraday": "TASE Indices Online Data",
@@ -88,9 +92,19 @@ export async function fetchTaseData(type = "market", params = {}) {
   });
 
   if (!response.ok) {
+    const providerBody = await response.text().catch(() => "");
+    let providerCode = "";
+    try {
+      const parsed = JSON.parse(providerBody);
+      const candidate = parsed?.detail?.code || parsed?.code || parsed?.error?.code;
+      if (typeof candidate === "string") providerCode = candidate.slice(0, 80);
+    } catch {
+      // Do not expose provider response bodies; retain only a bounded error code.
+    }
     const error = new Error("TASE Data Hub request failed");
     error.code = "TASE_REQUEST_FAILED";
     error.status = response.status;
+    error.providerCode = providerCode;
     throw error;
   }
 
@@ -142,10 +156,18 @@ export default async function handler(req, res) {
             : "TASE API rate limit reached",
         code: "TASE_REQUEST_FAILED",
         dataType: normalizedType,
-        requiredProduct: REQUIRED_PRODUCTS[normalizedType] || null
+        requiredProduct: REQUIRED_PRODUCTS[normalizedType] || null,
+        providerCode: error.providerCode || null
       });
     }
-    console.error("GRAVIS TASE API error:", error.code || error.name || "UnknownError");
-    return res.status(502).json({ error: "TASE Data Hub is temporarily unavailable" });
+    console.error("GRAVIS TASE API error:", error.code || error.name || "UnknownError", error.status || "");
+    return res.status(502).json({
+      error: "TASE Data Hub is temporarily unavailable",
+      code: "TASE_REQUEST_FAILED",
+      dataType: requestedType,
+      providerStatus: error.status || null,
+      providerCode: error.providerCode || null,
+      requiredProduct: REQUIRED_PRODUCTS[requestedType] || null
+    });
   }
 }
