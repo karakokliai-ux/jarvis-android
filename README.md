@@ -8,7 +8,7 @@ Hebrew-first personal assistant with a Vercel-hosted web interface and an Androi
 - Vercel server-side chat endpoint using Groq. Client-supplied system messages are discarded; the server owns the assistant policy.
 - Official Bank of Israel representative USD/ILS and EUR/ILS rates via `/api/market`. The chat endpoint attempts to fetch these rates when the latest user message asks about exchange rates. These are representative rates, not live trading quotes.
 - Finnhub integration for general market news, symbol search, company profiles/basic financial metrics, and US stock quotes via `/api/finance`. Production was checked successfully with a live VRT quote on 2026-12-11; coverage and real-time entitlements remain exchange/subscription dependent.
-- TASE Data Hub integration is active for index lists and index-rate snapshots via `/api/tase?type=indices` and `/api/tase?type=index-rate`. Production index-list and index-rate requests succeeded on 2026-12-11. This does not yet establish single-stock quote coverage; the `companies` route returned a server error during validation and needs further repair.
+- TASE Data Hub integration is active for index lists and index-rate snapshots via `/api/tase?type=indices` and `/api/tase?type=index-rate`. Production index-list and index-rate requests succeeded on 2026-12-11. The `companies` route returned a server error during validation. A follow-up branch adds `/api/tase?type=trading-codes` and a searchable company/security reference-data panel, plus safer provider-status diagnostics; these changes are pending CI and production verification. Securities - Basic reference lists are not stock-price quotes. Single-security quote coverage requires a suitable TASE market-price product and an approved subscription.
 - Seven specialist roles plus a coordinator through `POST /api/agents`. This is an on-demand workflow exposed in the agent-council UI, not a continuously running background team.
 - Android launcher is `WebShellActivity`, loading the production web app in a restricted WebView.
 - Android native Hebrew speech recognition and device text-to-speech bridge.
@@ -28,7 +28,7 @@ Hebrew-first personal assistant with a Vercel-hosted web interface and an Androi
 - Explicit in-chat commands such as `הפעל את מועצת שבעת הסוכנים ובדוק...` route to the seven-agent endpoint; ordinary chat messages do not trigger the council.
 - No always-listening wake word or clap activation.
 - Finnhub provides live/entitled US quote and news endpoints; TASE index data is verified, but individual Israeli-security quote coverage is not yet verified. Do not claim full Israeli stock coverage until security-list and quote endpoints pass production tests.
-- ElevenLabs cloud voice is currently blocked: production `/api/voices` returned provider `400 invalid_api_key` on 2026-12-11, and health reports cloud voice as not configured (the API key must be replaced with a valid key and a `ELEVENLABS_VOICE_ID` must be set). Android device TTS is the fallback.
+- ElevenLabs cloud voice is currently blocked: production `/api/voices` returned provider `400 invalid_api_key` on 2026-12-11, and health reports cloud voice as not configured (the API key must be replaced with a valid key and a `ELEVENLABS_VOICE_ID` must be set). The secret cannot be repaired in code; a new valid provider key and a selected voice ID are required. Android device TTS is the fallback.
 - Gesture controls are currently browser-panel pointer gestures; they are not camera-based hand tracking.
 
 ## Important endpoints
