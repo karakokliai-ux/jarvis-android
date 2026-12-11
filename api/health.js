@@ -18,7 +18,7 @@ export default async function handler(req, res) {
   const marketNewsConfigured = Boolean(process.env.FINNHUB_API_KEY);
   const taseConfigured = Boolean(process.env.TASE_API_KEY);
   const secUserAgent = process.env.SEC_USER_AGENT || "";
-  const secConfigured = /\\S+\\s+\\S+@\\S+\\.\\S+/.test(secUserAgent);
+  const secConfigured = /\S+\s+\S+@\S+\.\S+/.test(secUserAgent);
 
   if (!apiKey) {
     return res.status(503).json({
@@ -52,9 +52,9 @@ export default async function handler(req, res) {
         modelAvailable: false,
         voiceConfigured,
         cloudMemoryConfigured,
-        marketNewsConfigured,
-      taseConfigured,
-      secConfigured
+          marketNewsConfigured,
+        taseConfigured,
+        secConfigured
       });
     }
 
