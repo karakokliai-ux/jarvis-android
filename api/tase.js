@@ -36,7 +36,7 @@ function buildRequest(type, params = {}) {
     route = `/v1/basic-securities/trade-securities-list/${year}/${month}/${day}`;
   }
   if (normalizedType === "delisted-securities") {
-    if (!/^\\d{4}$/.test(String(params.year ?? ""))) throw invalid("year must be YYYY");
+    if (!/^\d{4}$/.test(String(params.year ?? ""))) throw invalid("year must be YYYY");
     if (!/^(0?[1-9]|1[0-2])$/.test(String(params.month ?? ""))) throw invalid("month must be 1–12");
     route = `/v1/basic-securities/delisted-securities-list/${params.year}/${String(params.month).padStart(2, "0")}`;
   }
