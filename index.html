@@ -1190,8 +1190,14 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
    if(query)params.set('search',query);
    if(loadMore&&nextPageToken)params.set('page_token',nextPageToken);
    const response=await fetch('/api/voices'+(params.toString()?'?'+params.toString():''),{method:'GET',cache:'no-store'});
-   const data=await response.json();
-   if(!response.ok)throw new Error(data.error||'שגיאה בטעינת הקולות');
+   let data={};
+   try{data=await response.json();}catch(e){data={};}
+   if(!response.ok){
+    if(data.code==='ELEVENLABS_KEY_MISSING')throw new Error('מפתח ElevenLabs חסר בהגדרות השרת.');
+    if(data.code==='ELEVENLABS_VOICE_DISCOVERY_FAILED')throw new Error('ElevenLabs דחה את הבקשה (HTTP '+(data.providerStatus||response.status)+'). בדוק הרשאות API ומכסת חשבון.');
+    if(data.code==='ELEVENLABS_VOICE_DISCOVERY_TIMEOUT')throw new Error('השרת של ElevenLabs לא הגיב בזמן. נסה שוב.');
+    throw new Error(data.error||'שגיאת שרת (HTTP '+response.status+').');
+   }
    if(!Array.isArray(data.voices))throw new Error('מבנה תשובה לא תקין');
    data.voices.forEach(renderVoice);
    voiceCount+=data.voices.length;
@@ -1212,7 +1218,10 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
     loadMoreButton.hidden=true;
    }
   }catch(error){
-   status.textContent='טעינת ספריית הקולות נכשלה: '+error.message;
+   const message=error instanceof TypeError
+    ?'לא ניתן להגיע לשרת GRAVIS כרגע. בדוק חיבור רשת ונסה שוב.'
+    :error.message;
+   status.textContent='טעינת ספריית הקולות נכשלה: '+message;
   }finally{
    searchButton.disabled=false;
    if(loadMoreButton)loadMoreButton.disabled=false;
