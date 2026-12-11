@@ -262,7 +262,8 @@ footer{text-align:center;margin-top:20px;color:#477b8c;font:9px Orbitron,sans-se
      <div class="cc-tile"><strong>AI CORE</strong><p id="health-ai">בודק...</p></div>
      <div class="cc-tile"><strong>ELEVENLABS</strong><p id="health-voice">בודק...</p></div>
      <div class="cc-tile"><strong>CLOUD MEMORY</strong><p id="health-memory">בודק...</p></div>
-     <div class="cc-tile"><strong>GLOBAL MARKETS</strong><p id="health-market">בודק...</p></div>
+     <div class="cc-tile"><strong>FINNHUB / GLOBAL MARKETS</strong><p id="health-market">בודק...</p></div>
+     <div class="cc-tile"><strong>TASE DATA HUB</strong><p id="health-tase">בודק...</p></div>
     </div>
     <div class="cc-actions"><button type="button" id="gravis-health-refresh">בדוק חיבורים מחדש</button></div>
    </div>
@@ -550,7 +551,7 @@ async function checkServiceStatus(){
   el.style.color=ok?'#57ffb2':'#ffc66b';
  };
  if(refresh)refresh.disabled=true;
- ['health-ai','health-voice','health-memory','health-market'].forEach(id=>{
+ ['health-ai','health-voice','health-memory','health-market','health-tase'].forEach(id=>{
   const el=$(id);if(el){el.textContent='בודק...';el.style.color='#83aebc';}
  });
  try{
@@ -563,7 +564,9 @@ async function checkServiceStatus(){
   setHealth('health-memory',Boolean(data.cloudMemoryConfigured),
    'Supabase מוגדר · נדרשת התחברות','סנכרון ענן לא מוגדר');
   setHealth('health-market',Boolean(data.marketNewsConfigured),
-   'Finnhub מוגדר','חדשות ושערי מניות לא מוגדרים');
+   'מפתח Finnhub מוגדר · גישה בפועל לא נבדקה','מפתח Finnhub לא מוגדר');
+  setHealth('health-tase',Boolean(data.taseConfigured),
+   'מפתח TASE מוגדר · הרשאת מוצר/שליפה לא נבדקה','מפתח TASE לא מוגדר');
   if(response.ok&&data.ok){
    setStatus(data.voiceConfigured?'SERVICE READY':'AI READY • DEVICE VOICE',data.voiceConfigured?'#57ffb2':'#ffc66b');
    $('system').textContent='READY';
@@ -574,7 +577,7 @@ async function checkServiceStatus(){
    $('coreLabel').textContent='SERVICE DIAGNOSTICS';
   }
  }catch(error){
-  ['health-ai','health-voice','health-memory','health-market'].forEach(id=>setHealth(id,false,'','לא ניתן לבדוק כרגע'));
+  ['health-ai','health-voice','health-memory','health-market','health-tase'].forEach(id=>setHealth(id,false,'','לא ניתן לבדוק כרגע'));
   setStatus('OFFLINE','#ff7777');
   $('system').textContent='OFFLINE';
   $('coreLabel').textContent='NO CONNECTION';
