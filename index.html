@@ -952,16 +952,62 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
  const panels=new WeakSet();
  const toggle=document.getElementById('gravis-layout-toggle');
  let layoutMode=false;
- const setLayoutMode=enabled=>{
-  layoutMode=Boolean(enabled);
-  document.body.classList.toggle('gravis-layout-mode',layoutMode);
+ let editSnapshot=null;
+ let actionButtons=null;
+ const panels=()=>[...document.querySelectorAll('.panel[data-layout-id]')];
+ function snapshotLayout(){
+  return panels().map(panel=>({panel,style:panel.getAttribute('style'),dataset:{gx:panel.dataset.gx,gy:panel.dataset.gy,gr:panel.dataset.gr,gs:panel.dataset.gs}}));
+ }
+ function restoreSnapshot(snapshot){
+  (snapshot||[]).forEach(item=>{
+   if(item.style===null)item.panel.removeAttribute('style');else item.panel.setAttribute('style',item.style);
+   ['gx','gy','gr','gs'].forEach(key=>{
+    if(item.dataset[key]===undefined)delete item.panel.dataset[key];else item.panel.dataset[key]=item.dataset[key];
+   });
+  });
+ }
+ function clearLayout(){
+  panels().forEach(panel=>{
+   ['--gx','--gy','--gr','--gs'].forEach(key=>panel.style.removeProperty(key));
+   ['width','min-height'].forEach(key=>panel.style.removeProperty(key));
+   ['gx','gy','gr','gs'].forEach(key=>delete panel.dataset[key]);
+  });
+  localStorage.removeItem(layoutStorageKey);
+ }
+ function finishEditing(save){
+  if(!layoutMode)return;
+  if(save)saveLayout();else restoreSnapshot(editSnapshot);
+  editSnapshot=null;
+  layoutMode=false;
+  document.body.classList.remove('gravis-layout-mode');
+  if(toggle){toggle.setAttribute('aria-pressed','false');toggle.textContent='🔒 סידור חלונות כבוי';}
+  actionButtons?.remove();actionButtons=null;
+ }
+ function beginEditing(){
+  if(layoutMode)return;
+  editSnapshot=snapshotLayout();
+  layoutMode=true;
+  document.body.classList.add('gravis-layout-mode');
+  if(toggle){toggle.setAttribute('aria-pressed','true');toggle.textContent='✋ מצב סידור פעיל';}
   if(toggle){
-   toggle.setAttribute('aria-pressed',String(layoutMode));
-   toggle.textContent=layoutMode?'✋ סיום סידור חלונות':'🔒 סידור חלונות כבוי';
+   actionButtons=document.createElement('span');
+   actionButtons.className='gravis-layout-actions';
+   actionButtons.style.cssText='display:inline-flex;gap:6px;flex-wrap:wrap';
+   const make=(label,handler)=>{
+    const b=document.createElement('button');b.type='button';b.className='gravis-layout-toggle';b.textContent=label;b.addEventListener('click',handler);actionButtons.appendChild(b);return b;
+   };
+   make('💾 שמור',()=>finishEditing(true));
+   make('↩ בטל',()=>finishEditing(false));
+   make('איפוס לברירת מחדל',()=>{
+    clearLayout();
+    editSnapshot=snapshotLayout();
+    finishEditing(true);
+   });
+   toggle.insertAdjacentElement('afterend',actionButtons);
   }
- };
- if(toggle)toggle.addEventListener('click',()=>setLayoutMode(!layoutMode));
- setLayoutMode(false);
+ }
+ if(toggle)toggle.addEventListener('click',beginEditing);
+ if(toggle){toggle.setAttribute('aria-pressed','false');toggle.textContent='🔒 סידור חלונות כבוי';}
  const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
  const point=(e)=>({x:e.clientX,y:e.clientY});
  const distance=(a,b)=>Math.hypot(b.x-a.x,b.y-a.y);
@@ -1050,7 +1096,6 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
    active.delete(e.pointerId);
    if(![...active.values()].some(x=>x.panel===panel)){
     panel.classList.remove('gravis-manipulating');
-    saveLayout();
    }
    start=null;
   };
@@ -1066,7 +1111,7 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
     panel.style.width=clamp(w+sx-ev.clientX,220,window.innerWidth-24)+'px';
     panel.style.minHeight=clamp(h+sy-ev.clientY,130,window.innerHeight-30)+'px';
    };
-   const done=()=>{grip.removeEventListener('pointermove',move);grip.removeEventListener('pointerup',done);grip.removeEventListener('pointercancel',done);saveLayout();};
+   const done=()=>{grip.removeEventListener('pointermove',move);grip.removeEventListener('pointerup',done);grip.removeEventListener('pointercancel',done);};
    grip.addEventListener('pointermove',move);
    grip.addEventListener('pointerup',done);
    grip.addEventListener('pointercancel',done);
