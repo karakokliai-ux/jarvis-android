@@ -512,19 +512,101 @@ function persistChatHistory(){
 }
 
 function getGravisProfile(){
-  try{
-   const profile=JSON.parse(localStorage.getItem('gravis_profile')||'{}');
-   const safeProfile=profile&&typeof profile==='object'&&!Array.isArray(profile)?{...profile}:{};
-   const preferences=JSON.parse(localStorage.getItem('gravis_preferences')||'{}');
-   const plan=preferences&&typeof preferences==='object'?preferences.vrtPlan:null;
-   if(plan&&plan.symbol==='VRT'){
-    const context='תוכנית מעקב השקעה שהמשתמש שמר (לא בוצעה רכישה): VRT / Vertiv Holdings; תקציב מתוכנן $1,500; אופק 3–5 שנים; סגנון balanced. פעימה 1: $525 (35%) כניסה ראשונית; פעימה 2: $525 (35%) לשקול בירידה של 5%–7% ממחיר הפעימה הראשונה ורק אם התזה העסקית נשמרת; פעימה 3: $450 (30%) לאחר הדוח הבא ורק אם התחזית נשמרת. אין הרשאת מסחר או חיבור לברוקר. אין לטעון שהמניה נרכשה. יש לבקש אישור נפרד לפני כל פעולה כספית. כללי עצירה: הורדת תחזיות, היחלשות מהותית בהזמנות או שינוי בתזה. נתוני מחיר חייבים להישלף מספק ולכלול זמן שליפה.';
-    safeProfile.notes=[typeof safeProfile.notes==='string'?safeProfile.notes.trim():'',context].filter(Boolean).join('\n\n');
-   }
-   return safeProfile;
-  }catch(error){return {};}
+ try{
+  const profile=JSON.parse(localStorage.getItem('gravis_profile')||'{}');
+  const safeProfile=profile&&typeof profile==='object'&&!Array.isArray(profile)?{...profile}:{};
+  const preferences=JSON.parse(localStorage.getItem('gravis_preferences')||'{}');
+  const plan=preferences&&typeof preferences==='object'?preferences.vrtPlan:null;
+  if(plan&&plan.symbol==='VRT'){
+   const context='תוכנית מעקב השקעה שהמשתמש שמר (לא בוצעה רכישה): VRT / Vertiv Holdings; תקציב מתוכנן $1,500; אופק 3–5 שנים; סגנון balanced. פעימה 1: $525 (35%) כניסה ראשונית; פעימה 2: $525 (35%) לשקול בירידה של 5%–7% ממחיר הפעימה הראשונה ורק אם התזה העסקית נשמרת; פעימה 3: $450 (30%) לאחר הדוח הבא ורק אם התחזית נשמרת. אין הרשאת מסחר או חיבור לברוקר. אין לטעון שהמניה נרכשה. יש לבקש אישור נפרד לפני כל פעולה כספית. כללי עצירה: הורדת תחזיות, היחלשות מהותית בהזמנות או שינוי בתזה. נתוני מחיר חייבים להישלף מספק ולכלול זמן שליפה.';
+   safeProfile.notes=[typeof safeProfile.notes==='string'?safeProfile.notes.trim():'',context].filter(Boolean).join('\\n\\n');
+  }
+  return safeProfile;
+ }catch(error){return {};}
+}
+
+function detectAppLaunchCommand(text){
+ const commands=[
+  {pattern:/^(?:ג'?רביס[, ]*)?(?:פתח|תפתח)\s+(?:את\s+)?(?:הטלפון|טלפון)$/i,packageName:'com.samsung.android.dialer',label:'טלפון'},
+  {pattern:/^(?:ג'?רביס[, ]*)?(?:פתח|תפתח)\s+(?:את\s+)?(?:הודעות|ההודעות)$/i,packageName:'com.samsung.android.messaging',label:'הודעות'},
+  {pattern:/^(?:ג'?רביס[, ]*)?(?:פתח|תפתח)\s+(?:את\s+)?(?:וואטסאפ|ווטסאפ|whatsapp)$/i,packageName:'com.whatsapp',label:'WhatsApp'},
+  {pattern:/^(?:ג'?רביס[, ]*)?(?:פתח|תפתח)\s+(?:את\s+)?(?:היומן|יומן)$/i,packageName:'com.google.android.calendar',label:'יומן'},
+  {pattern:/^(?:ג'?רביס[, ]*)?(?:פתח|תפתח)\s+(?:את\s+)?(?:המפות|מפות|google maps)$/i,packageName:'com.google.android.apps.maps',label:'מפות'},
+  {pattern:/^(?:ג'?רביס[, ]*)?(?:פתח|תפתח)\s+(?:את\s+)?(?:ההגדרות|הגדרות)$/i,packageName:'com.android.settings',label:'הגדרות'}
+ ];
+ return commands.find(command=>command.pattern.test(text.trim()))||null;
+}
+
+function restoreChatHistory(){
+ try{
+  const history=JSON.parse(localStorage.getItem('gravis_chat_history')||'[]');
+  if(!Array.isArray(history))return;
+  const valid=history.filter(message=>message&&
+   (message.role==='user'||message.role==='assistant')&&
+   typeof message.content==='string'&&message.content.length>0&&message.content.length<=12000
+  ).slice(-30);
+  if(!valid.length)return;
+  conversation.push(...valid);
+  $('messages').replaceChildren();
+  valid.forEach(message=>addMessage(message.content,message.role==='user'?'user':'ai'));
+ }catch(error){}
+}
+
+window.gravisReplaceChatHistory=function(history){
+ const valid=Array.isArray(history)?history.filter(message=>message&&
+  (message.role==='user'||message.role==='assistant')&&
+  typeof message.content==='string'&&message.content.length>0&&message.content.length<=12000
+ ).slice(-30):[];
+ conversation.splice(1);
+ conversation.push(...valid);
+ $('messages').replaceChildren();
+ if(valid.length)valid.forEach(message=>addMessage(message.content,message.role==='user'?'user':'ai'));
+ else addMessage('שלום. אני GRAVIS. הממשק מוכן לפקודה שלך.','ai');
+ persistChatHistory();
+};
+
+// Check cloud service readiness independently from an active chat session.
+async function checkServiceStatus(){
+ const refresh=document.getElementById('gravis-health-refresh');
+ const setHealth=(id,ok,readyText,missingText)=>{
+  const el=$(id);if(!el)return;
+  el.textContent=ok?readyText:missingText;
+  el.style.color=ok?'#57ffb2':'#ffc66b';
+ };
+ if(refresh)refresh.disabled=true;
+ ['health-ai','health-voice','health-memory','health-market'].forEach(id=>{
+  const el=$(id);if(el){el.textContent='בודק...';el.style.color='#83aebc';}
+ });
+ try{
+  const response=await fetch('/api/health',{method:'GET',cache:'no-store'});
+  const data=await response.json().catch(()=>({}));
+  setHealth('health-ai',Boolean(data.configured&&data.providerReachable&&data.modelAvailable),
+   'מחובר · '+(data.model||'מודל זמין'),'לא זמין או לא הוגדר');
+  setHealth('health-voice',Boolean(data.voiceConfigured),
+   'ElevenLabs מוגדר','נדרש API key וגם Voice ID');
+  setHealth('health-memory',Boolean(data.cloudMemoryConfigured),
+   'Supabase מוגדר · נדרשת התחברות','סנכרון ענן לא מוגדר');
+  setHealth('health-market',Boolean(data.marketNewsConfigured),
+   'Finnhub מוגדר','חדשות ושערי מניות לא מוגדרים');
+  if(response.ok&&data.ok){
+   setStatus(data.voiceConfigured?'SERVICE READY':'AI READY • DEVICE VOICE',data.voiceConfigured?'#57ffb2':'#ffc66b');
+   $('system').textContent='READY';
+   $('coreLabel').textContent='AWAITING COMMAND';
+  }else{
+   setStatus('SERVICE PARTIAL / UNAVAILABLE','#ffc66b');
+   $('system').textContent='CHECK STATUS';
+   $('coreLabel').textContent='SERVICE DIAGNOSTICS';
+  }
+ }catch(error){
+  ['health-ai','health-voice','health-memory','health-market'].forEach(id=>setHealth(id,false,'','לא ניתן לבדוק כרגע'));
+  setStatus('OFFLINE','#ff7777');
+  $('system').textContent='OFFLINE';
+  $('coreLabel').textContent='NO CONNECTION';
+ }finally{
+  if(refresh)refresh.disabled=false;
  }
- document.getElementById('gravis-health-refresh')?.addEventListener('click',checkServiceStatus);
+}
+document.getElementById('gravis-health-refresh')?.addEventListener('click',checkServiceStatus);
 
 async function speak(text){
  if(!text)return;
