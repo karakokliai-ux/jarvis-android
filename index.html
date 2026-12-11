@@ -849,7 +849,7 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
    const completed=Number.isInteger(data.successfulAgents)?data.successfulAgents:0;
    const total=Number.isInteger(data.totalAgents)?data.totalAgents:7;
    const failed=Array.isArray(data.failedAgents)?data.failedAgents:[];
-   const councilStatus='\\n\\n— מועצה: '+completed+'/'+total+' סוכנים השלימו בהצלחה'+
+   const councilStatus='\n\n— מועצה: '+completed+'/'+total+' סוכנים השלימו בהצלחה'+
     (failed.length?' | לא הושלמו: '+failed.join(', '):' | כל הסוכנים הושלמו');
    output.textContent=data.result+councilStatus;
   }catch(error){output.textContent='לא ניתן להשלים את הניתוח: '+error.message}
