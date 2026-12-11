@@ -1393,7 +1393,11 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
  function savePlan(){const prefs=readPreferences();prefs.vrtPlan=plan;localStorage.setItem('gravis_preferences',JSON.stringify(prefs));window.gravisScheduleCloudSync?.();planStatus.textContent='תוכנית VRT נשמרה ב-GRAVIS במכשיר זה. אם חשבון הענן מחובר, היא תיכלל בסנכרון.';}
  save.addEventListener('click',savePlan);
  const existing=readPreferences().vrtPlan;
- planStatus.textContent=existing&&existing.symbol==='VRT'?'נמצאה תוכנית VRT שמורה ב-GRAVIS. מצב: תוכנית בלבד, ללא רכישה.':'לחץ ״שמור תוכנית ב-GRAVIS״ כדי להוסיף את VRT לרשימת המעקב.';
+ if(existing&&existing.symbol==='VRT'){
+  planStatus.textContent='נמצאה תוכנית VRT שמורה ב-GRAVIS. מצב: תוכנית בלבד, ללא רכישה.';
+ }else{
+  savePlan();
+ }
  refresh.addEventListener('click',async()=>{
   refresh.disabled=true;quoteStatus.textContent='שולף ציטוט VRT מ-Finnhub...';
   try{
