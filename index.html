@@ -1388,25 +1388,12 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
  const planStatus=document.getElementById('vrt-plan-status');
  const quoteStatus=document.getElementById('vrt-quote-status');
  if(!save||!refresh||!planStatus||!quoteStatus)return;
- const plan={symbol:'VRT',company:'Vertiv Holdings',currency:'USD',budget:1500,horizonYears:'3–5',style:'balanced',
-  tranches:[{amount:525,percent:35,condition:'כניסה ראשונית'},{amount:525,percent:35,condition:'ירידה של 5%–7% ממחיר הפעימה הראשונה, אם התזה נשמרת'},{amount:450,percent:30,condition:'לאחר הדוח הבא, אם התחזית נשמרת'}],
-  status:'planned_not_purchased',updatedAt:new Date().toISOString()};
- function readPreferences(){
-  try{const p=JSON.parse(localStorage.getItem('gravis_preferences')||'{}');return p&&typeof p==='object'&&!Array.isArray(p)?p:{};}catch(e){return {};}
- }
- function savePlan(){
-  const prefs=readPreferences();prefs.vrtPlan=plan;
-  localStorage.setItem('gravis_preferences',JSON.stringify(prefs));
-  window.gravisScheduleCloudSync?.();
-  planStatus.textContent='תוכנית VRT נשמרה ב-GRAVIS במכשיר זה. אם חשבון הענן מחובר, היא תיכלל בסנכרון.';
- }
+ const plan={symbol:'VRT',company:'Vertiv Holdings',currency:'USD',budget:1500,horizonYears:'3–5',style:'balanced',tranches:[{amount:525,percent:35,condition:'כניסה ראשונית'},{amount:525,percent:35,condition:'ירידה של 5%–7% ממחיר הפעימה הראשונה, אם התזה נשמרת'},{amount:450,percent:30,condition:'לאחר הדוח הבא, אם התחזית נשמרת'}],status:'planned_not_purchased',updatedAt:new Date().toISOString()};
+ function readPreferences(){try{const p=JSON.parse(localStorage.getItem('gravis_preferences')||'{}');return p&&typeof p==='object'&&!Array.isArray(p)?p:{};}catch(e){return {};}}
+ function savePlan(){const prefs=readPreferences();prefs.vrtPlan=plan;localStorage.setItem('gravis_preferences',JSON.stringify(prefs));window.gravisScheduleCloudSync?.();planStatus.textContent='תוכנית VRT נשמרה ב-GRAVIS במכשיר זה. אם חשבון הענן מחובר, היא תיכלל בסנכרון.';}
  save.addEventListener('click',savePlan);
  const existing=readPreferences().vrtPlan;
- if(existing&&existing.symbol==='VRT'){
-  planStatus.textContent='נמצאה תוכנית VRT שמורה ב-GRAVIS. מצב: תוכנית בלבד, ללא רכישה.';
- }else{
-  planStatus.textContent='לחץ ״שמור תוכנית ב-GRAVIS״ כדי להוסיף את VRT לרשימת המעקב.';
- }
+ planStatus.textContent=existing&&existing.symbol==='VRT'?'נמצאה תוכנית VRT שמורה ב-GRAVIS. מצב: תוכנית בלבד, ללא רכישה.':'לחץ ״שמור תוכנית ב-GRAVIS״ כדי להוסיף את VRT לרשימת המעקב.';
  refresh.addEventListener('click',async()=>{
   refresh.disabled=true;quoteStatus.textContent='שולף ציטוט VRT מ-Finnhub...';
   try{
@@ -1415,9 +1402,7 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
    if(!response.ok)throw new Error(data.error||'ספק הנתונים אינו זמין');
    if(!data.available||!data.quote)throw new Error('לא התקבל ציטוט זמין עבור VRT');
    const q=data.quote;
-   quoteStatus.textContent='VRT: 
-</html>
-+Number(q.current).toFixed(2)+' | שינוי '+(q.changePercent>0?'+':'')+Number(q.changePercent).toFixed(2)+'% | נשלף '+new Date(data.retrievedAt).toLocaleString('he-IL')+' | '+data.provider;
+   quoteStatus.textContent='VRT: $'+Number(q.current).toFixed(2)+' | שינוי '+(q.changePercent>0?'+':'')+Number(q.changePercent).toFixed(2)+'% | נשלף '+new Date(data.retrievedAt).toLocaleString('he-IL')+' | '+data.provider;
   }catch(error){quoteStatus.textContent='לא ניתן לאמת מחיר כרגע: '+error.message;}
   finally{refresh.disabled=false;}
  });
