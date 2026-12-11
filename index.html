@@ -676,6 +676,7 @@ async function sendMessage(){
 
   loading.remove();
   conversation.push({role:'assistant',content:answer});
+  persistChatHistory();
   addMessage(answer,'ai');
   speak(answer);
 
