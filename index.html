@@ -260,7 +260,7 @@ body.gravis-layout-mode .gravis-resize{display:block}
     <div class="cc-tile"><strong>CORE INTELLIGENCE</strong><p>מנוע השיחה המרכזי מחובר ל-Groq דרך שרת GRAVIS. היסטוריית השיחה נשמרת מקומית בדפדפן; סנכרון ענן ממתין לחיבור Supabase.</p><span class="cc-tag">CLOUD MODEL</span></div>
     <div class="cc-tile"><strong>VOICE INTERFACE</strong><p>זיהוי קולי בדפדפן ודיבור מקומי זמינים בהתאם לתמיכת המכשיר. קול ElevenLabs תלוי בהגדרת מפתח ומזהה קול.</p><span class="cc-tag">PARTIAL CONNECTION</span></div>
     <div class="cc-tile"><strong>MISSION CONTROL</strong><p>לוח משימות מקומי לניהול היעדים והשלבים של GRAVIS.</p><span class="cc-tag">LOCAL WORKSPACE</span></div>
-    <div class="cc-tile"><strong>SECURITY GATE</strong><p>אימות Android מחייב לפני פתיחת אפליקציות, חייגן, טיוטת SMS וטיוטת אירוע ביומן. המערכת אינה שולחת הודעה או שומרת אירוע אוטומטית.</p><span class="cc-tag">DEVICE APPROVAL REQUIRED</span></div>
+    <div class="cc-tile"><strong>SECURITY GATE</strong><p>תכנון אבטחה: פעולות Android רגישות יחייבו אישור. כרגע אין חיבור מלא בין מנגנון האישור לבין ביצוע פעולות במכשיר.</p><span class="cc-tag">DEVICE APPROVAL REQUIRED</span></div>
    </div>
    <div class="cc-tile cc-wide" style="margin-top:10px">
     <strong>LIVE SERVICE DIAGNOSTICS</strong>
@@ -296,12 +296,12 @@ body.gravis-layout-mode .gravis-resize{display:block}
   <div class="cc-view" id="cc-safety">
    <div class="cc-tile">
     <strong>ACTION APPROVAL PREVIEW</strong>
-    <p>באפליקציית Android קיים אימות מערכת באמצעות טביעת אצבע או נעילת המכשיר ורישום מקומי מוצפן. כרגע זהו אישור בדיקה בלבד ואינו מפעיל פעולה חיצונית.</p>
+    <p>קיים מנגנון בדיקה מקומי לאישור חד-פעמי. הוא עדיין אינו משתמש בטביעת אצבע, אינו כותב יומן מוצפן ואינו מפעיל פעולה חיצונית.</p>
     <input class="cc-input" id="cc-action" placeholder="לדוגמה: שלח הודעה ל...">
     <div class="cc-actions"><button id="cc-preview">הצג בקשת אישור</button></div>
     <div id="cc-approval-result" class="cc-note">אין פעולות ממתינות.</div>
    </div>
-   <p class="cc-note">אימות Android משתמש ב-BiometricPrompt (טביעת אצבע/נעילת מכשיר) וביומן אירועים מקומי מוצפן. האישור אינו מחובר עדיין לביצוע פעולות Android. זיהוי קול אישי נגד התחזות ואימות מול שרת עדיין אינם מחוברים.</p>
+   <p class="cc-note">מנגנון האישור הנוכחי הוא בדיקת תוכנה מקומית בלבד. BiometricPrompt, יומן אירועים מוצפן, אימות קולי נגד התחזות וחיבור האישור לביצוע פעולות Android עדיין לא מומשו.</p>
   </div>
   <div class="cc-view" id="cc-finance">
    <div class="cc-grid">
