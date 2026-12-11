@@ -111,14 +111,14 @@ export default async function handler(req, res) {
   }
   if (!enforceRateLimit(req, res, { scope: "tase", limit: 20, windowMs: 60000 })) return;
 
+  const requestedType = String(req.query?.type || "market");
   try {
-    const type = String(req.query?.type || "market");
     const params = {};
     for (const key of ["indexId", "tradeDate", "startTime"]) {
       const value = req.query?.[key];
       if (typeof value === "string" && value.length <= 40) params[key] = value;
     }
-    const result = await fetchTaseData(type, params);
+    const result = await fetchTaseData(requestedType, params);
     return res.status(200).json(result);
   } catch (error) {
     if (error.code === "TASE_NOT_CONFIGURED") {
@@ -132,7 +132,7 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: error.message, code: error.code });
     }
     if (error.status === 401 || error.status === 403 || error.status === 429) {
-      const normalizedType = type === "market" ? "index-rate" : type;
+      const normalizedType = requestedType === "market" ? "index-rate" : requestedType;
       console.error("GRAVIS TASE API access issue:", error.status, normalizedType);
       return res.status(error.status).json({
         error: error.status === 403

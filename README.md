@@ -7,7 +7,8 @@ Hebrew-first personal assistant with a Vercel-hosted web interface and an Androi
 ### Working / implemented
 - Vercel server-side chat endpoint using Groq. Client-supplied system messages are discarded; the server owns the assistant policy.
 - Official Bank of Israel representative USD/ILS and EUR/ILS rates via `/api/market`. The chat endpoint attempts to fetch these rates when the latest user message asks about exchange rates. These are representative rates, not live trading quotes.
-- Optional Finnhub integration for general market news and US stock quotes via `/api/finance`; the chat endpoint can include those snapshots when the user explicitly asks. It remains inactive until `FINNHUB_API_KEY` is configured. Israeli TASE live data is not connected.
+- Finnhub integration for general market news, symbol search, company profiles/basic financial metrics, and US stock quotes via `/api/finance`. Production was checked successfully with a live VRT quote on 2026-12-11; coverage and real-time entitlements remain exchange/subscription dependent.
+- TASE Data Hub integration is active for index lists and index-rate snapshots via `/api/tase?type=indices` and `/api/tase?type=index-rate`. Production index-list and index-rate requests succeeded on 2026-12-11. This does not yet establish single-stock quote coverage; the `companies` route returned a server error during validation and needs further repair.
 - Seven specialist roles plus a coordinator through `POST /api/agents`. This is an on-demand workflow exposed in the agent-council UI, not a continuously running background team.
 - Android launcher is `WebShellActivity`, loading the production web app in a restricted WebView.
 - Android native Hebrew speech recognition and device text-to-speech bridge.
@@ -26,8 +27,8 @@ Hebrew-first personal assistant with a Vercel-hosted web interface and an Androi
 - No enrolled speaker identity verification, anti-replay or synthetic-voice detection.
 - Explicit in-chat commands such as `הפעל את מועצת שבעת הסוכנים ובדוק...` route to the seven-agent endpoint; ordinary chat messages do not trigger the council.
 - No always-listening wake word or clap activation.
-- No live market-news feed or live stock-price provider. The current finance feed is limited to official Bank of Israel representative FX rates.
-- ElevenLabs cloud TTS is unavailable until both `ELEVENLABS_API_KEY` and `ELEVENLABS_VOICE_ID` are configured. Android device TTS is the fallback.
+- Finnhub provides live/entitled US quote and news endpoints; TASE index data is verified, but individual Israeli-security quote coverage is not yet verified. Do not claim full Israeli stock coverage until security-list and quote endpoints pass production tests.
+- ElevenLabs cloud voice is currently blocked: production `/api/voices` returned provider `400 invalid_api_key` on 2026-12-11, and health reports cloud voice as not configured (the API key must be replaced with a valid key and a `ELEVENLABS_VOICE_ID` must be set). Android device TTS is the fallback.
 - Gesture controls are currently browser-panel pointer gestures; they are not camera-based hand tracking.
 
 ## Important endpoints
@@ -61,7 +62,8 @@ Configure these in Vercel Project Settings → Environment Variables. Never comm
 
 - `GROQ_API_KEY` — required for central chat.
 - `ELEVENLABS_API_KEY` and `ELEVENLABS_VOICE_ID` — optional cloud voice output.
-- `FINNHUB_API_KEY` — optional global market news and US stock quote data.
+- `FINNHUB_API_KEY` — Finnhub market news, symbol search, company analysis and US stock quote data.
+- `TASE_API_KEY` — TASE Data Hub index and securities data, subject to the account's product entitlements.
 - `SUPABASE_URL` and `SUPABASE_ANON_KEY` — required to activate account login and cloud memory. Apply the SQL migration before enabling sync.
 
 The Supabase sync uses HttpOnly session cookies, authenticated user tokens, row-level security, and an atomic database function to detect concurrent edits. It does not use the Supabase service-role key.
