@@ -21,7 +21,6 @@ export default async function handler(req, res) {
   try {
     const url = new URL("https://api.elevenlabs.io/v2/voices");
     url.searchParams.set("page_size", "50");
-    url.searchParams.set("include_total_count", "false");
     if (search) url.searchParams.set("search", search);
     const pageToken = typeof req.query?.page_token === "string"
       ? req.query.page_token.trim().slice(0, 500)
@@ -35,8 +34,14 @@ export default async function handler(req, res) {
     });
 
     if (!response.ok) {
-      console.error("ElevenLabs voice discovery failed:", response.status);
-      return res.status(502).json({ error: "Unable to retrieve available voices" });
+      const providerBody = await response.text().catch(() => "");
+      // Log only the provider's error response, never request headers or API credentials.
+      console.error("ElevenLabs voice discovery failed:", response.status,
+        providerBody.slice(0, 600));
+      return res.status(502).json({
+        error: "Unable to retrieve available voices",
+        providerStatus: response.status
+      });
     }
 
     const data = await response.json();
