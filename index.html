@@ -993,7 +993,8 @@ async function sendMessage(){
   /תכנן.{0,40}(מערכת|פרויקט|ארכיטקטורה|תהליך)|בנה.{0,40}(מערכת|תוכנית|אסטרטגיה)/i,
   /נתח.{0,40}(לעומק|מקיף|מלא|מפורט)|ניתוח.{0,30}(מקיף|מעמיק)/i
  ];
- const councilIntent=explicitCouncil||(
+ const deepTaskIntent=/(תחקור|מחקר מעמיק|הצלב ראיות|בדיקת עובדות|ניתוח מקיף|תוכנית פעולה|מפת דרכים)/i.test(text);
+ const councilIntent=explicitCouncil||deepTaskIntent||(
   text.length>=120&&complexSignals.filter(pattern=>pattern.test(text)).length>=2
  );
  const appLaunch=detectAppLaunchCommand(text);
