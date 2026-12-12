@@ -29,6 +29,45 @@ async function finnhubRequest(path, params = {}) {
   return response.json();
 }
 
+// Unofficial, no-key fallback. Quotes are indicative/delayed and not execution-grade.
+export async function fetchYahooQuote(symbol) {
+  const normalized = String(symbol || "").trim().toUpperCase();
+  if (!validFinnhubSymbol(normalized)) throw new Error("Invalid ticker symbol");
+  const endpoint = new URL("https://query1.finance.yahoo.com/v8/finance/chart/" + encodeURIComponent(normalized));
+  endpoint.searchParams.set("range", "5d");
+  endpoint.searchParams.set("interval", "1d");
+  const response = await fetch(endpoint, {
+    headers: { "User-Agent": "Mozilla/5.0 GRAVIS market research", Accept: "application/json" },
+    signal: AbortSignal.timeout(10000)
+  });
+  if (!response.ok) { const error = new Error("Yahoo Finance fallback unavailable"); error.status = response.status; throw error; }
+  const payload = await response.json();
+  const result = payload?.chart?.result?.[0];
+  const meta = result?.meta;
+  const quote = result?.indicators?.quote?.[0];
+  const closes = Array.isArray(quote?.close) ? quote.close.filter(value => Number.isFinite(Number(value))) : [];
+  const current = Number(meta?.regularMarketPrice ?? closes[closes.length - 1]);
+  const previousClose = Number(meta?.chartPreviousClose ?? meta?.previousClose ?? closes[closes.length - 2]);
+  if (!Number.isFinite(current) || current <= 0) throw new Error("No usable quote returned");
+  const timestamps = Array.isArray(result?.timestamp) ? result.timestamp : [];
+  const timestamp = Number(meta?.regularMarketTime || timestamps[timestamps.length - 1] || 0);
+  return {
+    type: "quote", provider: "Yahoo Finance (unofficial public endpoint)",
+    marketScope: "Indicative quote; may be delayed. Not suitable for trade execution.",
+    retrievedAt: new Date().toISOString(), symbol: normalized, available: true,
+    quote: {
+      current,
+      change: Number.isFinite(previousClose) ? current - previousClose : null,
+      changePercent: Number.isFinite(previousClose) && previousClose !== 0 ? ((current - previousClose) / previousClose) * 100 : null,
+      high: Number(meta?.regularMarketDayHigh ?? quote?.high?.[quote.high.length - 1]) || null,
+      low: Number(meta?.regularMarketDayLow ?? quote?.low?.[quote.low.length - 1]) || null,
+      open: Number(meta?.regularMarketOpen ?? quote?.open?.[quote.open.length - 1]) || null,
+      previousClose: Number.isFinite(previousClose) ? previousClose : null,
+      providerTimestamp: timestamp || null
+    },
+    dataQuality: "unofficial_delayed_or_indicative"
+  };
+}
 export async function fetchFinnhubQuote(symbol) {
   const normalized = String(symbol || "").trim().toUpperCase();
   if (!validFinnhubSymbol(normalized)) throw new Error("Invalid ticker symbol");
@@ -139,8 +178,19 @@ export default async function handler(req, res) {
   try {
     const type = req.query?.type || "news";
     if (type === "quote") {
-      const result = await fetchFinnhubQuote(req.query?.symbol);
-      return res.status(200).json(result);
+      try {
+        const result = await fetchFinnhubQuote(req.query?.symbol);
+        return res.status(200).json(result);
+      } catch (primaryError) {
+        if (primaryError.message === "Invalid ticker symbol") throw primaryError;
+        try {
+          const fallback = await fetchYahooQuote(req.query?.symbol);
+          return res.status(200).json({ ...fallback, fallbackReason: primaryError.status === 401 ? "primary_provider_auth_rejected" : "primary_provider_unavailable" });
+        } catch (fallbackError) {
+          console.error("GRAVIS public quote fallback unavailable:", fallbackError.status || fallbackError.name || "UnknownError");
+          throw primaryError;
+        }
+      }
     }
     if (type === "search") {
       const result = await searchFinnhubSymbols(req.query?.q);
