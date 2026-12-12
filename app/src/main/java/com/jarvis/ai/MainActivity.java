@@ -48,6 +48,7 @@ public class MainActivity extends Activity {
     private boolean greetingPending = true;
     private static final int REQUEST_AUDIO_PERMISSION = 701;
     private static final int REQUEST_SPEECH_INPUT = 702;
+    private static final int REQUEST_TTS_DATA_INSTALL = 703;
     private Button microphone;
     private Button voiceToggle;
     private boolean voiceEnabled = true;
@@ -206,7 +207,7 @@ public class MainActivity extends Activity {
                 .setMessage("יש להתקין קול עברי שאינו דורש רשת בהגדרות מנוע הטקסט-לדיבור של Android. GRAVIS משתמש בקול מקומי ואינו שולח את הטקסט לשירות בתשלום.")
                 .setPositiveButton("פתח הגדרות קול", (dialog, which) -> {
                     try {
-                        startActivity(new Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA));
+                        startActivityForResult(new Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA), REQUEST_TTS_DATA_INSTALL);
                     } catch (Exception error) {
                         Toast.makeText(this, "לא ניתן לפתוח את הגדרות הדיבור במכשיר", Toast.LENGTH_SHORT).show();
                     }
@@ -782,6 +783,16 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQUEST_TTS_DATA_INSTALL) {
+            if (localTts != null) {
+                localTts.stop();
+                localTts.shutdown();
+                localTts = null;
+            }
+            localTtsReady = false;
+            initializeLocalVoice();
+            return;
+        }
         if (requestCode == REQUEST_SPEECH_INPUT && resultCode == RESULT_OK && data != null) {
             ArrayList<String> results = data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
             if (results != null && !results.isEmpty() && input != null) {
