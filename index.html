@@ -490,6 +490,15 @@ footer{margin-top:28px;color:#6896a8}
        <button type="button" id="vrt-save-plan">שמור תוכנית ב-GRAVIS</button>
        <button type="button" id="vrt-refresh-quote">בדוק מחיר VRT</button>
       </div>
+      <div class="input-row" style="margin-top:10px">
+       <input id="vrt-alert-price" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="מחיר יעד בדולר">
+       <button type="button" id="vrt-alert-save">שמור סף התראה</button>
+      </div>
+      <div class="cc-actions">
+       <button type="button" id="vrt-alert-enable">אפשר התראות במכשיר</button>
+       <button type="button" id="vrt-alert-clear">בטל סף התראה</button>
+      </div>
+      <div id="vrt-alert-status" class="cc-note">התראות מקומיות פועלות רק בזמן שהאפליקציה פתוחה.</div>
       <div id="vrt-plan-status" class="cc-note">התוכנית תישמר רק במכשיר זה. אין סנכרון ענן או גישה לחשבונות אישיים.</div>
       <div id="vrt-quote-status" class="cc-note">מחיר יוצג רק לאחר שליפה מוצלחת מספק הנתונים ויכלול זמן שליפה.</div>
       <div class="cc-note">כללי בקרה: לעצור ולבחון מחדש אם התחזית יורדת, ההזמנות נחלשות מהותית או שתזת ההשקעה משתנה. אין התראות אוטומטיות ברקע.</div>
@@ -2311,5 +2320,95 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
 })();
 </script>
 
+<script>
+(function(){
+ const input=document.getElementById('vrt-alert-price');
+ const save=document.getElementById('vrt-alert-save');
+ const enable=document.getElementById('vrt-alert-enable');
+ const clear=document.getElementById('vrt-alert-clear');
+ const status=document.getElementById('vrt-alert-status');
+ if(!input||!save||!enable||!clear||!status)return;
+ const STORAGE_KEY='gravis_vrt_price_alert_v1';
+ const POLL_MS=5*60*1000;
+ let checking=false;
+ function read(){
+  try{
+   const value=JSON.parse(localStorage.getItem(STORAGE_KEY)||'null');
+   if(!value||typeof value!=='object'||!Number.isFinite(Number(value.threshold))||Number(value.threshold)<=0)return null;
+   return {threshold:Number(value.threshold),notified:value.notified===true};
+  }catch(error){return null;}
+ }
+ function write(value){localStorage.setItem(STORAGE_KEY,JSON.stringify(value));}
+ function money(value){return Number(value).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}
+ function renderSaved(){
+  const saved=read();
+  if(!saved){status.textContent='לא הוגדר סף מחיר. אפשר להגדיר מחיר יעד בדולר.';return;}
+  input.value=String(saved.threshold);
+  status.textContent='מעקב מקומי פעיל: התרעה כאשר VRT יורדת ל-'+money(saved.threshold)+' USD או מתחתיו. הבדיקה מתבצעת כל 5 דקות כשהאפליקציה פתוחה.';
+ }
+ async function checkPrice(){
+  if(checking||document.visibilityState!=='visible')return;
+  const saved=read();
+  if(!saved)return;
+  checking=true;
+  try{
+   const response=await fetch('/api/finance?'+new URLSearchParams({type:'quote',symbol:'VRT'}),{cache:'no-store'});
+   const data=await response.json();
+   if(!response.ok||!data.available||!data.quote||!Number.isFinite(Number(data.quote.current))||Number(data.quote.current)<=0){
+    throw new Error(data.error||'לא התקבל מחיר תקין');
+   }
+   const price=Number(data.quote.current);
+   const provider=String(data.provider||'ספק לא ידוע');
+   const quality=String(data.dataQuality||'');
+   const retrieved=Date.parse(data.retrievedAt||'');
+   if(!Number.isFinite(retrieved)||Date.now()-retrieved>20*60*1000){
+    throw new Error('חותמת זמן הנתון חסרה או ישנה מדי; לא תישלח התראה');
+   }
+   if(price<=saved.threshold){
+    if(!saved.notified&&'Notification' in window&&Notification.permission==='granted'){
+     new Notification('GRAVIS · התראת מחיר VRT',{
+      body:'VRT במחיר '+money(price)+' USD — מתחת לסף שהגדרת '+money(saved.threshold)+' USD. מקור: '+provider+(quality.includes('unofficial')?' (מקור ציבורי לא רשמי)':'')+'.',
+      tag:'gravis-vrt-price-alert'
+     });
+     saved.notified=true;
+     write(saved);
+    }
+    status.textContent='⚠️ VRT במחיר '+money(price)+' USD — הגיע לסף '+money(saved.threshold)+' USD או ירדה מתחתיו. מקור: '+provider+' · נשלף '+new Date(retrieved).toLocaleString('he-IL')+(Notification.permission==='granted'?'':' · יש לאפשר התראות כדי לקבל חלונית התראה.');
+   }else{
+    if(saved.notified){saved.notified=false;write(saved);}
+    status.textContent='VRT: '+money(price)+' USD · מעל סף ההתראה '+money(saved.threshold)+' USD. מקור: '+provider+' · נשלף '+new Date(retrieved).toLocaleString('he-IL');
+   }
+  }catch(error){
+   status.textContent='בדיקת ההתראה נכשלה: '+error.message;
+  }finally{checking=false;}
+ }
+ save.addEventListener('click',()=>{
+  const threshold=Number(input.value);
+  if(!Number.isFinite(threshold)||threshold<=0){status.textContent='יש להזין מחיר יעד חיובי בדולר.';return;}
+  try{
+   write({threshold,notified:false});
+   status.textContent='סף ההתראה נשמר במכשיר זה בלבד. בודק את מחיר VRT...';
+   checkPrice();
+  }catch(error){status.textContent='שמירת סף ההתראה נכשלה: '+error.message;}
+ });
+ enable.addEventListener('click',async()=>{
+  if(!('Notification' in window)){status.textContent='הדפדפן או סביבת האפליקציה אינם תומכים בהתראות מערכת.';return;}
+  try{
+   const permission=await Notification.requestPermission();
+   status.textContent=permission==='granted'?'התראות מערכת אושרו. בדיקת מחיר תתבצע כשהאפליקציה פתוחה.':permission==='denied'?'ההתראות נחסמו בהגדרות הדפדפן/המכשיר.':'לא ניתנה הרשאה להתראות.';
+   if(permission==='granted')checkPrice();
+  }catch(error){status.textContent='לא ניתן לבקש הרשאת התראות: '+error.message;}
+ });
+ clear.addEventListener('click',()=>{
+  localStorage.removeItem(STORAGE_KEY);
+  input.value='';
+  status.textContent='סף ההתראה בוטל. לא תתבצע בדיקת מחיר אוטומטית עבור VRT.';
+ });
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkPrice();});
+ renderSaved();
+ if(read())setTimeout(checkPrice,2500);
+ setInterval(checkPrice,POLL_MS);
+})();
+</script>
 </body>
 </html>
