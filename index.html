@@ -2056,7 +2056,7 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
    const card=document.createElement('div');card.className='cc-item';
    const label=document.createElement('strong');label.textContent=(displayName||symbol)+' ('+symbol+') // '+data.provider;
    const detail=document.createElement('span');
-   const change=Number.isFinite(Number(q.changePercent))?(Number(q.changePercent)>0?'+':'')+Number(q.changePercent).toFixed(2)+'%':'לא זמין';
+   const change=q.changePercent!==null&&q.changePercent!==undefined&&Number.isFinite(Number(q.changePercent))?(Number(q.changePercent)>0?'+':'')+Number(q.changePercent).toFixed(2)+'%':'לא זמין';
    detail.textContent='מחיר: '+q.current+' '+(data.currency||'')+' · שינוי: '+change+' · פתיחה: '+(q.open??'—')+' · גבוה: '+(q.high??'—')+' · נמוך: '+(q.low??'—');
    card.append(label,detail);results.replaceChildren(card);
    status.textContent=(data.marketScope||data.dataQuality||'ציטוט ספק')+' · בורסה: '+(data.exchange||'לא נמסרה')+' · נשלף: '+new Date(data.retrievedAt).toLocaleString('he-IL');
