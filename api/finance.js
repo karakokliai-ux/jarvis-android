@@ -93,17 +93,44 @@ export async function fetchFinnhubQuote(symbol) {
   };
 }
 
+export async function searchYahooSymbols(query) {
+  const normalized = String(query || "").trim().slice(0, 100);
+  if (!normalized) throw new Error("Search query is required");
+  const endpoint = new URL("https://query1.finance.yahoo.com/v1/finance/search");
+  endpoint.searchParams.set("q", normalized);
+  endpoint.searchParams.set("quotesCount", "12");
+  endpoint.searchParams.set("newsCount", "0");
+  const response = await fetch(endpoint, {
+    headers: { "User-Agent": "Mozilla/5.0 GRAVIS public market research", Accept: "application/json" },
+    signal: AbortSignal.timeout(10000)
+  });
+  if (!response.ok) throw new Error("Yahoo public symbol search unavailable");
+  const data = await response.json();
+  const results = Array.isArray(data?.quotes) ? data.quotes.slice(0, 12).map(item => ({
+    symbol: String(item.symbol || ""),
+    displaySymbol: String(item.symbol || ""),
+    description: String(item.shortname || item.longname || item.symbol || ""),
+    exchange: String(item.exchange || ""),
+    type: String(item.quoteType || "")
+  })).filter(item => item.symbol && item.description) : [];
+  return { type: "symbol-search", provider: "Yahoo Finance (unofficial public endpoint)", query: normalized, count: results.length, results, retrievedAt: new Date().toISOString(), dataQuality: "unofficial_public_search" };
+}
+
 export async function searchFinnhubSymbols(query) {
   const normalized = String(query || "").trim().slice(0, 100);
   if (!normalized) throw new Error("Search query is required");
-  const data = await finnhubRequest("/search", { q: normalized });
-  const results = Array.isArray(data?.result) ? data.result.slice(0, 12).map(item => ({
-    symbol: String(item.symbol || ""),
-    displaySymbol: String(item.displaySymbol || item.symbol || ""),
-    description: String(item.description || ""),
-    type: String(item.type || "")
-  })).filter(item => item.symbol && item.description) : [];
-  return { type: "symbol-search", provider: "Finnhub", query: normalized, count: results.length, results, retrievedAt: new Date().toISOString() };
+  try {
+    const data = await finnhubRequest("/search", { q: normalized });
+    const results = Array.isArray(data?.result) ? data.result.slice(0, 12).map(item => ({
+      symbol: String(item.symbol || ""),
+      displaySymbol: String(item.displaySymbol || item.symbol || ""),
+      description: String(item.description || ""),
+      type: String(item.type || "")
+    })).filter(item => item.symbol && item.description) : [];
+    return { type: "symbol-search", provider: "Finnhub", query: normalized, count: results.length, results, retrievedAt: new Date().toISOString() };
+  } catch (error) {
+    return searchYahooSymbols(normalized);
+  }
 }
 
 export async function fetchFinnhubCompanyAnalysis(symbol) {
