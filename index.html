@@ -1540,6 +1540,7 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
  }
 
  const libraryButton=document.getElementById('voice-library-search-btn');
+ const deepSearchButton=document.getElementById('voice-deep-search-btn');
  const libraryStatus=document.getElementById('voice-library-status');
  const libraryLanguage=document.getElementById('voice-library-language');
  const libraryGender=document.getElementById('voice-library-gender');
@@ -1550,7 +1551,8 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
   const details=document.createElement('div');
   const name=document.createElement('strong'); name.textContent=voice.name;
   const meta=document.createElement('small');
-  meta.textContent=[voice.gender,voice.language,voice.accent,voice.age,voice.category].filter(Boolean).join(' • ');
+  const hebrewVerified=(voice.verifiedLanguages||[]).some(x=>String(x.language).toLowerCase()==='he');
+  meta.textContent=[voice.gender,voice.language,voice.accent,voice.age,voice.category,hebrewVerified?'עברית מאומתת':'עברית לא אומתה'].filter(Boolean).join(' • ');
   details.append(name,meta);
   if(voice.description){const desc=document.createElement('small');desc.textContent=voice.description;details.append(desc);}
   const actions=document.createElement('div');actions.style.display='grid';actions.style.gap='5px';
@@ -1578,6 +1580,7 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
   libraryStatus.textContent='מחפש בספריית הקולות הציבורית...';
   try{
    const params=new URLSearchParams({page:String(libraryPage),page_size:'30'});
+   if(deepSearchButton?.dataset.active==='true')params.set('profile','deep');
    if(libraryLanguage.value)params.set('language',libraryLanguage.value);
    if(libraryGender.value)params.set('gender',libraryGender.value);
    const query=search.value.trim();if(query)params.set('search',query);
@@ -1594,7 +1597,15 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
   }catch(error){libraryStatus.textContent='חיפוש הספרייה נכשל: '+error.message;}
   finally{libraryButton.disabled=false;}
  }
- libraryButton?.addEventListener('click',()=>loadSharedVoices(true));
+ libraryButton?.addEventListener('click',()=>{if(deepSearchButton)deepSearchButton.dataset.active='false';loadSharedVoices(true);});
+ deepSearchButton?.addEventListener('click',()=>{
+  if(libraryLanguage)libraryLanguage.value='';
+  if(libraryGender)libraryGender.value='male';
+  if(search)search.value='';
+  deepSearchButton.dataset.active='true';
+  libraryStatus.textContent='מחפש קולות גבריים עמוקים מכל השפות...';
+  loadSharedVoices(true);
+ });
 
  searchButton.addEventListener('click',()=>loadVoices(false));
  search.addEventListener('keydown',event=>{if(event.key==='Enter')loadVoices(false)});
