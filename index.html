@@ -1099,7 +1099,7 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
   const target=document.getElementById('cc-'+btn.dataset.ccTab);
   tabs.forEach(x=>x.classList.toggle('active',x===btn));
   document.querySelectorAll('.command-center .cc-view').forEach(view=>view.classList.toggle('active',view===target));
-  if(btn.dataset.ccTab==='android')document.getElementById('voice-search-btn')?.click();
+  if(btn.dataset.ccTab==='android')document.getElementById('voice-deep-search-btn')?.click();
  }));
  const input=document.getElementById('cc-task-input'), list=document.getElementById('cc-task-list');
  function loadTasks(){
