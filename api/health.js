@@ -28,7 +28,6 @@ export default async function handler(req, res) {
   const elevenLabsKey = process.env.ELEVENLABS_API_KEY || "";
   const finnhubKey = process.env.FINNHUB_API_KEY || "";
   const taseKey = process.env.TASE_API_KEY || "";
-  const cloudMemoryConfigured = Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_ANON_KEY);
   const secUserAgent = process.env.SEC_USER_AGENT || "";
   const secConfigured = /\S+\s+\S+@\S+\.\S+/.test(secUserAgent);
 
@@ -81,7 +80,8 @@ export default async function handler(req, res) {
     taseConfigured: Boolean(taseKey),
     taseProviderReachable: taseProbe.reachable,
     taseProviderStatus: taseProbe.status,
-    cloudMemoryConfigured,
+    privacyMode: "public-data-only",
+    personalCloudSyncEnabled: false,
     secConfigured
   });
 }
