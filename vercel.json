@@ -4,13 +4,13 @@
       "maxDuration": 60
     },
     "api/chat.js": {
-      "maxDuration": 45
+      "maxDuration": 60
     },
     "api/tts.js": {
       "maxDuration": 60
     },
     "api/health.js": {
-      "maxDuration": 10
+      "maxDuration": 20
     },
     "api/market.js": {
       "maxDuration": 20
