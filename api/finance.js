@@ -96,6 +96,48 @@ export async function fetchFinnhubQuote(symbol) {
   };
 }
 
+
+export function calculateTechnicalIndicators(points, interval = "1d") {
+  const rows = Array.isArray(points) ? points.filter(point => Number.isFinite(Number(point?.close)) && Number(point.close) > 0) : [];
+  const closes = rows.map(point => Number(point.close));
+  const latest = closes[closes.length - 1] ?? null;
+  const average = values => values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null;
+  const movingAverage = period => closes.length >= period ? average(closes.slice(-period)) : null;
+  const sma20 = movingAverage(20);
+  const sma50 = movingAverage(50);
+  const sma200 = movingAverage(200);
+  let rsi14 = null;
+  if (closes.length >= 15) {
+    const recent = closes.slice(-15);
+    const changes = recent.slice(1).map((value, index) => value - recent[index]);
+    const avgGain = average(changes.map(value => Math.max(value, 0)));
+    const avgLoss = average(changes.map(value => Math.max(-value, 0)));
+    rsi14 = avgLoss === 0 ? (avgGain === 0 ? 50 : 100) : 100 - (100 / (1 + avgGain / avgLoss));
+  }
+  const volumes = rows.map(point => Number(point.volume)).filter(value => Number.isFinite(value) && value > 0);
+  const averageVolume20 = volumes.length >= 20 ? average(volumes.slice(-20)) : null;
+  const latestVolume = volumes.length ? volumes[volumes.length - 1] : null;
+  const volumeRatio20 = averageVolume20 && latestVolume ? latestVolume / averageVolume20 : null;
+  const periodReturns = closes.slice(1).map((value, index) => Math.log(value / closes[index])).filter(Number.isFinite).slice(-252);
+  let annualizedVolatility = null;
+  if (periodReturns.length >= 20) {
+    const mean = average(periodReturns);
+    const variance = periodReturns.reduce((sum, value) => sum + ((value - mean) ** 2), 0) / (periodReturns.length - 1);
+    annualizedVolatility = Math.sqrt(variance) * Math.sqrt(interval === "1wk" ? 52 : 252) * 100;
+  }
+  const trend = sma50 === null ? "insufficient_history"
+    : latest > sma50 && (sma200 === null || sma50 > sma200) ? "positive"
+    : latest < sma50 && (sma200 === null || sma50 < sma200) ? "negative"
+    : "mixed";
+  return {
+    methodology: "Indicators calculated from provider-supplied closing prices and volumes; descriptive only, not a forecast or investment recommendation.",
+    observations: closes.length, latestClose: latest, sma20, sma50, sma200, rsi14,
+    rsi14Label: rsi14 === null ? "insufficient_history" : rsi14 >= 70 ? "upper_band_70_plus" : rsi14 <= 30 ? "lower_band_30_minus" : "middle_band",
+    averageVolume20, latestVolume, volumeRatio20,
+    annualizedVolatilityPercent: annualizedVolatility, trend
+  };
+}
+
 export async function fetchYahooHistory(symbol, range = "1y") {
   const normalized = String(symbol || "").trim().toUpperCase();
   if (!validFinnhubSymbol(normalized)) throw new Error("Invalid ticker symbol");
@@ -136,6 +178,7 @@ export async function fetchYahooHistory(symbol, range = "1y") {
     range,
     interval,
     retrievedAt: new Date().toISOString(),
+    technical: calculateTechnicalIndicators(points, interval),
     points
   };
 }
