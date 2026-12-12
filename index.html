@@ -476,6 +476,23 @@ footer{margin-top:28px;color:#6896a8}
       <div id="global-market-status" class="cc-note">ממתין לחיבור ספק נתוני שוק.</div>
       <div id="global-market-results" class="cc-list"></div>
      </div>
+     <div class="cc-tile cc-wide" id="vrt-portfolio-panel">
+      <strong>PERSONAL WATCHLIST // VRT — VERTIV HOLDINGS</strong>
+      <p>תוכנית מעקב אישית בלבד — תקציב מתוכנן $1,500, אופק 3–5 שנים, סגנון balanced. אין חיבור לברוקר ואין ביצוע קנייה או מכירה.</p>
+      <div class="market-cards">
+       <div class="market-card"><strong>פעימה 1 · 35%</strong><b>$525</b><small>כניסה ראשונית — רק לאחר החלטה ואישור שלך</small></div>
+       <div class="market-card"><strong>פעימה 2 · 35%</strong><b>$525</b><small>לשקול בירידה של 5%–7% ממחיר הפעימה הראשונה, ורק לאחר בדיקת התזה</small></div>
+       <div class="market-card"><strong>פעימה 3 · 30%</strong><b>$450</b><small>לאחר הדוח הבא, ורק אם התחזית העסקית נשמרת</small></div>
+       <div class="market-card"><strong>תקציב מתוכנן</strong><b>$1,500</b><small>תוכנית בלבד — לא בוצעה רכישה</small></div>
+      </div>
+      <div class="cc-actions">
+       <button type="button" id="vrt-save-plan">שמור תוכנית ב-GRAVIS</button>
+       <button type="button" id="vrt-refresh-quote">בדוק מחיר VRT</button>
+      </div>
+      <div id="vrt-plan-status" class="cc-note">התוכנית תישמר רק לאחר לחיצה על שמירה. היא תיכלל בסנכרון אם חשבון הענן מחובר.</div>
+      <div id="vrt-quote-status" class="cc-note">מחיר יוצג רק לאחר שליפה מוצלחת מספק הנתונים ויכלול זמן שליפה.</div>
+      <div class="cc-note">כללי בקרה: לעצור ולבחון מחדש אם התחזית יורדת, ההזמנות נחלשות מהותית או שתזת ההשקעה משתנה. אין התראות אוטומטיות ברקע.</div>
+     </div>
      <div class="cc-tile cc-wide">
       <strong>ISRAEL // TASE OFFICIAL MARKET ACCESS</strong>
       <p>גישה ישירה למידע הרשמי של הבורסה בתל אביב. באתר הבורסה נתוני ניירות ערך מוצגים בפיגור של 15 דקות; נתוני מדדים מתעדכנים באופן שוטף. אלה נתוני צפייה ולא חיבור מסחר או API בתוך GRAVIS.</p>
@@ -797,7 +814,14 @@ function persistChatHistory(){
 function getGravisProfile(){
  try{
   const profile=JSON.parse(localStorage.getItem('gravis_profile')||'{}');
-  return profile&&typeof profile==='object'&&!Array.isArray(profile)?profile:{};
+  const safeProfile=profile&&typeof profile==='object'&&!Array.isArray(profile)?{...profile}:{};
+  const preferences=JSON.parse(localStorage.getItem('gravis_preferences')||'{}');
+  const plan=preferences&&typeof preferences==='object'&&!Array.isArray(preferences)?preferences.vrtPlan:null;
+  if(plan&&plan.symbol==='VRT'&&plan.status==='planned_not_purchased'){
+   const context='תוכנית מעקב שהמשתמש שמר — לא בוצעה רכישה: VRT / Vertiv Holdings; תקציב מתוכנן $1,500; אופק 3–5 שנים; סגנון balanced. פעימה 1: $525 (35%); פעימה 2: $525 (35%) לשקול רק בירידה של 5%–7% ממחיר הפעימה הראשונה ולאחר בדיקת התזה; פעימה 3: $450 (30%) לאחר הדוח הבא ורק אם התחזית נשמרת. אין חיבור לברוקר או הרשאת מסחר. אין לטעון שהמניה נרכשה. נתוני מחיר חייבים להישלף מספק ולכלול זמן שליפה.';
+   safeProfile.notes=[typeof safeProfile.notes==='string'?safeProfile.notes.trim():'',context].filter(Boolean).join('\n\n');
+  }
+  return safeProfile;
  }catch(error){return {};}
 }
 
@@ -2200,5 +2224,49 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
  });
 })();
 </script>
+
+<script>
+(function(){
+ const save=document.getElementById('vrt-save-plan');
+ const refresh=document.getElementById('vrt-refresh-quote');
+ const planStatus=document.getElementById('vrt-plan-status');
+ const quoteStatus=document.getElementById('vrt-quote-status');
+ if(!save||!refresh||!planStatus||!quoteStatus)return;
+ const plan={symbol:'VRT',company:'Vertiv Holdings',currency:'USD',budget:1500,horizonYears:'3–5',style:'balanced',tranches:[{amount:525,percent:35,condition:'כניסה ראשונית לאחר החלטת המשתמש'},{amount:525,percent:35,condition:'לשקול בירידה של 5%–7% ממחיר הפעימה הראשונה ולאחר בדיקת התזה'},{amount:450,percent:30,condition:'לאחר הדוח הבא ורק אם התחזית נשמרת'}],status:'planned_not_purchased'};
+ function readPreferences(){
+  try{const p=JSON.parse(localStorage.getItem('gravis_preferences')||'{}');return p&&typeof p==='object'&&!Array.isArray(p)?p:{};}
+  catch(error){return {};}
+ }
+ const existing=readPreferences().vrtPlan;
+ if(existing&&existing.symbol==='VRT'&&existing.status==='planned_not_purchased'){
+  planStatus.textContent='נמצאה תוכנית VRT שמורה. מצב: תוכנית בלבד, ללא רכישה.';
+ }
+ save.addEventListener('click',()=>{
+  try{
+   const prefs=readPreferences();
+   prefs.vrtPlan={...plan,savedAt:new Date().toISOString()};
+   localStorage.setItem('gravis_preferences',JSON.stringify(prefs));
+   window.gravisScheduleCloudSync?.();
+   planStatus.textContent='תוכנית VRT נשמרה במכשיר זה. אם חשבון הענן מחובר, היא תיכלל בסנכרון הבא.';
+  }catch(error){
+   planStatus.textContent='שמירת התוכנית נכשלה: '+error.message;
+  }
+ });
+ refresh.addEventListener('click',async()=>{
+  refresh.disabled=true;quoteStatus.textContent='שולף ציטוט VRT מ-Finnhub...';
+  try{
+   const response=await fetch('/api/finance?'+new URLSearchParams({type:'quote',symbol:'VRT'}),{cache:'no-store'});
+   const data=await response.json();
+   if(!response.ok)throw new Error(data.error||'ספק הנתונים אינו זמין');
+   if(!data.available||!data.quote)throw new Error('לא התקבל ציטוט זמין עבור VRT');
+   const q=data.quote;
+   quoteStatus.textContent='VRT: '+Number(q.current).toFixed(2)+' USD | שינוי '+(q.changePercent>0?'+':'')+Number(q.changePercent).toFixed(2)+'% | נשלף '+new Date(data.retrievedAt).toLocaleString('he-IL')+' | '+data.provider;
+  }catch(error){
+   quoteStatus.textContent='לא ניתן לאמת מחיר כרגע: '+error.message;
+  }finally{refresh.disabled=false;}
+ });
+})();
+</script>
+
 </body>
 </html>
