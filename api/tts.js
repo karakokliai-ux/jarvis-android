@@ -13,12 +13,14 @@ export default async function handler(req, res) {
 
   const apiKey = process.env.ELEVENLABS_API_KEY;
   const configuredVoiceId = process.env.ELEVENLABS_VOICE_ID;
+  // Temporary Hebrew-capable default: Brian is featured by ElevenLabs on its Hebrew TTS page.
+  const defaultHebrewVoiceId = "nPczCjzI2devNBz1zQrb";
   const requestedVoiceId = req.body?.voiceId;
   if (requestedVoiceId !== undefined &&
       (typeof requestedVoiceId !== "string" || !/^[A-Za-z0-9_-]{1,100}$/.test(requestedVoiceId))) {
     return res.status(400).json({ error: "voiceId is invalid" });
   }
-  const voiceId = requestedVoiceId || configuredVoiceId;
+  const voiceId = requestedVoiceId || configuredVoiceId || defaultHebrewVoiceId;
   if (!apiKey) {
     return res.status(503).json({
       code: "ELEVENLABS_KEY_MISSING",
