@@ -50,6 +50,13 @@ public class WebShellActivity extends FragmentActivity {
                 int languageResult = textToSpeech.setLanguage(Locale.forLanguageTag("he-IL"));
                 textToSpeechReady = languageResult != TextToSpeech.LANG_MISSING_DATA &&
                     languageResult != TextToSpeech.LANG_NOT_SUPPORTED;
+                if (textToSpeechReady) {
+                    // A slightly lower pitch and measured pace give the local fallback
+                    // a calmer, less bright JARVIS-style delivery. The actual voice
+                    // identity still depends on the Hebrew TTS voice installed on-device.
+                    textToSpeech.setPitch(0.88f);
+                    textToSpeech.setSpeechRate(0.94f);
+                }
             }
         });
 

@@ -6,6 +6,9 @@ const BASE_URL = "https://datawise.tase.co.il";
 
 const ROUTES = {
   companies: "/v1/basic-securities/companies-list",
+  "trading-codes": "/v1/basic-securities/trading-code-list",
+  "security-types": "/v1/basic-securities/securities-types",
+  "illiquid-securities": "/v1/basic-securities/illiquid-maintenance-suspension-list",
   indices: "/api/v2/basic-indices/indices-list",
   "index-rate": "/v1/tase-indices-online-data/last-rate",
   "index-intraday": "/v1/tase-indices-online-data/intraday",
@@ -14,6 +17,11 @@ const ROUTES = {
 
 const REQUIRED_PRODUCTS = {
   companies: "Securities - Basic",
+  "trading-codes": "Securities - Basic",
+  "security-types": "Securities - Basic",
+  "illiquid-securities": "Securities - Basic",
+  "traded-securities": "Securities - Basic",
+  "delisted-securities": "Securities - Basic",
   indices: "Indices - Basic",
   "index-rate": "TASE Indices Online Data",
   "index-intraday": "TASE Indices Online Data",
@@ -34,7 +42,17 @@ function validDate(value) {
 
 function buildRequest(type, params = {}) {
   const normalizedType = type === "market" ? "index-rate" : type;
-  const route = ROUTES[normalizedType];
+  let route = ROUTES[normalizedType];
+  if (normalizedType === "traded-securities") {
+    if (!validDate(params.date)) throw invalid("date must be YYYY-MM-DD");
+    const [year, month, day] = params.date.split("-");
+    route = `/v1/basic-securities/trade-securities-list/${year}/${month}/${day}`;
+  }
+  if (normalizedType === "delisted-securities") {
+    if (!/^\d{4}$/.test(String(params.year ?? ""))) throw invalid("year must be YYYY");
+    if (!/^(0?[1-9]|1[0-2])$/.test(String(params.month ?? ""))) throw invalid("month must be 1–12");
+    route = `/v1/basic-securities/delisted-securities-list/${params.year}/${String(params.month).padStart(2, "0")}`;
+  }
   if (!route) throw invalid("Unsupported TASE data type");
 
   const url = new URL(route, BASE_URL);
@@ -88,9 +106,19 @@ export async function fetchTaseData(type = "market", params = {}) {
   });
 
   if (!response.ok) {
+    const providerBody = await response.text().catch(() => "");
+    let providerCode = "";
+    try {
+      const parsed = JSON.parse(providerBody);
+      const candidate = parsed?.detail?.code || parsed?.code || parsed?.error?.code;
+      if (typeof candidate === "string") providerCode = candidate.slice(0, 80);
+    } catch {
+      // Do not expose provider response bodies; retain only a bounded error code.
+    }
     const error = new Error("TASE Data Hub request failed");
     error.code = "TASE_REQUEST_FAILED";
     error.status = response.status;
+    error.providerCode = providerCode;
     throw error;
   }
 
@@ -114,7 +142,7 @@ export default async function handler(req, res) {
   const requestedType = String(req.query?.type || "market");
   try {
     const params = {};
-    for (const key of ["indexId", "tradeDate", "startTime"]) {
+    for (const key of ["indexId", "tradeDate", "startTime", "date", "year", "month"]) {
       const value = req.query?.[key];
       if (typeof value === "string" && value.length <= 40) params[key] = value;
     }
@@ -142,10 +170,18 @@ export default async function handler(req, res) {
             : "TASE API rate limit reached",
         code: "TASE_REQUEST_FAILED",
         dataType: normalizedType,
-        requiredProduct: REQUIRED_PRODUCTS[normalizedType] || null
+        requiredProduct: REQUIRED_PRODUCTS[normalizedType] || null,
+        providerCode: error.providerCode || null
       });
     }
-    console.error("GRAVIS TASE API error:", error.code || error.name || "UnknownError");
-    return res.status(502).json({ error: "TASE Data Hub is temporarily unavailable" });
+    console.error("GRAVIS TASE API error:", error.code || error.name || "UnknownError", error.status || "");
+    return res.status(502).json({
+      error: "TASE Data Hub is temporarily unavailable",
+      code: "TASE_REQUEST_FAILED",
+      dataType: requestedType,
+      providerStatus: error.status || null,
+      providerCode: error.providerCode || null,
+      requiredProduct: REQUIRED_PRODUCTS[requestedType] || null
+    });
   }
 }
