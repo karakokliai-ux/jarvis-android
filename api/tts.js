@@ -12,8 +12,20 @@ export default async function handler(req, res) {
   if (!enforceRateLimit(req, res, { scope: "tts", limit: 12, windowMs: 60000 })) return;
 
   const apiKey = process.env.ELEVENLABS_API_KEY;
-  const voiceId = process.env.ELEVENLABS_VOICE_ID;
-  if (!apiKey || !voiceId) {
+  const configuredVoiceId = process.env.ELEVENLABS_VOICE_ID;
+  const requestedVoiceId = req.body?.voiceId;
+  if (requestedVoiceId !== undefined &&
+      (typeof requestedVoiceId !== "string" || !/^[A-Za-z0-9_-]{1,100}$/.test(requestedVoiceId))) {
+    return res.status(400).json({ error: "voiceId is invalid" });
+  }
+  const voiceId = requestedVoiceId || configuredVoiceId;
+  if (!apiKey) {
+    return res.status(503).json({
+      code: "ELEVENLABS_KEY_MISSING",
+      error: "ElevenLabs API key is not configured"
+    });
+  }
+  if (!voiceId) {
     return res.status(503).json({
       code: "VOICE_NOT_CONFIGURED",
       error: "ElevenLabs voice is not configured"
