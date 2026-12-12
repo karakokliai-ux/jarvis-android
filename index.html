@@ -1624,7 +1624,7 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
   designResults.replaceChildren();
   designStatus.textContent='יוצר שלוש דוגמאות קול בעברית. זה עשוי לקחת עד דקה...';
   try{
-   const response=await fetch('/api/voice-design',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'design'})});
+   const response=await fetch('/api/voice-library',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'design'})});
    const data=await response.json().catch(()=>({}));
    if(!response.ok)throw new Error(data.error||'שגיאה ביצירת הקול');
    if(!Array.isArray(data.previews)||!data.previews.length)throw new Error('לא התקבלו דוגמאות קול מהספק');
@@ -1641,7 +1641,7 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
     save.addEventListener('click',async()=>{
      save.disabled=true;save.textContent='שומר בחשבון...';
      try{
-      const saved=await fetch('/api/voice-design',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'create',generatedVoiceId:preview.generatedVoiceId})});
+      const saved=await fetch('/api/voice-library',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'create',generatedVoiceId:preview.generatedVoiceId})});
       const result=await saved.json().catch(()=>({}));
       if(!saved.ok)throw new Error(result.error||'לא ניתן לשמור את הקול');
       localStorage.setItem('gravis_voice_id',result.voiceId);
