@@ -547,6 +547,18 @@ footer{margin-top:28px;color:#6896a8}
       <div class="voice-tools">
        <label class="voice-setting">מהירות דיבור <span id="voice-speed-value">1.00×</span><input id="gravis-voice-speed" type="range" min="0.75" max="1.25" step="0.05" value="1"></label>
        <label class="voice-setting">עוצמת קול <span id="voice-volume-value">100%</span><input id="gravis-voice-volume" type="range" min="0" max="1" step="0.05" value="1"></label>
+       <div class="cc-tile cc-wide" style="margin-top:10px">
+        <strong>קולות עבריים שמותקנים בטלפון</strong>
+        <div class="input-row">
+         <button id="native-voice-refresh" type="button">טען קולות מהמכשיר</button>
+         <select id="native-voice-select" aria-label="בחירת קול עברי מהמכשיר"><option value="">טען קולות זמינים</option></select>
+        </div>
+        <div class="input-row">
+         <button id="native-voice-preview" type="button">השמע דוגמה</button>
+         <button id="native-voice-apply" type="button">שמור קול למכשיר</button>
+        </div>
+        <div id="native-voice-status" class="cc-note">אפשר לבחור קול עברי שמותקן ב-Android, להאזין לדוגמה ולשמור אותו כקול גיבוי של GRAVIS.</div>
+       </div>
        <p class="cc-note">בחירת קול ומהירות נשמרות במכשיר. הפעלה קולית רציפה או מילת השכמה עדיין אינן פעילות.</p>
       </div>
      </div>
@@ -2101,5 +2113,63 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
 })();
 </script>
 
+<script>
+(function(){
+ const refresh=document.getElementById('native-voice-refresh');
+ const select=document.getElementById('native-voice-select');
+ const preview=document.getElementById('native-voice-preview');
+ const apply=document.getElementById('native-voice-apply');
+ const status=document.getElementById('native-voice-status');
+ if(!refresh||!select||!status)return;
+ function bridgeReady(){
+  return window.AndroidGravis&&typeof window.AndroidGravis.getTtsVoices==='function'&&
+   typeof window.AndroidGravis.setTtsVoice==='function';
+ }
+ function loadVoices(){
+  if(!bridgeReady()){
+   status.textContent='בחירת קולות מהמכשיר זמינה רק באפליקציית Android של GRAVIS.';
+   return;
+  }
+  refresh.disabled=true;
+  status.textContent='טוען את הקולות העבריים שמותקנים במכשיר...';
+  try{
+   const voices=JSON.parse(window.AndroidGravis.getTtsVoices()||'[]');
+   select.replaceChildren();
+   voices.forEach(voice=>{
+    const option=document.createElement('option');
+    option.value=voice.name;
+    option.textContent=voice.name+' · '+voice.locale+' · איכות '+voice.quality+
+     (voice.networkRequired?' · דורש רשת':'');
+    if(voice.selected)option.selected=true;
+    select.appendChild(option);
+   });
+   status.textContent=voices.length
+    ?'נמצאו '+voices.length+' קולות עבריים במכשיר. בחר קול והשמע דוגמה לפני השמירה.'
+    :'לא נמצאו קולות עבריים מותקנים במנוע הדיבור של המכשיר. אפשר להתקין נתוני קול עברי בהגדרות Android ולנסות שוב.';
+  }catch(error){
+   status.textContent='לא ניתן לטעון קולות מהמכשיר: '+error.message;
+  }finally{refresh.disabled=false;}
+ }
+ function selectVoice(){
+  if(!bridgeReady()){status.textContent='הפעולה זמינה רק באפליקציית Android.';return false;}
+  if(!select.value){status.textContent='בחר קול מהרשימה תחילה.';return false;}
+  const ok=window.AndroidGravis.setTtsVoice(select.value);
+  if(!ok){status.textContent='לא ניתן לשמור את הקול שנבחר.';return false;}
+  return true;
+ }
+ refresh.addEventListener('click',loadVoices);
+ apply.addEventListener('click',()=>{
+  if(selectVoice())status.textContent='הקול נשמר במכשיר וישמש כקול הגיבוי של GRAVIS.';
+ });
+ preview.addEventListener('click',()=>{
+  if(!selectVoice())return;
+  const sample='שלום. אני גרביס. אני מוכן לפקודה שלך. אני בודק מידע, מצליב מקורות ומציג תשובות מדויקות.';
+  const spoken=window.AndroidGravis.speakTextWithSettings
+   ?window.AndroidGravis.speakTextWithSettings(sample,0.9,1)
+   :window.AndroidGravis.speakText(sample);
+  status.textContent=spoken?'משמיע דוגמה של הקול שנבחר...':'לא ניתן להשמיע את הקול במכשיר.';
+ });
+})();
+</script>
 </body>
 </html>
