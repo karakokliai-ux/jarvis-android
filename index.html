@@ -759,7 +759,6 @@ function addMessage(text,type){
  let cursor=0,match;
   const raw=match[0];
   const url=raw.replace(/[.,!?;:)}\]]+$/,'');
-  const url=raw.replace(/[.,!?;:)}\\]]+$/,'');
   const trailing=raw.slice(url.length);
   if(match.index>cursor)el.appendChild(document.createTextNode(value.slice(cursor,match.index)));
   if(url){
