@@ -333,14 +333,33 @@ footer{margin-top:28px;color:#6896a8}
 }
 
 
-/* Unified command center: one continuous workspace, with jump navigation */
-.command-center .cc-view{display:block!important;visibility:visible!important;opacity:1!important;margin-top:22px;scroll-margin-top:18px}
-.command-center .cc-view+.cc-view{padding-top:18px;border-top:1px solid rgba(0,220,255,.16)}
-.command-center .cc-nav{display:flex;flex-wrap:nowrap;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;padding:8px 2px 13px;position:sticky;top:0;z-index:25;background:linear-gradient(180deg,rgba(3,14,28,.98),rgba(3,14,28,.9));backdrop-filter:blur(14px);scrollbar-width:thin}
-.command-center .cc-nav button{flex:0 0 auto;min-width:max-content;padding:9px 14px}
-.command-center .cc-nav button.active{outline:1px solid var(--cyan)}
-.panel.chat{margin:16px 0 22px;scroll-margin-top:16px}
-@media(max-width:600px){.command-center .cc-nav{margin:0 -4px}.command-center .cc-nav button{font-size:11px;padding:9px 12px}.command-center .cc-view{margin-top:16px}}
+/* GRAVIS compact workspace: one module at a time, no endless page */
+.command-center{margin:10px 0 18px;gap:8px}
+.command-center>.panel{padding:10px}
+.command-center .cc-view{display:none;visibility:visible;opacity:1;margin-top:10px;scroll-margin-top:12px}
+.command-center .cc-view.active{display:block}
+.command-center .cc-nav{display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;overscroll-behavior-x:contain;padding:5px 1px 8px;scrollbar-width:thin}
+.command-center .cc-nav button{flex:0 0 auto;min-width:max-content;min-height:36px;padding:7px 11px;font-size:11px}
+.command-center .cc-nav button.active{outline:1px solid var(--cyan);background:rgba(0,225,255,.24)}
+.command-center .cc-view .cc-grid{gap:8px}
+.command-center .cc-view .cc-tile{padding:10px}
+.command-center .cc-view .cc-note{margin-top:7px}
+.panel.chat{margin:8px 0 12px;scroll-margin-top:10px}
+.core-wrap{height:clamp(170px,25vh,260px);margin:0}
+.core{width:clamp(112px,25vw,164px);height:clamp(112px,25vw,164px)}
+.core-inner{width:64px;height:64px}
+.clock{margin-top:9px}
+.voice-list{max-height:38vh;overflow:auto}
+@media(max-width:600px){
+ .command-center .cc-nav{margin:0 -2px}
+ .command-center .cc-nav button{font-size:10px;padding:7px 9px;min-height:38px}
+ .command-center .cc-view{margin-top:8px}
+ .core-wrap{height:190px;min-height:180px}
+ .core{width:118px;height:118px}
+ .orbit{width:185px;height:185px}.orbit.two{width:205px;height:205px}
+ .messages{height:min(30svh,250px);min-height:150px}
+ .panel.chat{padding:10px}
+}
 
 </style>
 </head>
@@ -1040,8 +1059,9 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
  const tabs=document.querySelectorAll('[data-cc-tab]');
  tabs.forEach(btn=>btn.addEventListener('click',()=>{
   const target=document.getElementById('cc-'+btn.dataset.ccTab);
-  if(target)target.scrollIntoView({behavior:'smooth',block:'start'});
   tabs.forEach(x=>x.classList.toggle('active',x===btn));
+  document.querySelectorAll('.command-center .cc-view').forEach(view=>view.classList.toggle('active',view===target));
+  if(btn.dataset.ccTab==='android')document.getElementById('voice-search-btn')?.click();
  }));
  const input=document.getElementById('cc-task-input'), list=document.getElementById('cc-task-list');
  function loadTasks(){
@@ -1482,6 +1502,8 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
  }
  searchButton.addEventListener('click',()=>loadVoices(false));
  search.addEventListener('keydown',event=>{if(event.key==='Enter')loadVoices(false)});
+ // Refresh the account's live voice catalogue automatically whenever the voice module opens.
+ document.querySelector('[data-cc-tab="android"]')?.addEventListener('click',()=>loadVoices(false));
 })();
 </script>
 <script>
