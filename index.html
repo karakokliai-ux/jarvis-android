@@ -1005,6 +1005,27 @@ async function speak(text){
  window.speechSynthesis.speak(utterance);
 }
 
+// Spoken conversational greeting when the Android app opens or returns to foreground.
+let gravisGreetingTimer = null;
+let gravisLastGreetingAt = 0;
+function gravisOnAppForeground(){
+ if(!window.AndroidGravis || document.visibilityState === 'hidden') return;
+ const now = Date.now();
+ if(now - gravisLastGreetingAt < 12000) return;
+ gravisLastGreetingAt = now;
+ if(gravisGreetingTimer) clearTimeout(gravisGreetingTimer);
+ gravisGreetingTimer = setTimeout(()=>{
+  const greeting = 'שלום, אני GRAVIS. איך אתה היום? במה אוכל לעזור לך כרגע?';
+  const status = $('voiceStatus');
+  if(status) status.textContent = 'GRAVIS READY · LISTENING';
+  speak(greeting);
+ }, 1100);
+}
+if(document.readyState === 'complete') gravisOnAppForeground();
+else window.addEventListener('load', gravisOnAppForeground, {once:true});
+document.addEventListener('visibilitychange', ()=>{
+ if(document.visibilityState === 'visible') gravisOnAppForeground();
+});
 async function sendMessage(){
  const input=$('command');
  const text=input.value.trim();
