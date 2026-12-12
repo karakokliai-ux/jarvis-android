@@ -1599,11 +1599,11 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
  }
  libraryButton?.addEventListener('click',()=>{if(deepSearchButton)deepSearchButton.dataset.active='false';loadSharedVoices(true);});
  deepSearchButton?.addEventListener('click',()=>{
-  if(libraryLanguage)libraryLanguage.value='';
+  if(libraryLanguage)libraryLanguage.value='he';
   if(libraryGender)libraryGender.value='male';
   if(search)search.value='';
   deepSearchButton.dataset.active='true';
-  libraryStatus.textContent='מחפש קולות גבריים עמוקים מכל השפות...';
+  libraryStatus.textContent='מחפש קולות גבריים עמוקים שאומתו לעברית...';
   loadSharedVoices(true);
  });
 

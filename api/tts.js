@@ -50,6 +50,7 @@ export default async function handler(req, res) {
         body: JSON.stringify({
           text,
           model_id: "eleven_v3",
+          language_code: "he",
           voice_settings: {
             stability: 0.58,
             similarity_boost: 0.82,

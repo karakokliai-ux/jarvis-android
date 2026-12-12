@@ -15,13 +15,12 @@ export default async function handler(req, res) {
       const value = typeof req.query?.[key] === "string" ? req.query[key].trim().slice(0, 80) : "";
       if (value && value !== "all") baseParams.set(key, value);
     }
-    // A deep JARVIS-style search deliberately spans languages: ElevenLabs can synthesize Hebrew
-    // with multilingual voices, but the public library's Hebrew-only filter is too restrictive.
+    // Keep the selected language filter during deep-voice discovery. GRAVIS defaults
+    // to Hebrew, so deep JARVIS searches must find male voices verified for Hebrew.
     const deepTerms = ["deep", "baritone", "bass", "low voice", "authoritative"];
     const searches = profile === "deep"
       ? deepTerms.map(term => {
           const p = new URLSearchParams(baseParams);
-          p.delete("language");
           p.set("gender", "male");
           p.set("search", term);
           return p;
