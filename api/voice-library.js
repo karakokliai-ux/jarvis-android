@@ -9,33 +9,56 @@ export default async function handler(req, res) {
     if (!enforceRateLimit(req, res, { scope: "voice-library", limit: 20, windowMs: 60000 })) return;
     const page = Math.max(0, Math.min(500, Number.parseInt(req.query?.page || "0", 10) || 0));
     const pageSize = Math.max(1, Math.min(50, Number.parseInt(req.query?.page_size || "30", 10) || 30));
-    const params = new URLSearchParams({ page: String(page), page_size: String(pageSize), sort: "trending" });
+    const profile = typeof req.query?.profile === "string" ? req.query.profile : "";
+    const baseParams = new URLSearchParams({ page: String(page), page_size: String(pageSize), sort: "trending" });
     for (const key of ["language", "gender", "accent", "age", "search", "category"]) {
       const value = typeof req.query?.[key] === "string" ? req.query[key].trim().slice(0, 80) : "";
-      if (value && value !== "all") params.set(key, value);
+      if (value && value !== "all") baseParams.set(key, value);
     }
+    // A deep JARVIS-style search deliberately spans languages: ElevenLabs can synthesize Hebrew
+    // with multilingual voices, but the public library's Hebrew-only filter is too restrictive.
+    const deepTerms = ["deep", "baritone", "bass", "low voice", "authoritative"];
+    const searches = profile === "deep"
+      ? deepTerms.map(term => {
+          const p = new URLSearchParams(baseParams);
+          p.delete("language");
+          p.set("gender", "male");
+          p.set("search", term);
+          return p;
+        })
+      : [baseParams];
     try {
-      const response = await fetch("https://api.elevenlabs.io/v1/shared-voices?" + params.toString(), {
-        headers: { "xi-api-key": apiKey, Accept: "application/json" },
-        signal: AbortSignal.timeout(15000)
-      });
-      if (!response.ok) {
-        console.error("ElevenLabs shared voice search failed:", response.status);
-        return res.status(502).json({ error: "ElevenLabs public voice library request failed", providerStatus: response.status });
+      const responses = await Promise.all(searches.map(params => fetch(
+        "https://api.elevenlabs.io/v1/shared-voices?" + params.toString(), {
+          headers: { "xi-api-key": apiKey, Accept: "application/json" },
+          signal: AbortSignal.timeout(15000)
+        }
+      )));
+      const failed = responses.find(response => !response.ok);
+      if (failed) {
+        console.error("ElevenLabs shared voice search failed:", failed.status);
+        return res.status(502).json({ error: "ElevenLabs public voice library request failed", providerStatus: failed.status });
       }
-      const data = await response.json();
-      const voices = Array.isArray(data.voices) ? data.voices : [];
+      const pages = await Promise.all(responses.map(response => response.json()));
+      const byId = new Map();
+      for (const data of pages) {
+        for (const v of (Array.isArray(data.voices) ? data.voices : [])) {
+          if (v.voice_id && v.public_owner_id && !byId.has(v.voice_id)) byId.set(v.voice_id, v);
+        }
+      }
+      const voices = [...byId.values()].map(v => ({
+        voiceId: v.voice_id, publicOwnerId: v.public_owner_id, name: v.name || "Unnamed voice",
+        gender: v.gender || "", age: v.age || "", accent: v.accent || "", language: v.language || "",
+        category: v.category || "", description: typeof v.description === "string" ? v.description.slice(0, 300) : "",
+        previewUrl: typeof v.preview_url === "string" ? v.preview_url : "",
+        verifiedLanguages: Array.isArray(v.verified_languages) ? v.verified_languages.map(x => ({
+          language: x.language || "", modelId: x.model_id || "", accent: x.accent || "", locale: x.locale || ""
+        })) : []
+      }));
       return res.status(200).json({
-        voices: voices.filter(v => v.voice_id && v.public_owner_id).map(v => ({
-          voiceId: v.voice_id, publicOwnerId: v.public_owner_id, name: v.name || "Unnamed voice",
-          gender: v.gender || "", age: v.age || "", accent: v.accent || "", language: v.language || "",
-          category: v.category || "", description: typeof v.description === "string" ? v.description.slice(0, 300) : "",
-          previewUrl: typeof v.preview_url === "string" ? v.preview_url : "",
-          verifiedLanguages: Array.isArray(v.verified_languages) ? v.verified_languages.map(x => ({
-            language: x.language || "", modelId: x.model_id || "", accent: x.accent || "", locale: x.locale || ""
-          })) : []
-        })),
-        hasMore: Boolean(data.has_more), totalCount: Number(data.total_count) || 0, page
+        voices,
+        hasMore: profile === "deep" ? pages.some(data => Boolean(data.has_more)) : Boolean(pages[0].has_more),
+        totalCount: profile === "deep" ? voices.length : Number(pages[0].total_count) || 0, page
       });
     } catch (error) {
       console.error("ElevenLabs shared voice search error:", error.name || "UnknownError");
