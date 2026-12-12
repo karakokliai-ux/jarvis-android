@@ -1680,7 +1680,8 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
   libraryStatus.textContent='מחפש קולות גבריים עמוקים שאומתו לעברית...';
   loadSharedVoices(true);
  });
- // Show Hebrew male voice choices immediately; users should not have to discover a search action.
+ // Show verified Hebrew male voices immediately; this uses the broader deep-voice search profile.
+ if(deepSearchButton)deepSearchButton.dataset.active='true';
  loadSharedVoices(true);
 
  // Generate purpose-built Hebrew GRAVIS voice previews only after explicit user action.
