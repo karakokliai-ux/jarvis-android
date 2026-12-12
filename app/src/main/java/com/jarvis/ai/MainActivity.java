@@ -4,6 +4,8 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.os.Bundle;
 import android.os.SystemClock;
+import android.os.Handler;
+import android.os.Looper;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -40,6 +42,7 @@ public class MainActivity extends Activity {
     private MediaPlayer voicePlayer;
     private TextToSpeech localTts;
     private boolean localTtsReady = false;
+    private boolean greetingPending = true;
     private static final int REQUEST_AUDIO_PERMISSION = 701;
     private static final int REQUEST_SPEECH_INPUT = 702;
     private Button microphone;
@@ -142,6 +145,13 @@ public class MainActivity extends Activity {
                 if (localTtsReady) {
                     localTts.setSpeechRate(0.92f);
                     localTts.setPitch(0.88f);
+                    if (greetingPending && voiceEnabled) {
+                        greetingPending = false;
+                        new Handler(Looper.getMainLooper()).postDelayed(() ->
+                            speakAnswer("שלום. אני GRAVIS. מה שלומך היום? איך אוכל לעזור לך כרגע?"),
+                            650
+                        );
+                    }
                 }
             }
         });
@@ -284,9 +294,9 @@ public class MainActivity extends Activity {
 
         addModuleCard(content, "01  •  המוח המרכזי", "שיחה חכמה בעברית וחיבור למנוע הענן", "זמין לבדיקה", Color.rgb(80, 220, 160));
         addModuleCard(content, "02  •  שבעת הסוכנים", "שבעה תפקידי מומחה ומסכם מרכזי, מופעלים לפי דרישה דרך שרת GRAVIS", "זמין לפי דרישה", Color.rgb(80, 220, 160));
-        addModuleCard(content, "03  •  מודיעין פיננסי", "שערי דולר ואירו יציגים מבנק ישראל; חדשות שוק ונתוני מניות עדיין לא מחוברים", "חלקי • שערי מטבע זמינים", Color.rgb(235, 190, 80));
+        addModuleCard(content, "03  •  מודיעין פיננסי", "שערי מטבע מבנק ישראל; חיפוש מניות, ציטוטים היסטוריים וחדשות ציבוריות ללא מפתח. פרופילים ומדדים מורחבים תלויים בזכאות ספק.", "פעיל חלקית • מקורות חינמיים", Color.rgb(235, 190, 80));
         addModuleCard(content, "04  •  אבטחה והרשאות", "ב-WebShell קיים אימות ביומטרי/נעילת מכשיר ויומן מוצפן; מחובר לפתיחת אפליקציות מורשות ולטיוטות בלבד", "אישור מערכת פעיל • פעולות מוגבלות", Color.rgb(80, 220, 160));
-        addModuleCard(content, "05  •  קול ושליטה", "קלט דיבור בעברית זמין; דיבור ElevenLabs תלוי בהגדרת השירות בשרת. פעולות Android עדיין לא מחוברות", "קלט זמין • שליטה מוגבלת", Color.rgb(235, 190, 80));
+        addModuleCard(content, "05  •  קול ושליטה", "הקראת תשובות בעברית דרך מנוע הדיבור המקומי במכשיר, ללא שירות TTS בתשלום. פעולות Android עדיין מוגבלות ודורשות אישור.", "קול מקומי זמין • שליטה מוגבלת", Color.rgb(235, 190, 80));
         addModuleCard(content, "06  •  ממשק מחוות", "חלונות אינטראקטיביים ושליטה בתנועות ידיים", "בתכנון • טרם מומש", Color.LTGRAY);
 
         Button openChat = navButton("פתח שיחה עם GRAVIS");
