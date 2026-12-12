@@ -753,7 +753,29 @@ updateNetwork();
 function addMessage(text,type){
  const el=document.createElement('div');
  el.className='message '+type;
- el.textContent=text;
+ el.style.whiteSpace='pre-wrap';
+ const value=String(text??'');
+ const urlPattern=/https?:\\/\\/[^\\s<>"']+/g;
+ let cursor=0,match;
+ while((match=urlPattern.exec(value))!==null){
+  const raw=match[0];
+  const url=raw.replace(/[.,!?;:)}\\]]+$/,'');
+  const trailing=raw.slice(url.length);
+  if(match.index>cursor)el.appendChild(document.createTextNode(value.slice(cursor,match.index)));
+  if(url){
+   const link=document.createElement('a');
+   link.href=url;
+   link.textContent=url;
+   link.target='_blank';
+   link.rel='noopener noreferrer nofollow';
+   link.style.color='#73dcf5';
+   link.style.textDecoration='underline';
+   el.appendChild(link);
+  }
+  if(trailing)el.appendChild(document.createTextNode(trailing));
+  cursor=match.index+raw.length;
+ }
+ if(cursor<value.length)el.appendChild(document.createTextNode(value.slice(cursor)));
  $('messages').appendChild(el);
  $('messages').scrollTop=$('messages').scrollHeight;
  return el;
