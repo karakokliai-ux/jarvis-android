@@ -15,11 +15,14 @@ import android.widget.*;
 import android.media.MediaPlayer;
 import android.speech.RecognizerIntent;
 import android.speech.tts.TextToSpeech;
+import android.speech.tts.Voice;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.Manifest;
 import java.util.Locale;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Set;
 import org.json.*;
 import java.net.*;
 import java.io.*;
@@ -143,6 +146,16 @@ public class MainActivity extends Activity {
                 localTtsReady = languageResult != TextToSpeech.LANG_MISSING_DATA &&
                     languageResult != TextToSpeech.LANG_NOT_SUPPORTED;
                 if (localTtsReady) {
+                    String savedVoiceName = getSharedPreferences("gravis", MODE_PRIVATE).getString("voice_name", "");
+                    Set<Voice> installedVoices = localTts.getVoices();
+                    if (installedVoices != null && !savedVoiceName.isEmpty()) {
+                        for (Voice installedVoice : installedVoices) {
+                            if (savedVoiceName.equals(installedVoice.getName())) {
+                                localTts.setVoice(installedVoice);
+                                break;
+                            }
+                        }
+                    }
                     localTts.setSpeechRate(0.92f);
                     localTts.setPitch(0.88f);
                     if (greetingPending && voiceEnabled) {
@@ -155,6 +168,54 @@ public class MainActivity extends Activity {
                 }
             }
         });
+    }
+
+    private void showHebrewVoicePicker() {
+        if (!localTtsReady || localTts == null) {
+            Toast.makeText(this, "מנוע הדיבור העברי עדיין נטען", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Set<Voice> installed = localTts.getVoices();
+        ArrayList<Voice> hebrewVoices = new ArrayList<>();
+        if (installed != null) {
+            for (Voice voice : installed) {
+                if (voice.getLocale() != null &&
+                    "he".equalsIgnoreCase(voice.getLocale().getLanguage())) {
+                    hebrewVoices.add(voice);
+                }
+            }
+        }
+        if (hebrewVoices.isEmpty()) {
+            new AlertDialog.Builder(this)
+                .setTitle("אין קול עברי מותקן")
+                .setMessage("יש להתקין קול עברי בהגדרות מנוע הטקסט-לדיבור של Android. GRAVIS משתמש בקול המקומי ואינו שולח את הטקסט לשירות בתשלום.")
+                .setPositiveButton("הבנתי", null)
+                .show();
+            return;
+        }
+        Collections.sort(hebrewVoices, (left, right) ->
+            left.getName().compareToIgnoreCase(right.getName()));
+        String[] labels = new String[hebrewVoices.size()];
+        for (int i = 0; i < hebrewVoices.size(); i++) {
+            Voice voice = hebrewVoices.get(i);
+            labels[i] = voice.getName() + " · איכות " + voice.getQuality();
+        }
+        new AlertDialog.Builder(this)
+            .setTitle("בחר קול עברי ל-GRAVIS")
+            .setItems(labels, (dialog, which) -> {
+                Voice selected = hebrewVoices.get(which);
+                int result = localTts.setVoice(selected);
+                if (result == TextToSpeech.SUCCESS) {
+                    getSharedPreferences("gravis", MODE_PRIVATE).edit()
+                        .putString("voice_name", selected.getName()).apply();
+                    speakAnswer("שלום. זה הקול שבחרת עבור GRAVIS. איך אוכל לעזור לך היום?");
+                    Toast.makeText(this, "הקול נשמר במכשיר", Toast.LENGTH_SHORT).show();
+                } else {
+                    Toast.makeText(this, "לא ניתן להפעיל את הקול שנבחר", Toast.LENGTH_SHORT).show();
+                }
+            })
+            .setNegativeButton("ביטול", null)
+            .show();
     }
 
     // Free, on-device Hebrew voice. No answer text is sent to a paid TTS provider.
@@ -307,6 +368,15 @@ public class MainActivity extends Activity {
         actionParams.setMargins(0, dp(14), 0, dp(4));
         content.addView(openChat, actionParams);
         openChat.setOnClickListener(v -> showChat());
+
+        Button voicePicker = navButton("בחר קול עברי והאזן לדוגמה");
+        voicePicker.setTextSize(14);
+        voicePicker.setTextColor(CYAN);
+        voicePicker.setBackground(shape(Color.rgb(17, 40, 58), 18));
+        LinearLayout.LayoutParams voicePickerParams = new LinearLayout.LayoutParams(-1, dp(48));
+        voicePickerParams.setMargins(0, dp(8), 0, dp(4));
+        content.addView(voicePicker, voicePickerParams);
+        voicePicker.setOnClickListener(v -> showHebrewVoicePicker());
 
         Button agentsButton = navButton("הפעל את מועצת שבעת הסוכנים");
         agentsButton.setTextSize(14);
