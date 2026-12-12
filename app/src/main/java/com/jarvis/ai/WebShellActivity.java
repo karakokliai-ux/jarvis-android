@@ -211,7 +211,7 @@ public class WebShellActivity extends FragmentActivity {
             selectedTtsVoiceName = voiceName;
             getSharedPreferences("gravis", MODE_PRIVATE).edit()
                 .putString("tts_voice_name", voiceName).apply();
-            runOnUiThread(this::applySelectedTtsVoice);
+            runOnUiThread(() -> WebShellActivity.this.applySelectedTtsVoice());
             return true;
         }
 
