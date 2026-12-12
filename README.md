@@ -7,9 +7,9 @@ Hebrew-first personal assistant with a Vercel-hosted web interface and an Androi
 ### Working / implemented
 - Vercel server-side chat endpoint using Groq. Client-supplied system messages are discarded; the server owns the assistant policy.
 - Official Bank of Israel representative USD/ILS and EUR/ILS rates via `/api/market`. The chat endpoint attempts to fetch these rates when the latest user message asks about exchange rates. These are representative rates, not live trading quotes.
-- Finnhub integration for general market news, symbol search, company profiles/basic financial metrics, and US stock quotes via `/api/finance`. Production was checked successfully with a live VRT quote on 2026-12-11; coverage and real-time entitlements remain exchange/subscription dependent.
-- TASE Data Hub integration is active for index lists and index-rate snapshots via `/api/tase?type=indices` and `/api/tase?type=index-rate`. Production index-list and index-rate requests succeeded on 2026-12-11. The `companies` route returned a server error during validation. A follow-up branch adds `/api/tase?type=trading-codes` and a searchable company/security reference-data panel, plus safer provider-status diagnostics; these changes are pending CI and production verification. Securities - Basic reference lists are not stock-price quotes. Single-security quote coverage requires a suitable TASE market-price product and an approved subscription.
-- Seven specialist roles plus a coordinator through `POST /api/agents`. This is an on-demand workflow exposed in the agent-council UI, not a continuously running background team.
+- Finnhub integration code supports general market news, symbol search, company profiles/basic financial metrics, and US stock quotes via `/api/finance`. Current production provider probe returns HTTP 401 for the configured key, so live finance data is presently blocked until the key is rotated and re-tested. The request uses Finnhub's documented `X-Finnhub-Token` header.
+- TASE Data Hub integration code supports company lists, trading-code lists, security types, illiquid/traded/delisted reference data, index lists, index rates, intraday data and index components. Current production probes return HTTP 401 for the configured TASE key, so live TASE data is blocked until a fresh credential is generated and tested. The server uses the documented `apikey` header. Securities - Basic reference lists are not stock-price quotes; individual-security prices require the relevant market-price product.
+- Seven specialist roles plus a coordinator through `POST /api/agents`. Complex multi-part prompts are now routed to the council automatically; straightforward chat remains on the central model. The RESEARCH specialist has access to `browser_search`. This is an on-demand workflow, not a continuously running background team.
 - Android launcher is `WebShellActivity`, loading the production web app in a restricted WebView.
 - Android native Hebrew speech recognition and device text-to-speech bridge.
 - Android native pre-authentication review dialog so the user can inspect the exact action description and cancel before the biometric/device-credential prompt.
@@ -25,10 +25,10 @@ Hebrew-first personal assistant with a Vercel-hosted web interface and an Androi
 - No Supabase project is currently connected. The account and sync code is prepared, but conversations, tasks and profile data do not synchronize between devices until Supabase setup is completed.
 - No direct call placement, automatic SMS/WhatsApp sending, or automatic calendar saving/editing. The new approved Android intents only open the system dialer, SMS composer, or calendar draft screen for the user to review and complete.
 - No enrolled speaker identity verification, anti-replay or synthetic-voice detection.
-- Explicit in-chat commands such as `הפעל את מועצת שבעת הסוכנים ובדוק...` route to the seven-agent endpoint; ordinary chat messages do not trigger the council.
+- Explicit in-chat commands and sufficiently complex multi-part requests route to the seven-agent endpoint; ordinary chat messages stay on the central chat model.
 - No always-listening wake word or clap activation.
 - Finnhub provides live/entitled US quote and news endpoints; TASE index data is verified, but individual Israeli-security quote coverage is not yet verified. Do not claim full Israeli stock coverage until security-list and quote endpoints pass production tests.
-- ElevenLabs cloud voice is currently blocked: production `/api/voices` returned provider `400 invalid_api_key` on 2026-12-11, and health reports cloud voice as not configured (the API key must be replaced with a valid key and a `ELEVENLABS_VOICE_ID` must be set). The secret cannot be repaired in code; a new valid provider key and a selected voice ID are required. Android device TTS is the fallback.
+- ElevenLabs API authentication is currently accepted by the voice-list health probe, but production `/api/tts` has returned HTTP 402. The provider is requiring available credits or an eligible plan for voice generation; this is not evidence of an invalid key. Android device TTS is the fallback. The app now distinguishes billing failure from credential failure. A custom `ELEVENLABS_VOICE_ID` is optional because the server has a fallback voice ID.
 - Gesture controls are currently browser-panel pointer gestures; they are not camera-based hand tracking.
 
 ## Important endpoints
@@ -38,7 +38,7 @@ Hebrew-first personal assistant with a Vercel-hosted web interface and an Androi
 - `GET /api/market` — Bank of Israel representative FX rates
 - `GET /api/finance?type=news&category=general` — optional Finnhub market news
 - `GET /api/finance?type=quote&symbol=AAPL` — optional Finnhub stock quote
-- `GET /api/health` — server/provider health and cloud-memory configuration status
+- `GET /api/health` — live Groq, ElevenLabs, Finnhub and TASE provider probes plus cloud-memory configuration status
 - `GET /api/auth`, `POST /api/auth` — account status, signup, login and logout
 - `GET /api/sync`, `PUT /api/sync` — authenticated per-user cloud memory
 - `POST /api/tts` — optional ElevenLabs TTS
