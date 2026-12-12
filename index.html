@@ -757,6 +757,7 @@ function addMessage(text,type){
  const value=String(text??'');
  const urlPattern=/https?:\/\/[^\s<>"']+/g;
  let cursor=0,match;
+ while((match=urlPattern.exec(value))!==null){
   const raw=match[0];
   const url=raw.replace(/[.,!?;:)}\]]+$/,'');
   const trailing=raw.slice(url.length);
