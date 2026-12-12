@@ -837,8 +837,36 @@ async function checkServiceStatus(){
 }
 document.getElementById('gravis-health-refresh')?.addEventListener('click',checkServiceStatus);
 
+function cleanTextForSpeech(input){
+ let text=String(input??'');
+ // Do not vocalize fenced code blocks; they are for visual/reference use.
+ text=text.replace(/```[\s\S]*?```/g,' ');
+ // Markdown links: speak the human-readable label, not the URL.
+ text=text.replace(/!\[([^\]]*)\]\([^)]*\)/g,'$1');
+ text=text.replace(/\[([^\]]+)\]\((?:https?:\/\/|mailto:)[^)]*\)/g,'$1');
+ // Remove inline-code delimiters while retaining the code's readable words.
+ text=text.replace(/`([^`]+)`/g,'$1');
+ // Remove headings, quotes, list markers and emphasis syntax.
+ text=text.replace(/^\s{0,3}#{1,6}\s+/gm,'');
+ text=text.replace(/^\s*>+\s?/gm,'');
+ text=text.replace(/^\s*(?:[-+*]\s+|\d+[.)]\s+)/gm,'');
+ text=text.replace(/\*{1,3}([^*]+?)\*{1,3}/g,'$1');
+ text=text.replace(/_{1,3}([^_]+?)_{1,3}/g,'$1');
+ text=text.replace(/~~([^~]+?)~~/g,'$1');
+ // Tables and separators should not be read aloud.
+ text=text.replace(/^\s*\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)+\|?\s*$/gm,' ');
+ text=text.replace(/\|/g,' ');
+ // Strip raw HTML tags and bare web addresses.
+ text=text.replace(/<[^>]*>/g,' ');
+ text=text.replace(/https?:\/\/\S+/g,' ');
+ // Normalize whitespace and avoid reading decorative punctuation runs.
+ text=text.replace(/[\t ]+/g,' ').replace(/\n{3,}/g,'\n\n').trim();
+ return text;
+}
+
 async function speak(text){
- if(!text)return;
+ const spokenText=cleanTextForSpeech(text);
+ if(!spokenText)return;
  // Prefer the configured GRAVIS voice; fall back to the device's Hebrew voice.
  try{
   const voiceId=localStorage.getItem('gravis_voice_id')||'';
@@ -847,7 +875,7 @@ async function speak(text){
   const response=await fetch('/api/tts',{
    method:'POST',
    headers:{'Content-Type':'application/json'},
-   body:JSON.stringify({text:String(text).slice(0,3000),voiceId:voiceId||undefined})
+   body:JSON.stringify({text:spokenText.slice(0,3000),voiceId:voiceId||undefined})
   });
   if(response.ok){
    const audioBlob=await response.blob();
@@ -866,16 +894,16 @@ async function speak(text){
  const rate=Math.max(0.75,Math.min(1.25,Number(localStorage.getItem('gravis_voice_speed')||1)));
  const volume=Math.max(0,Math.min(1,Number(localStorage.getItem('gravis_voice_volume')||1)));
  if(window.AndroidGravis && typeof window.AndroidGravis.speakTextWithSettings==='function'){
-  const nativeSpoken=window.AndroidGravis.speakTextWithSettings(String(text).slice(0,3000),rate,volume);
+  const nativeSpoken=window.AndroidGravis.speakTextWithSettings(spokenText.slice(0,3000),rate,volume);
   if(nativeSpoken)return;
  }
  if(window.AndroidGravis && typeof window.AndroidGravis.speakText==='function'){
-  const nativeSpoken=window.AndroidGravis.speakText(String(text).slice(0,3000));
+  const nativeSpoken=window.AndroidGravis.speakText(spokenText.slice(0,3000));
   if(nativeSpoken)return;
  }
  if(!window.speechSynthesis)return;
  window.speechSynthesis.cancel();
- const utterance=new SpeechSynthesisUtterance(text);
+ const utterance=new SpeechSynthesisUtterance(spokenText);
  utterance.lang='he-IL';
  utterance.rate=rate;
  utterance.volume=volume;
