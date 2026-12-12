@@ -256,6 +256,82 @@ body.gravis-layout-mode .gravis-resize{display:block}
 .theme-dialog-actions .primary{background:var(--cyan);color:#00111b;border-color:var(--cyan);font-weight:700}
 @media(max-width:420px){.theme-palette{grid-template-columns:repeat(2,minmax(0,1fr))}.header-actions{gap:6px}.theme-open{font-size:10px;padding:6px 8px}}
 
+
+/* GRAVIS // HOLOGRAPHIC COMMAND INTERFACE — default visual redesign */
+:root{
+ --bg:#020711;--panel:rgba(5,20,38,.86);--line:color-mix(in srgb,var(--cyan) 36%,transparent);
+ --accent-glow:color-mix(in srgb,var(--cyan) 48%,transparent);
+}
+body{
+ background:
+  radial-gradient(ellipse at 50% 28%,color-mix(in srgb,var(--cyan) 13%,transparent),transparent 36%),
+  radial-gradient(ellipse at 12% 80%,rgba(0,75,155,.18),transparent 38%),
+  linear-gradient(145deg,#020711 0%,#061426 48%,#020711 100%);
+}
+body::before{opacity:.24;background-size:28px 28px;mask-image:radial-gradient(ellipse at center,black 0%,transparent 82%)}
+.scanlines{opacity:.045}
+.app{width:min(100%,1120px);padding:22px clamp(14px,3.5vw,42px) 42px}
+header{padding:10px 0 18px;border-bottom:1px solid color-mix(in srgb,var(--cyan) 32%,transparent);box-shadow:0 12px 34px -28px var(--cyan)}
+.brand{font-size:28px;letter-spacing:6px;text-shadow:0 0 24px var(--cyan)}
+.brand small{font-size:9px;letter-spacing:4px}
+.status{padding:8px 12px;border:1px solid rgba(65,255,190,.2);border-radius:30px;background:rgba(30,255,170,.045)}
+.clock{margin-top:18px;font-size:11px;letter-spacing:4px;color:#9bd7e5}
+.core-wrap{height:390px;margin:2px 0 12px;perspective:900px;isolation:isolate}
+.core-wrap::before{content:"";position:absolute;width:min(78vw,520px);height:min(78vw,520px);border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--cyan) 11%,transparent),transparent 66%);filter:blur(8px);z-index:-1}
+.core{width:204px;height:204px;background:radial-gradient(circle at 50% 48%,#efffff 0 2%,color-mix(in srgb,var(--cyan) 90%,white) 4%,#12bde0 11%,#07517d 25%,#061d39 47%,#020b19 69%);box-shadow:0 0 18px var(--cyan),0 0 52px var(--accent-glow),0 0 120px color-mix(in srgb,var(--blue) 32%,transparent),inset 0 0 36px var(--cyan);animation:pulse 4.2s ease-in-out infinite}
+.core::before{inset:-24px;border-width:1px;border-top:2px solid var(--cyan);border-bottom:2px solid var(--blue);box-shadow:0 0 20px var(--accent-glow)}
+.core::after{inset:-46px;border:1px dashed color-mix(in srgb,var(--cyan) 76%,transparent);box-shadow:0 0 25px color-mix(in srgb,var(--blue) 25%,transparent)}
+.core-inner{width:96px;height:96px;font-size:27px;letter-spacing:2px;background:radial-gradient(circle,rgba(255,255,255,.15),transparent 72%);box-shadow:0 0 32px var(--cyan),inset 0 0 24px var(--cyan)}
+.orbit{width:320px;height:320px;border-color:color-mix(in srgb,var(--cyan) 48%,transparent);box-shadow:0 0 28px color-mix(in srgb,var(--cyan) 16%,transparent)}
+.orbit.two{width:360px;height:360px;border-color:color-mix(in srgb,var(--blue) 55%,transparent)}
+.center-label{bottom:4px;font-size:10px;letter-spacing:4px}
+.command-center{gap:16px;margin:14px 0}
+.panel{border-radius:16px;padding:18px;background:linear-gradient(145deg,rgba(8,31,53,.91),rgba(3,13,27,.88));border-color:color-mix(in srgb,var(--cyan) 29%,transparent);box-shadow:0 12px 40px rgba(0,0,0,.22),inset 0 1px 0 rgba(190,245,255,.055),0 0 28px -20px var(--cyan);backdrop-filter:blur(16px)}
+.panel-title{font-size:10px;letter-spacing:2.5px;color:color-mix(in srgb,var(--cyan) 78%,white)}
+.cc-nav{gap:7px;padding:5px 0 12px}
+.cc-nav button{border-radius:10px;min-height:43px;background:rgba(0,140,200,.075);border-color:rgba(0,210,255,.18);transition:background .2s,border-color .2s,box-shadow .2s}
+.cc-nav button.active{background:linear-gradient(120deg,color-mix(in srgb,var(--cyan) 22%,transparent),rgba(0,90,180,.18));border-color:var(--cyan);box-shadow:inset 0 0 18px color-mix(in srgb,var(--cyan) 9%,transparent),0 0 18px -8px var(--cyan)}
+.cc-tile,.market-card{border-radius:13px;padding:15px;background:linear-gradient(145deg,rgba(0,165,220,.09),rgba(0,40,80,.12));border-color:rgba(0,215,255,.2);box-shadow:inset 0 1px 0 rgba(200,250,255,.045)}
+.cc-tile strong{font-size:10px;letter-spacing:1.5px}
+.cc-tile p{font-size:13px;line-height:1.7}
+.chat{margin-top:16px}
+.messages{height:clamp(220px,34vh,390px);padding:12px;background:rgba(0,8,20,.36);border:1px solid rgba(0,210,255,.12);border-radius:12px}
+.message{font-size:14px;border-radius:13px;padding:11px 14px}
+.message.ai{background:linear-gradient(120deg,rgba(0,185,225,.13),rgba(0,80,135,.1));border-color:rgba(0,225,255,.24)}
+.message.user{background:linear-gradient(120deg,rgba(0,90,180,.28),rgba(0,50,100,.2));border-color:rgba(0,150,255,.3)}
+input,textarea{border-radius:11px;background:rgba(0,8,20,.72);border-color:rgba(0,215,255,.25)}
+button{border-radius:10px;transition:filter .18s,box-shadow .18s,transform .18s}
+button:hover{filter:brightness(1.2);box-shadow:0 0 17px -7px var(--cyan)}
+button:active{transform:translateY(1px)}
+.mic{height:52px;border-radius:12px;letter-spacing:3px;background:linear-gradient(100deg,rgba(0,95,170,.2),color-mix(in srgb,var(--cyan) 15%,transparent),rgba(0,95,170,.2));border-color:color-mix(in srgb,var(--cyan) 48%,transparent)}
+.theme-open{border-radius:10px}
+footer{margin-top:28px;color:#6896a8}
+@media(max-width:600px){
+ .app{padding-left:13px;padding-right:13px}
+ header{padding-bottom:13px}
+ .brand{font-size:20px;letter-spacing:3px}
+ .core-wrap{height:270px;min-height:250px;margin-top:4px}
+ .core{width:154px;height:154px}
+ .core-inner{width:76px;height:76px;font-size:22px}
+ .core::before{inset:-18px}.core::after{inset:-32px}
+ .orbit{width:245px;height:245px}.orbit.two{width:275px;height:275px}
+ .center-label{bottom:5px;font-size:9px;letter-spacing:2.5px}
+ .panel{padding:13px;border-radius:14px}
+ .cc-nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .cc-nav button{min-height:44px;border-radius:10px}
+ .messages{height:min(40svh,340px);min-height:190px;padding:9px}
+ .cc-tile{padding:13px}
+}
+@media(max-width:360px){
+ .core-wrap{height:235px;min-height:225px}
+ .core{width:136px;height:136px}
+ .orbit{width:215px;height:215px}.orbit.two{width:240px;height:240px}
+}
+@media(prefers-reduced-motion:reduce){
+ .core,.core::before,.core::after{animation:none!important}
+ *{scroll-behavior:auto!important;transition:none!important}
+}
+
 </style>
 </head>
 
