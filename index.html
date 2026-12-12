@@ -421,7 +421,7 @@ footer{margin-top:28px;color:#6896a8}
     <div class="cc-grid" id="gravis-service-health">
      <div class="cc-tile"><strong>AI CORE</strong><p id="health-ai">בודק...</p></div>
      <div class="cc-tile"><strong>ELEVENLABS</strong><p id="health-voice">בודק...</p></div>
-     <div class="cc-tile"><strong>CLOUD MEMORY</strong><p id="health-memory">בודק...</p></div>
+     <div class="cc-tile"><strong>PRIVACY MODE</strong><p id="health-memory">בודק...</p></div>
      <div class="cc-tile"><strong>FINNHUB / GLOBAL MARKETS</strong><p id="health-market">בודק...</p></div>
      <div class="cc-tile"><strong>TASE DATA HUB</strong><p id="health-tase">בודק...</p></div>
      <div class="cc-tile"><strong>SEC EDGAR / FILINGS</strong><p id="health-sec">בודק...</p></div>
@@ -862,16 +862,13 @@ async function checkServiceStatus(){
   const data=await response.json().catch(()=>({}));
   setHealth('health-ai',Boolean(data.configured&&data.providerReachable&&data.modelAvailable),
    'מחובר · '+(data.model||'מודל זמין'),'לא זמין או לא הוגדר');
-  setHealth('health-voice',Boolean(data.voiceConfigured),
-   'מפתח ElevenLabs מאומת · יצירת קול תלויה ביתרה','מפתח ElevenLabs לא תקין, לא זמין או לא הוגדר');
-  setHealth('health-memory',Boolean(data.cloudMemoryConfigured),
-   'Supabase מוגדר · נדרשת התחברות','סנכרון ענן לא מוגדר');
-  const marketStatus=!data.marketNewsConfigured?'מפתח Finnhub חסר':
-   data.marketProviderReachable?'Finnhub מחובר · בדיקת ספק הצליחה':
-   data.marketProviderStatus===401?'Finnhub דחה את המפתח':
-   data.marketProviderStatus===403?'Finnhub חסם הרשאה/מוצר':
-   data.marketProviderStatus===429?'Finnhub הגבלת קצב':
-   'Finnhub לא זמין כרגע';
+  setHealth('health-voice',true,
+   'קול מקומי במכשיר · ללא שירות בתשלום; ElevenLabs אופציונלי','קול מקומי אינו זמין בסביבה זו');
+  const privacyReady=data.privacyMode==='public-data-only'&&data.personalCloudSyncEnabled===false;
+  setHealth('health-memory',privacyReady,
+   'PUBLIC DATA ONLY · אין סנכרון או העלאת מידע אישי','לא ניתן לאמת את מצב הפרטיות');
+  const marketStatus=data.marketProviderReachable?'Finnhub מחובר · חלופת Yahoo ציבורית זמינה לפי דרישה':
+   'Finnhub לא זמין; המערכת מנסה Yahoo Finance ציבורי ללא מפתח. נתונים לא רשמיים ועלולים להיות מושהים.';
   const taseStatus=!data.taseConfigured?'מפתח TASE חסר':
    data.taseProviderReachable?'TASE מחובר · בדיקת ספק הצליחה':
    data.taseProviderStatus===401?'TASE דחה את המפתח':
