@@ -37,7 +37,14 @@ export default async function handler(req, res) {
       const failed = responses.find(response => !response.ok);
       if (failed) {
         console.error("ElevenLabs shared voice search failed:", failed.status);
-        return res.status(502).json({ error: "ElevenLabs public voice library request failed", providerStatus: failed.status });
+        const billingRequired = failed.status === 402;
+        return res.status(billingRequired ? 402 : 502).json({
+          code: billingRequired ? "ELEVENLABS_BILLING_REQUIRED" : "ELEVENLABS_VOICE_LIBRARY_FAILED",
+          error: billingRequired
+            ? "ElevenLabs requires available credits or an eligible plan for this request."
+            : "ElevenLabs public voice library request failed",
+          providerStatus: failed.status
+        });
       }
       const pages = await Promise.all(responses.map(response => response.json()));
       const byId = new Map();
