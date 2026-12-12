@@ -1,4 +1,4 @@
-const MODEL = "openai/gpt-oss-120b";
+import { routingHealth } from "../lib/modelRouter.js";
 
 async function probe(url, headers = {}, timeoutMs = 5000) {
   try {
@@ -24,6 +24,7 @@ export default async function handler(req, res) {
 
   res.setHeader("Cache-Control", "no-store");
 
+  const routing = routingHealth();
   const groqKey = process.env.GROQ_API_KEY || "";
   const elevenLabsKey = process.env.ELEVENLABS_API_KEY || "";
   const finnhubKey = process.env.FINNHUB_API_KEY || "";
@@ -71,7 +72,8 @@ export default async function handler(req, res) {
     configured: Boolean(groqKey),
     providerReachable: groqProbe.reachable,
     modelAvailable,
-    model: MODEL,
+    model: routing.fastModel,
+    routing,
     voiceConfigured: voiceProbe.reachable,
     voiceProviderStatus: voiceProbe.status,
     marketNewsConfigured: Boolean(finnhubKey),
