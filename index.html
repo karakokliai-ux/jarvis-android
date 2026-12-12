@@ -1044,7 +1044,10 @@ async function sendMessage(){
    );
   }
 
-  const answer=councilIntent?data.result:data.choices?.[0]?.message?.content;
+  const answer=councilIntent
+   ?String(data.result||'')+'\\n\\n— מועצה: '+(Number(data.successfulAgents)||0)+'/'+(Number(data.totalAgents)||7)+' סוכנים השלימו'+
+    (Array.isArray(data.failedAgents)&&data.failedAgents.length?' · לא הושלמו: '+data.failedAgents.join(', '):'')
+   :data.choices?.[0]?.message?.content;
 
   if(!answer)throw new Error('לא התקבלה תשובה מהשרת');
 
