@@ -82,7 +82,7 @@ export default async function handler(req, res) {
     // Each specialist receives the same task but has an independent role prompt
     // and independent model call. The coordinator only synthesizes returned work.
     const settled = await Promise.allSettled(
-      SPECIALISTS.map(([name, instruction]) => askAgent(apiKey, name, instruction, task.trim()))
+      SPECIALISTS.map(([name, instruction]) => askAgent(apiKey, name, instruction, `משימה:\\n${task.trim()}${profileContext}`))
     );
     const reports = settled
       .filter(item => item.status === "fulfilled")
