@@ -12,6 +12,8 @@ async function main() {
   assert.equal(router.classifyTask("בדוק את החוזה והסיכונים המשפטיים"), "reasoning");
   assert.equal(router.selectModel("fast").provider, "groq");
   assert.equal(router.selectModel("reasoning").taskType, "reasoning");
+  assert.equal(router.selectModel("fast").model, "openai/gpt-oss-20b");
+  assert.equal(router.selectModel("reasoning").model, "openai/gpt-oss-120b");
   assert.equal(router.selectModel("reasoning").multimodalLiveAvailable, false);
 
   const oldFast = process.env.GRAVIS_FAST_MODEL;
