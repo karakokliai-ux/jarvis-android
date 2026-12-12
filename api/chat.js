@@ -123,7 +123,7 @@ export default async function handler(req, res) {
       }
     }
 
-    let totalChars = SYSTEM_PROMPT.length + profileContext.length + financeContext.length;
+    let totalChars = SYSTEM_PROMPT.length + financeContext.length;
     let clientSystemMessages = 0;
     const safeMessages = messages.map((message, index) => {
       if (!message || typeof message.content !== "string" ||
