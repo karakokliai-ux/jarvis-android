@@ -1,7 +1,7 @@
 import { enforceRateLimit } from "../lib/rateLimit.js";
-
-const MODEL = "openai/gpt-oss-120b";
+import { selectModel } from "../lib/modelRouter.js";
 const MAX_TASK_CHARS = 5000;
+const AGENT_ROUTE = selectModel("reasoning");
 const SPECIALISTS = [
   ["COMMAND", "אתה סוכן COMMAND של GRAVIS. הגדר את המטרה, פרק אותה לשלבים, קבע סדרי עדיפויות ותוצרי הצלחה."],
   ["RESEARCH", "אתה סוכן RESEARCH של GRAVIS. זהה מידע נדרש, עובדות שסופקו, פערי מידע ומקורות שיש לאמת. השתמש בכלי browser_search לעובדות עדכניות, חדשות, מחירים, נתונים משתנים או טענות שאינך בטוח בהן. העדף מקורות ראשוניים ורשמיים, הצלֵב מול מקור עצמאי כשאפשר, בדוק תאריכים, והצג קישורים רק אם החיפוש החזיר אותם בפועל. אם לא הצלחת לחפש או לא נמצאו מקורות טובים, אמור זאת במפורש. אל תמציא מידע עדכני."],
@@ -20,7 +20,7 @@ async function askAgent(apiKey, name, instruction, task) {
       Authorization: `Bearer ${apiKey}`
     },
     body: JSON.stringify({
-      model: MODEL,
+      model: AGENT_ROUTE.model,
       messages: [
         {
           role: "system",
@@ -30,7 +30,7 @@ async function askAgent(apiKey, name, instruction, task) {
         },
         { role: "user", content: task }
       ],
-      temperature: 0.25,
+      temperature: AGENT_ROUTE.temperature,
       max_completion_tokens: 900,
       ...(name === "RESEARCH" ? {
         tool_choice: "auto",
@@ -100,7 +100,7 @@ export default async function handler(req, res) {
         Authorization: `Bearer ${apiKey}`
       },
       body: JSON.stringify({
-        model: MODEL,
+        model: AGENT_ROUTE.model,
         messages: [
           {
             role: "system",
