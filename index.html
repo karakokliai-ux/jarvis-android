@@ -533,7 +533,7 @@ footer{margin-top:28px;color:#6896a8}
        <button id="voice-library-search-btn" type="button">חפש לפי שפה ומגדר</button>
        <button id="voice-deep-search-btn" type="button">מצא קול עמוק בסגנון JARVIS</button>
       </div>
-      <div id="voice-library-status" class="cc-note">אפשר לחפש קולות עבריים או לפתוח חיפוש רחב בקולות גבריים עמוקים ורב־לשוניים. התאמה לעברית תסומן רק אם אומתה בספרייה.</div>
+      <div id="voice-library-status" class="cc-note">טוען אוטומטית קולות גבריים בעברית. אפשר להאזין לדוגמאות ולבחור קול.</div>
 
       <div class="cc-tile cc-wide" id="voice-design-panel" style="margin-top:10px">
        <strong>GRAVIS CUSTOM VOICE // קול אישי</strong>
@@ -1680,6 +1680,8 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
   libraryStatus.textContent='מחפש קולות גבריים עמוקים שאומתו לעברית...';
   loadSharedVoices(true);
  });
+ // Show Hebrew male voice choices immediately; users should not have to discover a search action.
+ loadSharedVoices(true);
 
  // Generate purpose-built Hebrew GRAVIS voice previews only after explicit user action.
  const designButton=document.getElementById('voice-design-generate');
