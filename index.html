@@ -757,8 +757,8 @@ function addMessage(text,type){
  const value=String(text??'');
  const urlPattern=/https?:\/\/[^\s<>"']+/g;
  let cursor=0,match;
-  const url=raw.replace(/[.,!?;:)}\]]+$/,'');
   const raw=match[0];
+  const url=raw.replace(/[.,!?;:)}\]]+$/,'');
   const url=raw.replace(/[.,!?;:)}\\]]+$/,'');
   const trailing=raw.slice(url.length);
   if(match.index>cursor)el.appendChild(document.createTextNode(value.slice(cursor,match.index)));
