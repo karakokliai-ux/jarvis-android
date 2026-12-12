@@ -71,7 +71,7 @@ export default async function handler(req, res) {
     const requestedSymbol = symbolMatch?.[1]?.toUpperCase() || null;
     const asksStockComparison = /(השוו|השוואה|השווה|השוואת|compare|comparison|השוואה בין)/i.test(latestUserText);
     const comparisonSymbols = asksStockComparison
-      ? [...new Set((latestUserText.match(/\\b[A-Z]{1,6}(?:[.-][A-Z]{1,3})?\\b/g) || [])
+      ? [...new Set((latestUserText.match(/\b[A-Z]{1,6}(?:[.-][A-Z]{1,3})?\b/g) || [])
           .map(value => value.toUpperCase()).filter(value => value !== "VS" && value !== "AND"))].slice(0, 5)
       : [];
     const companyQueryMatch = latestUserText.match(/(?:מנ(?:יה|ייה|יית|יות)|חברת|company|stock)\s+(?:של\s+)?([^?.,!]{2,80})/i)
