@@ -58,13 +58,15 @@ export default async function handler(req, res) {
         signal: AbortSignal.timeout(8000)
       });
       const data = await response.json();
-      modelAvailable = response.ok && Array.isArray(data.data) &&
-        data.data.some(model => model.id === MODEL);
+      const availableModels = new Set(Array.isArray(data.data) ? data.data.map(model => model.id) : []);
+      modelAvailable = response.ok && availableModels.has(routing.fastModel);
+      routing.reasoningModelAvailable = availableModels.has(routing.reasoningModel);
     } catch {
       modelAvailable = false;
     }
   }
 
+  if (routing.reasoningModelAvailable === undefined) routing.reasoningModelAvailable = false;
   const ready = Boolean(groqKey && groqProbe.reachable && modelAvailable);
   return res.status(ready ? 200 : 503).json({
     ok: ready,
