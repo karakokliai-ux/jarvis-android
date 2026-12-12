@@ -2260,9 +2260,7 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
    if(!response.ok)throw new Error(data.error||'ספק הנתונים אינו זמין');
    if(!data.available||!data.quote)throw new Error('לא התקבל ציטוט זמין עבור VRT');
    const q=data.quote;
-   quoteStatus.textContent='VRT: 
-</html>
-+Number(q.current).toFixed(2)+' | שינוי '+(q.changePercent>0?'+':'')+Number(q.changePercent).toFixed(2)+'% | נשלף '+new Date(data.retrievedAt).toLocaleString('he-IL')+' | '+data.provider;
+   quoteStatus.textContent='VRT: '+Number(q.current).toFixed(2)+' USD | שינוי '+(q.changePercent>0?'+':'')+Number(q.changePercent).toFixed(2)+'% | נשלף '+new Date(data.retrievedAt).toLocaleString('he-IL')+' | '+data.provider;
   }catch(error){
    quoteStatus.textContent='לא ניתן לאמת מחיר כרגע: '+error.message;
   }finally{refresh.disabled=false;}
