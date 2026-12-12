@@ -348,6 +348,64 @@ export async function fetchFinnhubNews(category = "general") {
   return { ...(await fetchYahooNews(normalized)), fallbackReason: "primary_provider_returned_no_articles" };
 }
 
+
+// Compare up to five listed equities using the same provider and observation window.
+export async function compareYahooStocks(symbols, range = "1y") {
+  const normalized = [...new Set((Array.isArray(symbols) ? symbols : [])
+    .map(value => String(value || "").trim().toUpperCase())
+    .filter(value => validFinnhubSymbol(value)))].slice(0, 5);
+  if (normalized.length < 2) throw new Error("At least two valid ticker symbols are required");
+  const settled = await Promise.allSettled(normalized.map(symbol => fetchYahooHistory(symbol, range)));
+  const comparisons = settled.map((item, index) => {
+    if (item.status !== "fulfilled") {
+      return { symbol: normalized[index], available: false, error: "Historical data unavailable from the public provider" };
+    }
+    const history = item.value;
+    const points = history.points || [];
+    const first = points[0]?.close;
+    const last = points[points.length - 1]?.close;
+    const valid = Number.isFinite(first) && first > 0 && Number.isFinite(last);
+    let peak = -Infinity;
+    let maxDrawdownPercent = null;
+    if (points.length) {
+      let worst = 0;
+      for (const point of points) {
+        const close = Number(point.close);
+        if (!Number.isFinite(close) || close <= 0) continue;
+        peak = Math.max(peak, close);
+        if (peak > 0) worst = Math.min(worst, ((close / peak) - 1) * 100);
+      }
+      maxDrawdownPercent = worst;
+    }
+    return {
+      symbol: normalized[index],
+      available: valid,
+      currency: history.currency || null,
+      exchange: history.exchange || null,
+      observations: points.length,
+      startDate: points[0]?.date || null,
+      endDate: points[points.length - 1]?.date || null,
+      firstClose: valid ? first : null,
+      latestClose: valid ? last : null,
+      periodReturnPercent: valid ? ((last / first) - 1) * 100 : null,
+      maxDrawdownPercent,
+      annualizedVolatilityPercent: history.technical?.annualizedVolatilityPercent ?? null,
+      technicalTrend: history.technical?.trend || "unavailable",
+      provider: history.provider,
+      dataQuality: history.dataQuality
+    };
+  });
+  return {
+    type: "equity-comparison",
+    provider: "Yahoo Finance (unofficial public historical endpoint)",
+    range,
+    retrievedAt: new Date().toISOString(),
+    dataQuality: "unofficial_historical_market_data",
+    methodology: "Return is calculated from first and last available closes in the requested range. Maximum drawdown is calculated from observed closing-price peaks. Volatility is provider-series historical estimate. Descriptive only; not a forecast or investment recommendation.",
+    comparisons
+  };
+}
+
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   if (req.method !== "GET") {
