@@ -12,6 +12,7 @@ import android.view.View;
 import android.widget.*;
 import android.media.MediaPlayer;
 import android.speech.RecognizerIntent;
+import android.speech.tts.TextToSpeech;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.Manifest;
@@ -37,6 +38,8 @@ public class MainActivity extends Activity {
     private final JSONArray history = new JSONArray();
     private boolean requestInFlight = false;
     private MediaPlayer voicePlayer;
+    private TextToSpeech localTts;
+    private boolean localTtsReady = false;
     private static final int REQUEST_AUDIO_PERMISSION = 701;
     private static final int REQUEST_SPEECH_INPUT = 702;
     private Button microphone;
@@ -61,6 +64,7 @@ public class MainActivity extends Activity {
         getWindow().setStatusBarColor(BG);
         getWindow().setNavigationBarColor(BG);
         initializeHistory();
+        initializeLocalVoice();
         showHome();
         checkServiceStatus();
     }
@@ -125,87 +129,41 @@ public class MainActivity extends Activity {
     }
 
 
-    private void speakAnswer(String answer) {
-        if (!voiceEnabled || answer == null || answer.trim().isEmpty()) return;
-        executor.execute(() -> {
-            HttpURLConnection connection = null;
-            File audioFile = null;
-            try {
-                URL url = new URL("https://jarvis-android-cyan.vercel.app/api/tts");
-                connection = (HttpURLConnection) url.openConnection();
-                connection.setRequestMethod("POST");
-                connection.setConnectTimeout(15000);
-                connection.setReadTimeout(60000);
-                connection.setDoOutput(true);
-                connection.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
-                JSONObject payload = new JSONObject();
-                payload.put("text", answer.length() > 3000 ? answer.substring(0, 3000) : answer);
-                try (OutputStream output = connection.getOutputStream()) {
-                    output.write(payload.toString().getBytes("UTF-8"));
+    private void initializeLocalVoice() {
+        localTts = new TextToSpeech(this, result -> {
+            if (result == TextToSpeech.SUCCESS && localTts != null) {
+                int languageResult = localTts.setLanguage(new Locale("he", "IL"));
+                if (languageResult == TextToSpeech.LANG_MISSING_DATA ||
+                    languageResult == TextToSpeech.LANG_NOT_SUPPORTED) {
+                    languageResult = localTts.setLanguage(new Locale("he"));
                 }
-                int code = connection.getResponseCode();
-                if (code != 200) {
-                    String detail = "קול GRAVIS החדש עדיין לא הוגדר בשרת.";
-                    InputStream errorStream = connection.getErrorStream();
-                    if (errorStream != null) {
-                        try (BufferedReader reader = new BufferedReader(new InputStreamReader(errorStream, "UTF-8"))) {
-                            StringBuilder body = new StringBuilder();
-                            String line;
-                            while ((line = reader.readLine()) != null) body.append(line);
-                            JSONObject error = new JSONObject(body.toString());
-                            if ("VOICE_NOT_CONFIGURED".equals(error.optString("code"))) detail = "קול GRAVIS החדש ממתין להגדרת מפתח ElevenLabs בשרת.";
-                        } catch (Exception ignored) { }
-                    }
-                    final String message = detail;
-                    runOnUiThread(() -> Toast.makeText(this, message, Toast.LENGTH_LONG).show());
-                    return;
+                localTtsReady = languageResult != TextToSpeech.LANG_MISSING_DATA &&
+                    languageResult != TextToSpeech.LANG_NOT_SUPPORTED;
+                if (localTtsReady) {
+                    localTts.setSpeechRate(0.92f);
+                    localTts.setPitch(0.88f);
                 }
-
-                audioFile = File.createTempFile("gravis-voice-", ".mp3", getCacheDir());
-                try (InputStream inputStream = connection.getInputStream();
-                     FileOutputStream fileOutput = new FileOutputStream(audioFile)) {
-                    byte[] buffer = new byte[8192];
-                    int count;
-                    while ((count = inputStream.read(buffer)) != -1) fileOutput.write(buffer, 0, count);
-                }
-                final String audioPath = audioFile.getAbsolutePath();
-                runOnUiThread(() -> {
-                    try {
-                        if (voicePlayer != null) {
-                            voicePlayer.release();
-                            voicePlayer = null;
-                        }
-                        voicePlayer = new MediaPlayer();
-                        voicePlayer.setDataSource(audioPath);
-                        voicePlayer.setOnCompletionListener(player -> {
-                            player.release();
-                            voicePlayer = null;
-                            new File(audioPath).delete();
-                        });
-                        voicePlayer.setOnErrorListener((player, what, extra) -> {
-                            player.release();
-                            voicePlayer = null;
-                            new File(audioPath).delete();
-                            return true;
-                        });
-                        voicePlayer.setOnPreparedListener(MediaPlayer::start);
-                        voicePlayer.prepareAsync();
-                    } catch (Exception playbackError) {
-                        if (voicePlayer != null) {
-                            voicePlayer.release();
-                            voicePlayer = null;
-                        }
-                        new File(audioPath).delete();
-                        Toast.makeText(this, "לא ניתן להפעיל כרגע את קול GRAVIS", Toast.LENGTH_SHORT).show();
-                    }
-                });
-            } catch (Exception error) {
-                runOnUiThread(() -> Toast.makeText(this, "שירות הקול לא זמין כרגע", Toast.LENGTH_SHORT).show());
-            } finally {
-                if (connection != null) connection.disconnect();
-                if (audioFile != null && !audioFile.exists()) audioFile = null;
             }
         });
+    }
+
+    // Free, on-device Hebrew voice. No answer text is sent to a paid TTS provider.
+    private void speakAnswer(String answer) {
+        if (!voiceEnabled || answer == null || answer.trim().isEmpty()) return;
+        if (localTtsReady && localTts != null) {
+            String cleanText = answer
+                .replaceAll("(?m)^\\s{0,3}#{1,6}\\s*", "")
+                .replaceAll("[*_~`]", "")
+                .replaceAll("\\[(.*?)\\]\\((https?://[^)]+)\\)", "$1")
+                .replaceAll("https?://\\S+", "")
+                .trim();
+            if (!cleanText.isEmpty()) {
+                localTts.speak(cleanText.length() > 3000 ? cleanText.substring(0, 3000) : cleanText,
+                    TextToSpeech.QUEUE_FLUSH, null, "gravis-answer");
+            }
+        } else {
+            Toast.makeText(this, "קול עברי מקומי עדיין נטען במכשיר", Toast.LENGTH_SHORT).show();
+        }
     }
 
     private void initializeHistory() {
@@ -838,6 +796,12 @@ public class MainActivity extends Activity {
         if (voicePlayer != null) {
             voicePlayer.release();
             voicePlayer = null;
+        }
+        if (localTts != null) {
+            localTts.stop();
+            localTts.shutdown();
+            localTts = null;
+            localTtsReady = false;
         }
     }
 }
