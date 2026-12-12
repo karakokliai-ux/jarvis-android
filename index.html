@@ -518,7 +518,7 @@ footer{margin-top:28px;color:#6896a8}
   <div class="cc-view" id="cc-android">
    <div class="cc-grid">
     <div class="cc-tile"><strong>VOICE INPUT</strong><p>לחצן המיקרופון הקיים משתמש בזיהוי הקולי של הדפדפן או בגשר Android אם הוא מוטמע באפליקציה.</p></div>
-    <div class="cc-tile"><strong>VOICE OUTPUT</strong><p>הקראה מקומית זמינה כגיבוי. ElevenLabs מחייב הגדרה תקינה של API key ו-Voice ID.</p></div>
+    <div class="cc-tile"><strong>VOICE OUTPUT</strong><p>הקראה מקומית זמינה כגיבוי. קול הענן של ElevenLabs דורש מפתח API מאומת ויתרת שימוש זמינה; מזהה קול אישי אינו חובה כי קיים קול ברירת מחדל.</p></div>
     <div class="cc-tile cc-wide">
      <strong>ELEVENLABS VOICE LIBRARY</strong>
      <p>איתור קולות בחשבון המחובר. מפתח ה-API נשאר בשרת ואינו נשלח לדפדפן.</p>
@@ -533,7 +533,7 @@ footer{margin-top:28px;color:#6896a8}
        <button id="voice-library-search-btn" type="button">חפש לפי שפה ומגדר</button>
        <button id="voice-deep-search-btn" type="button">מצא קול עמוק בסגנון JARVIS</button>
       </div>
-      <div id="voice-library-status" class="cc-note">אפשר לחפש קולות עבריים או לפתוח חיפוש רחב בקולות גבריים עמוקים ורב־לשוניים. התאמה לעברית תסומן רק אם אומתה בספרייה.</div>
+      <div id="voice-library-status" class="cc-note">טוען אוטומטית קולות גבריים בעברית. אפשר להאזין לדוגמאות ולבחור קול.</div>
 
       <div class="cc-tile cc-wide" id="voice-design-panel" style="margin-top:10px">
        <strong>GRAVIS CUSTOM VOICE // קול אישי</strong>
@@ -547,6 +547,18 @@ footer{margin-top:28px;color:#6896a8}
       <div class="voice-tools">
        <label class="voice-setting">מהירות דיבור <span id="voice-speed-value">1.00×</span><input id="gravis-voice-speed" type="range" min="0.75" max="1.25" step="0.05" value="1"></label>
        <label class="voice-setting">עוצמת קול <span id="voice-volume-value">100%</span><input id="gravis-voice-volume" type="range" min="0" max="1" step="0.05" value="1"></label>
+       <div class="cc-tile cc-wide" style="margin-top:10px">
+        <strong>קולות עבריים שמותקנים בטלפון</strong>
+        <div class="input-row">
+         <button id="native-voice-refresh" type="button">טען קולות מהמכשיר</button>
+         <select id="native-voice-select" aria-label="בחירת קול עברי מהמכשיר"><option value="">טען קולות זמינים</option></select>
+        </div>
+        <div class="input-row">
+         <button id="native-voice-preview" type="button">השמע דוגמה</button>
+         <button id="native-voice-apply" type="button">שמור קול למכשיר</button>
+        </div>
+        <div id="native-voice-status" class="cc-note">אפשר לבחור קול עברי שמותקן ב-Android, להאזין לדוגמה ולשמור אותו כקול גיבוי של GRAVIS.</div>
+       </div>
        <p class="cc-note">בחירת קול ומהירות נשמרות במכשיר. הפעלה קולית רציפה או מילת השכמה עדיין אינן פעילות.</p>
       </div>
      </div>
@@ -741,7 +753,29 @@ updateNetwork();
 function addMessage(text,type){
  const el=document.createElement('div');
  el.className='message '+type;
- el.textContent=text;
+ el.style.whiteSpace='pre-wrap';
+ const value=String(text??'');
+ const urlPattern=/https?:\/\/[^\s<>"']+/g;
+ let cursor=0,match;
+ while((match=urlPattern.exec(value))!==null){
+  const raw=match[0];
+  const url=raw.replace(/[.,!?;:)}\]]+$/,'');
+  const trailing=raw.slice(url.length);
+  if(match.index>cursor)el.appendChild(document.createTextNode(value.slice(cursor,match.index)));
+  if(url){
+   const link=document.createElement('a');
+   link.href=url;
+   link.textContent=url;
+   link.target='_blank';
+   link.rel='noopener noreferrer nofollow';
+   link.style.color='#73dcf5';
+   link.style.textDecoration='underline';
+   el.appendChild(link);
+  }
+  if(trailing)el.appendChild(document.createTextNode(trailing));
+  cursor=match.index+raw.length;
+ }
+ if(cursor<value.length)el.appendChild(document.createTextNode(value.slice(cursor)));
  $('messages').appendChild(el);
  $('messages').scrollTop=$('messages').scrollHeight;
  return el;
@@ -959,7 +993,8 @@ async function sendMessage(){
   /תכנן.{0,40}(מערכת|פרויקט|ארכיטקטורה|תהליך)|בנה.{0,40}(מערכת|תוכנית|אסטרטגיה)/i,
   /נתח.{0,40}(לעומק|מקיף|מלא|מפורט)|ניתוח.{0,30}(מקיף|מעמיק)/i
  ];
- const councilIntent=explicitCouncil||(
+ const deepTaskIntent=/(תחקור|מחקר מעמיק|הצלב ראיות|בדיקת עובדות|ניתוח מקיף|תוכנית פעולה|מפת דרכים)/i.test(text);
+ const councilIntent=explicitCouncil||deepTaskIntent||(
   text.length>=120&&complexSignals.filter(pattern=>pattern.test(text)).length>=2
  );
  const appLaunch=detectAppLaunchCommand(text);
@@ -1010,7 +1045,10 @@ async function sendMessage(){
    );
   }
 
-  const answer=councilIntent?data.result:data.choices?.[0]?.message?.content;
+  const answer=councilIntent
+   ?String(data.result||'')+'\\n\\n— מועצה: '+(Number(data.successfulAgents)||0)+'/'+(Number(data.totalAgents)||7)+' סוכנים השלימו'+
+    (Array.isArray(data.failedAgents)&&data.failedAgents.length?' · לא הושלמו: '+data.failedAgents.join(', '):'')
+   :data.choices?.[0]?.message?.content;
 
   if(!answer)throw new Error('לא התקבלה תשובה מהשרת');
 
@@ -1643,6 +1681,9 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
   libraryStatus.textContent='מחפש קולות גבריים עמוקים שאומתו לעברית...';
   loadSharedVoices(true);
  });
+ // Show verified Hebrew male voices immediately; this uses the broader deep-voice search profile.
+ if(deepSearchButton)deepSearchButton.dataset.active='true';
+ loadSharedVoices(true);
 
  // Generate purpose-built Hebrew GRAVIS voice previews only after explicit user action.
  const designButton=document.getElementById('voice-design-generate');
@@ -2101,5 +2142,63 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
 })();
 </script>
 
+<script>
+(function(){
+ const refresh=document.getElementById('native-voice-refresh');
+ const select=document.getElementById('native-voice-select');
+ const preview=document.getElementById('native-voice-preview');
+ const apply=document.getElementById('native-voice-apply');
+ const status=document.getElementById('native-voice-status');
+ if(!refresh||!select||!status)return;
+ function bridgeReady(){
+  return window.AndroidGravis&&typeof window.AndroidGravis.getTtsVoices==='function'&&
+   typeof window.AndroidGravis.setTtsVoice==='function';
+ }
+ function loadVoices(){
+  if(!bridgeReady()){
+   status.textContent='בחירת קולות מהמכשיר זמינה רק באפליקציית Android של GRAVIS.';
+   return;
+  }
+  refresh.disabled=true;
+  status.textContent='טוען את הקולות העבריים שמותקנים במכשיר...';
+  try{
+   const voices=JSON.parse(window.AndroidGravis.getTtsVoices()||'[]');
+   select.replaceChildren();
+   voices.forEach(voice=>{
+    const option=document.createElement('option');
+    option.value=voice.name;
+    option.textContent=voice.name+' · '+voice.locale+' · איכות '+voice.quality+
+     (voice.networkRequired?' · דורש רשת':'');
+    if(voice.selected)option.selected=true;
+    select.appendChild(option);
+   });
+   status.textContent=voices.length
+    ?'נמצאו '+voices.length+' קולות עבריים במכשיר. בחר קול והשמע דוגמה לפני השמירה.'
+    :'לא נמצאו קולות עבריים מותקנים במנוע הדיבור של המכשיר. אפשר להתקין נתוני קול עברי בהגדרות Android ולנסות שוב.';
+  }catch(error){
+   status.textContent='לא ניתן לטעון קולות מהמכשיר: '+error.message;
+  }finally{refresh.disabled=false;}
+ }
+ function selectVoice(){
+  if(!bridgeReady()){status.textContent='הפעולה זמינה רק באפליקציית Android.';return false;}
+  if(!select.value){status.textContent='בחר קול מהרשימה תחילה.';return false;}
+  const ok=window.AndroidGravis.setTtsVoice(select.value);
+  if(!ok){status.textContent='לא ניתן לשמור את הקול שנבחר.';return false;}
+  return true;
+ }
+ refresh.addEventListener('click',loadVoices);
+ apply.addEventListener('click',()=>{
+  if(selectVoice())status.textContent='הקול נשמר במכשיר וישמש כקול הגיבוי של GRAVIS.';
+ });
+ preview.addEventListener('click',()=>{
+  if(!selectVoice())return;
+  const sample='שלום. אני גרביס. אני מוכן לפקודה שלך. אני בודק מידע, מצליב מקורות ומציג תשובות מדויקות.';
+  const spoken=window.AndroidGravis.speakTextWithSettings
+   ?window.AndroidGravis.speakTextWithSettings(sample,0.9,1)
+   :window.AndroidGravis.speakText(sample);
+  status.textContent=spoken?'משמיע דוגמה של הקול שנבחר...':'לא ניתן להשמיע את הקול במכשיר.';
+ });
+})();
+</script>
 </body>
 </html>
