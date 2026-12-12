@@ -198,8 +198,11 @@ body.gravis-layout-mode .gravis-resize{display:block}
   .voice-list { max-height:40svh; }
   .cc-dialog { max-height:calc(100svh - 32px); overflow-y:auto; }
   footer { font-size:8px; letter-spacing:1px; }
-  /* Keep gesture manipulation from pushing cards beyond the phone viewport. */
-  .panel { transform:translate(clamp(-5px,var(--gx,0px),5px),clamp(-5px,var(--gy,0px),5px)) rotate(clamp(-1deg,var(--gr,0deg),1deg)) scale(clamp(.99,var(--gs,1),1.01)); }
+  /* Preserve meaningful touch manipulation on phones while keeping panels near the viewport. */
+  .panel { transform:translate(clamp(-48px,var(--gx,0px),48px),clamp(-96px,var(--gy,0px),96px)) rotate(clamp(-8deg,var(--gr,0deg),8deg)) scale(clamp(.75,var(--gs,1),1.35)); }
+  .gravis-layout-mode .panel-title, .gravis-layout-mode .gravis-resize { touch-action:none; }
+  .gravis-layout-mode .panel-title { cursor:grab; }
+  .gravis-layout-mode .panel-title:active { cursor:grabbing; }
 }
 @media (max-width:360px) {
   .app { padding-left:9px; padding-right:9px; }
@@ -1044,8 +1047,8 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
     all[panel.dataset.layoutId]={
      gx:parseFloat(panel.dataset.gx||'0'),gy:parseFloat(panel.dataset.gy||'0'),
      gr:parseFloat(panel.dataset.gr||'0'),gs:parseFloat(panel.dataset.gs||'1'),
-     width:panel.style.width?panel.offsetWidth:null,
-     minHeight:panel.style.minHeight?panel.offsetHeight:null
+     width:panel.style.width?parseFloat(panel.style.width):null,
+     minHeight:panel.style.minHeight?parseFloat(panel.style.minHeight):null
     };
    });
    localStorage.setItem(layoutStorageKey,JSON.stringify(all));
