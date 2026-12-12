@@ -535,6 +535,13 @@ footer{margin-top:28px;color:#6896a8}
       </div>
       <div id="voice-library-status" class="cc-note">אפשר לחפש קולות עבריים או לפתוח חיפוש רחב בקולות גבריים עמוקים ורב־לשוניים. התאמה לעברית תסומן רק אם אומתה בספרייה.</div>
 
+      <div class="cc-tile cc-wide" id="voice-design-panel" style="margin-top:10px">
+       <strong>GRAVIS CUSTOM VOICE // קול אישי</strong>
+       <p>במקום לבחור קול אקראי מהספרייה, אפשר ליצור שלוש דוגמאות חדשות: גבר ישראלי, בריטון עמוק, טבעי, רגוע וסמכותי. יצירת הדוגמאות צורכת קרדיטים בחשבון ElevenLabs; השמירה לחשבון תתבצע רק אחרי שתבחר דוגמה.</p>
+       <div class="cc-actions"><button type="button" id="voice-design-generate">צור 3 קולות אישיים ל-GRAVIS</button></div>
+       <div id="voice-design-status" class="cc-note">עדיין לא נוצרו דוגמאות. לחץ רק אם ברצונך להשתמש בקרדיטים ליצירת קול מותאם.</div>
+       <div id="voice-design-results" class="voice-list"></div>
+      </div>
       <div id="voice-list" class="voice-list"></div>
       <div id="voice-selected" class="cc-note"></div>
       <div class="voice-tools">
@@ -1605,6 +1612,50 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
   deepSearchButton.dataset.active='true';
   libraryStatus.textContent='מחפש קולות גבריים עמוקים שאומתו לעברית...';
   loadSharedVoices(true);
+ });
+
+ // Generate purpose-built Hebrew GRAVIS voice previews only after explicit user action.
+ const designButton=document.getElementById('voice-design-generate');
+ const designStatus=document.getElementById('voice-design-status');
+ const designResults=document.getElementById('voice-design-results');
+ designButton?.addEventListener('click',async()=>{
+  if(!window.confirm('יצירת 3 דוגמאות קול חדשות צורכת קרדיטים ממכסת ElevenLabs. להמשיך?'))return;
+  designButton.disabled=true;
+  designResults.replaceChildren();
+  designStatus.textContent='יוצר שלוש דוגמאות קול בעברית. זה עשוי לקחת עד דקה...';
+  try{
+   const response=await fetch('/api/voice-design',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'design'})});
+   const data=await response.json().catch(()=>({}));
+   if(!response.ok)throw new Error(data.error||'שגיאה ביצירת הקול');
+   if(!Array.isArray(data.previews)||!data.previews.length)throw new Error('לא התקבלו דוגמאות קול מהספק');
+   data.previews.forEach((preview,index)=>{
+    const card=document.createElement('div');card.className='voice-option';
+    const details=document.createElement('div');
+    const name=document.createElement('strong');name.textContent='דוגמה '+(index+1)+' — קול GRAVIS';
+    const desc=document.createElement('small');desc.textContent='האזן לדוגמה לפני שמירה לחשבון';
+    details.append(name,desc);
+    const actions=document.createElement('div');actions.style.display='grid';actions.style.gap='6px';
+    const audio=document.createElement('audio');audio.controls=true;audio.preload='none';audio.style.maxWidth='160px';
+    audio.src='data:'+(preview.mediaType||'audio/mpeg')+';base64,'+preview.audioBase64;
+    const save=document.createElement('button');save.type='button';save.textContent='בחר ושמור את הקול הזה';
+    save.addEventListener('click',async()=>{
+     save.disabled=true;save.textContent='שומר בחשבון...';
+     try{
+      const saved=await fetch('/api/voice-design',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'create',generatedVoiceId:preview.generatedVoiceId})});
+      const result=await saved.json().catch(()=>({}));
+      if(!saved.ok)throw new Error(result.error||'לא ניתן לשמור את הקול');
+      localStorage.setItem('gravis_voice_id',result.voiceId);
+      localStorage.setItem('gravis_voice_name',result.name||'GRAVIS — Hebrew Deep');
+      designStatus.textContent='הקול החדש נשמר ונבחר כברירת המחדל של GRAVIS. אפשר לבדוק אותו בהודעה הקולית הבאה.';
+      save.textContent='נבחר ונשמר ✓';
+      designResults.querySelectorAll('button').forEach(button=>{if(button!==save)button.disabled=true;});
+     }catch(error){save.disabled=false;save.textContent='נסה לשמור שוב';designStatus.textContent='שמירת הקול נכשלה: '+error.message;}
+    });
+    actions.append(audio,save);card.append(details,actions);designResults.append(card);
+   });
+   designStatus.textContent='נוצרו '+data.previews.length+' דוגמאות. האזן להן ובחר אחת; שום קול לא נשמר עדיין בחשבון.';
+  }catch(error){designStatus.textContent='יצירת הקול נכשלה: '+error.message;}
+  finally{designButton.disabled=false;}
  });
 
  searchButton.addEventListener('click',()=>loadVoices(false));
