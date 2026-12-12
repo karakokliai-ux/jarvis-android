@@ -512,17 +512,14 @@ footer{margin-top:28px;color:#6896a8}
   </div>
   <div class="cc-view" id="cc-memory">
    <div class="cc-tile cc-wide">
-    <strong>PRIVATE CLOUD MEMORY // MULTI-DEVICE SYNC</strong>
-    <p>התחבר לחשבון GRAVIS כדי לסנכרן היסטוריית שיחות, משימות והעדפות בין הטלפון למחשב. כל חשבון יכול לקרוא ולכתוב רק את המידע שלו.</p>
+    <strong>PUBLIC KNOWLEDGE // LOCAL-ONLY PRIVACY</strong>
+    <p>GRAVIS משתמש במקורות מידע ציבוריים ומקצועיים בלבד. היסטוריית שיחות, משימות והעדפות נשארות במכשיר ואינן מועלות לענן. אין גישה לדוא״ל, הודעות, אנשי קשר, קבצים, יומן או חשבונות אישיים.</p>
     <label for="gravis-account-email">כתובת דוא״ל</label>
     <input class="cc-input" id="gravis-account-email" type="email" autocomplete="username" placeholder="name@example.com">
     <label for="gravis-account-password">סיסמה (לפחות 8 תווים)</label>
     <input class="cc-input" id="gravis-account-password" type="password" autocomplete="current-password" placeholder="סיסמה לחשבון GRAVIS">
-    <label for="gravis-profile-notes">מה חשוב ש-GRAVIS יידע עליך?</label>
-    <textarea class="cc-input" id="gravis-profile-notes" rows="4" placeholder="העדפות, מטרות, סגנון עבודה ופרטים שתרצה לשמור בפרופיל האישי..."></textarea>
-    <div class="cc-actions"><button type="button" id="gravis-save-profile">שמור פרופיל</button></div>
-    <p class="cc-note">אל תשמור כאן סיסמאות או פרטי גישה. הפרופיל יצורף לבקשות הצ׳אט, יישמר מקומית ויסתנכרן לענן רק לאחר התחברות.</p>
-    <div class="cc-actions">
+    <p class="cc-note">הזיכרון האישי והסנכרון בענן כבויים בכוונה. מאגרי ידע ציבוריים יישמרו בנפרד מנתונים אישיים.</p>
+    <div class="cc-actions" style="display:none">
      <button type="button" id="gravis-signup">צור חשבון</button>
      <button type="button" id="gravis-login">התחבר וסנכרן</button>
      <button type="button" id="gravis-sync-now" disabled>סנכרן עכשיו</button>
@@ -812,17 +809,8 @@ function persistChatHistory(){
 }
 
 function getGravisProfile(){
- try{
-  const profile=JSON.parse(localStorage.getItem('gravis_profile')||'{}');
-  const safeProfile=profile&&typeof profile==='object'&&!Array.isArray(profile)?{...profile}:{};
-  const preferences=JSON.parse(localStorage.getItem('gravis_preferences')||'{}');
-  const plan=preferences&&typeof preferences==='object'&&!Array.isArray(preferences)?preferences.vrtPlan:null;
-  if(plan&&plan.symbol==='VRT'&&plan.status==='planned_not_purchased'){
-   const context='תוכנית מעקב שהמשתמש שמר — לא בוצעה רכישה: VRT / Vertiv Holdings; תקציב מתוכנן $1,500; אופק 3–5 שנים; סגנון balanced. פעימה 1: $525 (35%); פעימה 2: $525 (35%) לשקול רק בירידה של 5%–7% ממחיר הפעימה הראשונה ולאחר בדיקת התזה; פעימה 3: $450 (30%) לאחר הדוח הבא ורק אם התחזית נשמרת. אין חיבור לברוקר או הרשאת מסחר. אין לטעון שהמניה נרכשה. נתוני מחיר חייבים להישלף מספק ולכלול זמן שליפה.';
-   safeProfile.notes=[typeof safeProfile.notes==='string'?safeProfile.notes.trim():'',context].filter(Boolean).join('\n\n');
-  }
-  return safeProfile;
- }catch(error){return {};}
+ // Personal profile ingestion is disabled. GRAVIS uses public information only.
+ return {};
 }
 
 function detectAppLaunchCommand(text){
@@ -1077,7 +1065,7 @@ async function sendMessage(){
   const response=await fetch(councilIntent?'/api/agents':'/api/chat',{
    method:'POST',
    headers:{'Content-Type':'application/json'},
-   body:JSON.stringify(councilIntent?{task:text,profile:getGravisProfile()}:{messages:conversation,profile:getGravisProfile()})
+   body:JSON.stringify(councilIntent?{task:text}:{messages:conversation})
   });
 
   const data=await response.json();
@@ -1259,7 +1247,7 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
   if(!task)return;
   agentButton.disabled=true;output.textContent='המועצה מנתחת את המשימה...';
   try{
-   const response=await fetch('/api/agents',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({task,profile:getGravisProfile()})});
+   const response=await fetch('/api/agents',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({task})});
    const data=await response.json();
    if(!response.ok)throw new Error(data.error||'שגיאת שרת');
    const completed=Number.isInteger(data.successfulAgents)?data.successfulAgents:0;
