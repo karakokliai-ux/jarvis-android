@@ -393,7 +393,7 @@ footer{margin-top:28px;color:#6896a8}
  </div>
  <button class="mic" id="mic">◉ ACTIVATE VOICE</button>
   <button class="mic" id="clear-chat" type="button">נקה היסטוריית שיחה במכשיר זה</button>
-  <p class="cc-note">היסטוריית השיחה נשמרת מקומית כברירת מחדל; סנכרון בין מכשירים זמין רק לאחר התחברות והגדרת Supabase. כדי להפעיל את שבעת הסוכנים מתוך הצ׳אט, כתוב: ״הפעל את מועצת שבעת הסוכנים ובדוק...״</p>
+  <p class="cc-note">היסטוריית השיחה נשמרת מקומית כברירת מחדל; סנכרון בין מכשירים זמין רק לאחר התחברות והגדרת Supabase. בקשות מחקר מעמיק ומשימות מורכבות מנותבות אוטומטית למועצת שבעת הסוכנים; אפשר גם להפעיל אותה ידנית ממסך הסוכנים.</p>
 </section>
 
 
@@ -446,7 +446,7 @@ footer{margin-top:28px;color:#6896a8}
     <div class="cc-actions"><button id="cc-agent-run">הפעל מועצת סוכנים</button></div>
     <div id="cc-agent-output" class="cc-note">ממתין למשימה.</div>
    </div>
-   <p class="cc-note">שבעת הסוכנים מופעלים לפי דרישה ואינם פועלים ברקע. המערכת דורשת לפחות ארבעה דוחות מוצלחים כדי להפיק סיכום; אין כאן עדיין סוכנים אוטונומיים מתמשכים.</p>
+   <p class="cc-note">המועצה מופעלת לפי דרישה, ובנוסף אוטומטית עבור מחקר מעמיק ומשימות מורכבות שמזוהות בצ׳אט. היא דורשת לפחות ארבעה דוחות מוצלחים כדי להפיק סיכום; אין כאן סוכנים אוטונומיים שפועלים ברקע.</p>
   </div>
   <div class="cc-view" id="cc-safety">
    <div class="cc-tile">
@@ -1056,7 +1056,7 @@ async function sendMessage(){
   const response=await fetch(councilIntent?'/api/agents':'/api/chat',{
    method:'POST',
    headers:{'Content-Type':'application/json'},
-   body:JSON.stringify(councilIntent?{task:text}:{messages:conversation,profile:getGravisProfile()})
+   body:JSON.stringify(councilIntent?{task:text,profile:getGravisProfile()}:{messages:conversation,profile:getGravisProfile()})
   });
 
   const data=await response.json();
@@ -1238,7 +1238,7 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
   if(!task)return;
   agentButton.disabled=true;output.textContent='המועצה מנתחת את המשימה...';
   try{
-   const response=await fetch('/api/agents',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({task})});
+   const response=await fetch('/api/agents',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({task,profile:getGravisProfile()})});
    const data=await response.json();
    if(!response.ok)throw new Error(data.error||'שגיאת שרת');
    const completed=Number.isInteger(data.successfulAgents)?data.successfulAgents:0;
