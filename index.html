@@ -15,18 +15,19 @@
   --cyan:#00eaff;
   --blue:#087dff;
   --bg:#030914;
-  --panel:rgba(4,24,43,.72);
+  --panel:rgba(4,24,43,.78);
   --line:rgba(0,225,255,.25);
+  --accent-glow:rgba(0,225,255,.38);
 }
 *{box-sizing:border-box}
 body{
  margin:0;min-height:100vh;color:#d9faff;
- background:radial-gradient(ellipse at 50% 42%,#07304b 0%,#061526 35%,#020711 78%);
+ background:radial-gradient(ellipse at 50% 42%,color-mix(in srgb,var(--cyan) 14%,var(--bg)) 0%,color-mix(in srgb,var(--blue) 10%,var(--bg)) 35%,var(--bg) 78%);
  font-family:'Heebo',sans-serif;overflow-x:hidden;
 }
 body::before{
  content:"";position:fixed;inset:0;pointer-events:none;opacity:.17;
- background-image:linear-gradient(rgba(0,234,255,.13) 1px,transparent 1px),linear-gradient(90deg,rgba(0,234,255,.13) 1px,transparent 1px);
+ background-image:linear-gradient(color-mix(in srgb,var(--cyan) 13%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--cyan) 13%,transparent) 1px,transparent 1px);
  background-size:34px 34px;
  mask-image:linear-gradient(to bottom,black,transparent 90%);
 }
@@ -42,7 +43,7 @@ header{display:flex;justify-content:space-between;align-items:center;border-bott
 .status i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#35ff9b;box-shadow:0 0 10px #35ff9b;margin-left:6px}
 .clock{text-align:center;margin-top:23px;font:13px Orbitron,sans-serif;color:#72b9ca;letter-spacing:2px}
 .core-wrap{height:310px;display:flex;justify-content:center;align-items:center;position:relative}
-.core{width:174px;height:174px;position:relative;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,#b9ffff 0%,#25dfff 8%,#087dba 23%,#062c55 48%,#031322 68%);box-shadow:0 0 22px #00dfff,0 0 65px rgba(0,205,255,.65),inset 0 0 28px #00bfff;animation:pulse 3s ease-in-out infinite}
+.core{width:174px;height:174px;position:relative;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,#b9ffff 0%,#25dfff 8%,#087dba 23%,#062c55 48%,#031322 68%);box-shadow:0 0 22px var(--cyan),0 0 65px var(--accent-glow),inset 0 0 28px var(--cyan);animation:pulse 3s ease-in-out infinite}
 .core::before,.core::after{content:"";position:absolute;border-radius:50%;border:2px solid transparent;inset:-17px;border-top-color:var(--cyan);border-bottom-color:var(--blue);animation:spin 7s linear infinite}
 .core::after{inset:-31px;border:1px dashed rgba(0,234,255,.7);animation:spin 13s linear infinite reverse}
 .core-inner{width:80px;height:80px;border-radius:50%;border:2px solid rgba(207,255,255,.9);box-shadow:0 0 24px #00eaff,inset 0 0 22px #00eaff;display:grid;place-items:center;color:white;font:22px Orbitron,sans-serif;text-shadow:0 0 15px white}
@@ -116,6 +117,11 @@ footer{text-align:center;margin-top:20px;color:#477b8c;font:9px Orbitron,sans-se
 .voice-option button{min-height:34px;white-space:nowrap}
 
 
+
+
+.voice-setting{display:grid;grid-template-columns:1fr auto;gap:7px;align-items:center;color:#bdeaf3;font-size:12px;padding:7px 0}
+.voice-setting input{grid-column:1/-1;width:100%;accent-color:var(--cyan);padding:0;background:transparent}
+.voice-setting span{color:var(--cyan);font:11px Orbitron,sans-serif}
 
 /* GRAVIS gesture controls */
 .panel{position:relative;transform:translate(var(--gx,0px),var(--gy,0px)) rotate(var(--gr,0deg)) scale(var(--gs,1));transform-origin:center center}
@@ -225,6 +231,31 @@ body.gravis-layout-mode .gravis-resize{display:block}
   .orbit.two { width:170px; height:170px; }
 }
 
+
+/* Personalizable GRAVIS visual system */
+.header-actions{display:flex;align-items:center;gap:10px}
+.theme-open{min-height:36px;padding:7px 12px;border-radius:9px;border:1px solid var(--line);color:var(--cyan);background:rgba(0,150,210,.12);box-shadow:0 0 14px var(--accent-glow)}
+.theme-open:focus-visible,.theme-swatch:focus-visible,.theme-bg:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
+.theme-modal{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(0,0,0,.82);backdrop-filter:blur(12px)}
+.theme-modal.open{display:flex}
+.theme-dialog{width:min(100%,460px);max-height:min(86vh,720px);overflow:auto;padding:20px;border:1px solid var(--cyan);border-radius:18px;background:linear-gradient(145deg,#0a2032,#030a16);box-shadow:0 0 38px var(--accent-glow)}
+.theme-dialog h2{margin:0 0 8px;color:var(--cyan);font:600 16px Orbitron,sans-serif;letter-spacing:1px}
+.theme-dialog p{font-size:12px;line-height:1.6;color:#a8cbd8;margin:0 0 14px}
+.theme-section-title{font:11px Orbitron,sans-serif;letter-spacing:1px;color:#a6eaf5;margin:16px 0 9px}
+.theme-palette{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.theme-swatch{display:flex;align-items:center;gap:8px;min-height:42px;padding:7px 9px;border:1px solid rgba(180,230,255,.18);border-radius:9px;background:rgba(255,255,255,.04);color:#e8faff;font-size:11px;text-align:right}
+.theme-swatch i{width:17px;height:17px;flex:none;border-radius:50%;box-shadow:0 0 12px currentColor}
+.theme-swatch.selected{border-color:var(--cyan);background:rgba(0,180,220,.17);box-shadow:0 0 12px var(--accent-glow)}
+.theme-custom-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;color:#c8e9f2;font-size:12px}
+.theme-custom-row input[type=color]{width:54px;height:38px;border:1px solid var(--line);border-radius:8px;background:transparent;padding:2px}
+.theme-backgrounds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.theme-bg{min-height:40px;border:1px solid rgba(180,230,255,.18);border-radius:9px;color:#e8faff;font-size:11px}
+.theme-bg.selected{border-color:var(--cyan);box-shadow:0 0 12px var(--accent-glow)}
+.theme-dialog-actions{display:flex;gap:9px;margin-top:18px}
+.theme-dialog-actions button{flex:1;min-height:44px}
+.theme-dialog-actions .primary{background:var(--cyan);color:#00111b;border-color:var(--cyan);font-weight:700}
+@media(max-width:420px){.theme-palette{grid-template-columns:repeat(2,minmax(0,1fr))}.header-actions{gap:6px}.theme-open{font-size:10px;padding:6px 8px}}
+
 </style>
 </head>
 
@@ -234,7 +265,7 @@ body.gravis-layout-mode .gravis-resize{display:block}
 <main class="app">
 <header>
  <div class="brand">GRAVIS<small>PERSONAL AI SYSTEM</small></div>
- <div class="status"><i></i> SYSTEM ONLINE</div>
+ <div class="header-actions"><button type="button" id="theme-open" class="theme-open" aria-label="התאמת צבעים ועיצוב">🎨 עיצוב</button><div class="status"><i></i> SYSTEM ONLINE</div></div>
 </header>
 
 <div class="clock" id="clock">00:00:00</div>
@@ -376,6 +407,11 @@ body.gravis-layout-mode .gravis-resize{display:block}
       <div id="voice-discovery-status" class="cc-note">לחץ כדי לטעון קולות זמינים.</div>
       <div id="voice-list" class="voice-list"></div>
       <div id="voice-selected" class="cc-note"></div>
+      <div class="voice-tools">
+       <label class="voice-setting">מהירות דיבור <span id="voice-speed-value">1.00×</span><input id="gravis-voice-speed" type="range" min="0.75" max="1.25" step="0.05" value="1"></label>
+       <label class="voice-setting">עוצמת קול <span id="voice-volume-value">100%</span><input id="gravis-voice-volume" type="range" min="0" max="1" step="0.05" value="1"></label>
+       <p class="cc-note">בחירת קול ומהירות נשמרות במכשיר. הפעלה קולית רציפה או מילת השכמה עדיין אינן פעילות.</p>
+      </div>
      </div>
     </div>
     <div class="cc-tile cc-wide">
@@ -450,10 +486,101 @@ body.gravis-layout-mode .gravis-resize{display:block}
 </section>
 
 <footer>GRAVIS AI // INTERFACE VERSION 2.0</footer>
+
+<div class="theme-modal" id="theme-modal" aria-hidden="true">
+ <section class="theme-dialog" role="dialog" aria-modal="true" aria-labelledby="theme-dialog-title">
+  <h2 id="theme-dialog-title">GRAVIS // VISUAL IDENTITY</h2>
+  <p>התאם את צבעי הליבה, הזוהר והרקע. הבחירה נשמרת במכשיר הזה ונטענת אוטומטית בפתיחה הבאה.</p>
+  <div class="theme-section-title">פלטות צבעים מוכנות</div>
+  <div class="theme-palette" id="theme-palette"></div>
+  <div class="theme-section-title">צבע אישי</div>
+  <label class="theme-custom-row">בחר כל צבע שתרצה <input type="color" id="theme-custom-color" value="#00eaff"></label>
+  <div class="theme-section-title">רקע המערכת</div>
+  <div class="theme-backgrounds" id="theme-backgrounds">
+   <button type="button" class="theme-bg" data-bg="#020711" style="background:#020711">חלל עמוק</button>
+   <button type="button" class="theme-bg" data-bg="#050b18" style="background:#050b18">נייבי</button>
+   <button type="button" class="theme-bg" data-bg="#111827" style="background:#111827">גרפיט</button>
+  </div>
+  <div class="theme-dialog-actions">
+   <button type="button" id="theme-reset">ברירת מחדל</button>
+   <button type="button" class="primary" id="theme-close">סיום ושמירה</button>
+  </div>
+ </section>
+</div>
+
 </main>
 
 <script>
 const $ = id => document.getElementById(id);
+
+/* GRAVIS appearance preferences — stored locally on this device */
+(function(){
+ const root=document.documentElement;
+ const modal=document.getElementById('theme-modal');
+ const openButton=document.getElementById('theme-open');
+ const closeButton=document.getElementById('theme-close');
+ const resetButton=document.getElementById('theme-reset');
+ const palette=document.getElementById('theme-palette');
+ const customColor=document.getElementById('theme-custom-color');
+ const backgrounds=document.getElementById('theme-backgrounds');
+ if(!modal||!openButton||!palette||!customColor||!backgrounds)return;
+ const presets=[
+  ['טורקיז','#00eaff','#087dff'],
+  ['כחול קרח','#63c7ff','#2878ff'],
+  ['כחול חשמלי','#2878ff','#173bff'],
+  ['סגול','#9b7bff','#5b43ff'],
+  ['אולטרה סגול','#c56cff','#673bff'],
+  ['מג׳נטה','#ff55d6','#9b3cff'],
+  ['ורוד ניאון','#ff6fae','#a83dff'],
+  ['אדום','#ff555f','#b51e4b'],
+  ['כתום','#ff9a45','#e34d28'],
+  ['זהב','#ffd166','#d78b25'],
+  ['ירוק לייזר','#9aff62','#18b879'],
+  ['אמרלד','#35e0b0','#087d9b'],
+  ['ליים','#d1f45b','#57ad48'],
+  ['לבן קר','#eaf7ff','#8cb8d8']
+ ];
+ let chosen={accent:'#00eaff',blue:'#087dff',bg:'#020711'};
+ function validHex(value){return /^#[0-9a-fA-F]{6}$/.test(value);}
+ function applyTheme(save){
+  root.style.setProperty('--cyan',chosen.accent);
+  root.style.setProperty('--blue',chosen.blue);
+  root.style.setProperty('--bg',chosen.bg);
+  root.style.setProperty('--panel','color-mix(in srgb, '+chosen.accent+' 7%, rgba(4,24,43,.9))');
+  root.style.setProperty('--line','color-mix(in srgb, '+chosen.accent+' 32%, transparent)');
+  root.style.setProperty('--accent-glow','color-mix(in srgb, '+chosen.accent+' 40%, transparent)');
+  const meta=document.querySelector('meta[name="theme-color"]');
+  if(meta)meta.setAttribute('content',chosen.bg);
+  if(save){try{localStorage.setItem('gravis_visual_theme',JSON.stringify(chosen));}catch(e){}}
+  [...palette.querySelectorAll('.theme-swatch')].forEach(btn=>btn.classList.toggle('selected',btn.dataset.accent.toLowerCase()===chosen.accent.toLowerCase()));
+  [...backgrounds.querySelectorAll('.theme-bg')].forEach(btn=>btn.classList.toggle('selected',btn.dataset.bg.toLowerCase()===chosen.bg.toLowerCase()));
+  customColor.value=chosen.accent;
+ }
+ presets.forEach(([name,accent,blue])=>{
+  const button=document.createElement('button');
+  button.type='button';button.className='theme-swatch';button.dataset.accent=accent;
+  const dot=document.createElement('i');dot.style.background=accent;dot.style.color=accent;
+  const label=document.createElement('span');label.textContent=name;
+  button.append(dot,label);
+  button.addEventListener('click',()=>{chosen.accent=accent;chosen.blue=blue;applyTheme(false);});
+  palette.appendChild(button);
+ });
+ backgrounds.querySelectorAll('.theme-bg').forEach(button=>button.addEventListener('click',()=>{chosen.bg=button.dataset.bg;applyTheme(false);}));
+ customColor.addEventListener('input',()=>{if(validHex(customColor.value)){chosen.accent=customColor.value;chosen.blue=customColor.value;applyTheme(false);}});
+ function open(){modal.classList.add('open');modal.setAttribute('aria-hidden','false');}
+ function close(){modal.classList.remove('open');modal.setAttribute('aria-hidden','true');applyTheme(true);}
+ openButton.addEventListener('click',open);
+ closeButton.addEventListener('click',close);
+ modal.addEventListener('click',event=>{if(event.target===modal)close();});
+ document.addEventListener('keydown',event=>{if(event.key==='Escape'&&modal.classList.contains('open'))close();});
+ resetButton.addEventListener('click',()=>{chosen={accent:'#00eaff',blue:'#087dff',bg:'#020711'};applyTheme(false);});
+ try{
+  const saved=JSON.parse(localStorage.getItem('gravis_visual_theme')||'null');
+  if(saved&&validHex(saved.accent)&&validHex(saved.blue)&&validHex(saved.bg))chosen=saved;
+ }catch(e){}
+ applyTheme(false);
+})();
+
 
 const conversation = [
  {
@@ -606,15 +733,20 @@ async function speak(text){
  if(!text)return;
  // Prefer the configured GRAVIS voice; fall back to the device's Hebrew voice.
  try{
+  const voiceId=localStorage.getItem('gravis_voice_id')||'';
+  const rate=Math.max(0.75,Math.min(1.25,Number(localStorage.getItem('gravis_voice_speed')||1)));
+  const volume=Math.max(0,Math.min(1,Number(localStorage.getItem('gravis_voice_volume')||1)));
   const response=await fetch('/api/tts',{
    method:'POST',
    headers:{'Content-Type':'application/json'},
-   body:JSON.stringify({text:String(text).slice(0,3000)})
+   body:JSON.stringify({text:String(text).slice(0,3000),voiceId:voiceId||undefined})
   });
   if(response.ok){
    const audioBlob=await response.blob();
    const audioUrl=URL.createObjectURL(audioBlob);
    const audio=new Audio(audioUrl);
+   audio.volume=volume;
+   audio.playbackRate=rate;
    audio.onended=()=>URL.revokeObjectURL(audioUrl);
    audio.onerror=()=>URL.revokeObjectURL(audioUrl);
    await audio.play();
@@ -622,6 +754,12 @@ async function speak(text){
   }
  }catch(error){
   console.warn('GRAVIS cloud voice unavailable; using device voice.',error);
+ }
+ const rate=Math.max(0.75,Math.min(1.25,Number(localStorage.getItem('gravis_voice_speed')||1)));
+ const volume=Math.max(0,Math.min(1,Number(localStorage.getItem('gravis_voice_volume')||1)));
+ if(window.AndroidGravis && typeof window.AndroidGravis.speakTextWithSettings==='function'){
+  const nativeSpoken=window.AndroidGravis.speakTextWithSettings(String(text).slice(0,3000),rate,volume);
+  if(nativeSpoken)return;
  }
  if(window.AndroidGravis && typeof window.AndroidGravis.speakText==='function'){
   const nativeSpoken=window.AndroidGravis.speakText(String(text).slice(0,3000));
@@ -631,7 +769,8 @@ async function speak(text){
  window.speechSynthesis.cancel();
  const utterance=new SpeechSynthesisUtterance(text);
  utterance.lang='he-IL';
- utterance.rate=0.96;
+ utterance.rate=rate;
+ utterance.volume=volume;
  window.speechSynthesis.speak(utterance);
 }
 
@@ -1162,10 +1301,18 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
   meta.textContent=[voice.category,language].filter(Boolean).join(' • ');
   details.append(name,meta);
   const choose=document.createElement('button');
-  choose.textContent='בחר';
+  choose.textContent='השתמש בקול הזה';
+  const activeVoice=localStorage.getItem('gravis_voice_id')||'';
+  if(activeVoice===voice.voiceId)choose.textContent='נבחר ✓';
   choose.addEventListener('click',()=>{
+   try{
+    localStorage.setItem('gravis_voice_id',voice.voiceId);
+    localStorage.setItem('gravis_voice_name',voice.name);
+   }catch(e){}
+   list.querySelectorAll('.voice-option button').forEach(button=>button.textContent='השתמש בקול הזה');
+   choose.textContent='נבחר ✓';
    selected.replaceChildren();
-   selected.appendChild(document.createTextNode('Voice ID עבור '+voice.name+': '+voice.voiceId+' — יש להגדיר אותו ב-Vercel כמשתנה ELEVENLABS_VOICE_ID.'));
+   selected.appendChild(document.createTextNode('הקול הפעיל של GRAVIS: '+voice.name+'. הבחירה נשמרה במכשיר ותשמש בהקראה הבאה.'));
    if(voice.previewUrl){
     const audio=document.createElement('audio');
     audio.controls=true;
@@ -1492,6 +1639,30 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
   }
  }
  checkSession();
+})();
+
+(function(){
+ const speed=document.getElementById('gravis-voice-speed');
+ const volume=document.getElementById('gravis-voice-volume');
+ const speedValue=document.getElementById('voice-speed-value');
+ const volumeValue=document.getElementById('voice-volume-value');
+ if(!speed||!volume)return;
+ const savedSpeed=Math.max(.75,Math.min(1.25,Number(localStorage.getItem('gravis_voice_speed')||1)));
+ const savedVolume=Math.max(0,Math.min(1,Number(localStorage.getItem('gravis_voice_volume')||1)));
+ speed.value=String(savedSpeed);volume.value=String(savedVolume);
+ function update(){
+  const rate=Number(speed.value),level=Number(volume.value);
+  speedValue.textContent=rate.toFixed(2)+'×';
+  volumeValue.textContent=Math.round(level*100)+'%';
+  try{localStorage.setItem('gravis_voice_speed',String(rate));localStorage.setItem('gravis_voice_volume',String(level));}catch(e){}
+ }
+ speed.addEventListener('input',update);volume.addEventListener('input',update);update();
+ const selectedName=localStorage.getItem('gravis_voice_name');
+ const selectedId=localStorage.getItem('gravis_voice_id');
+ if(selectedName&&selectedId){
+  const selected=document.getElementById('voice-selected');
+  if(selected)selected.textContent='הקול הפעיל של GRAVIS: '+selectedName;
+ }
 })();
 
 </script>

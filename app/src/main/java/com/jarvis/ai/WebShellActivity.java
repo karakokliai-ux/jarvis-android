@@ -176,6 +176,19 @@ public class WebShellActivity extends FragmentActivity {
         }
 
         @JavascriptInterface
+        public boolean speakTextWithSettings(String text, float rate, float volume) {
+            if (text == null || text.trim().isEmpty() ||
+                !textToSpeechReady || textToSpeech == null ||
+                Float.isNaN(rate) || Float.isInfinite(rate) ||
+                Float.isNaN(volume) || Float.isInfinite(volume)) return false;
+            float safeRate = Math.max(0.75f, Math.min(1.25f, rate));
+            float safeVolume = Math.max(0f, Math.min(1f, volume));
+            String safeText = text.length() > 3000 ? text.substring(0, 3000) : text;
+            runOnUiThread(() -> speakNative(safeText, safeRate, safeVolume));
+            return true;
+        }
+
+        @JavascriptInterface
         public void startVoiceInput() {
             runOnUiThread(() -> {
                 if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
@@ -357,8 +370,16 @@ public class WebShellActivity extends FragmentActivity {
     }
 
     private void speakNative(String text) {
+        speakNative(text, 0.94f, 1f);
+    }
+
+    private void speakNative(String text, float rate, float volume) {
         if (textToSpeechReady && textToSpeech != null) {
-            textToSpeech.speak(text, TextToSpeech.QUEUE_FLUSH, null,
+            textToSpeech.setSpeechRate(Math.max(0.75f, Math.min(1.25f, rate)));
+            Bundle parameters = new Bundle();
+            parameters.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME,
+                Math.max(0f, Math.min(1f, volume)));
+            textToSpeech.speak(text, TextToSpeech.QUEUE_FLUSH, parameters,
                 "gravis-" + System.currentTimeMillis());
         }
     }
