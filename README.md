@@ -11,7 +11,7 @@ Hebrew-first personal assistant with a Vercel-hosted web interface and an Androi
 - TASE Data Hub integration code supports company lists, trading-code lists, security types, illiquid/traded/delisted reference data, index lists, index rates, intraday data and index components. Current production probes return HTTP 401 for the configured TASE key, so live TASE data is blocked until a fresh credential is generated and tested. The server uses the documented `apikey` header. Securities - Basic reference lists are not stock-price quotes; individual-security prices require the relevant market-price product.
 - Seven specialist roles plus a coordinator through `POST /api/agents`. Complex multi-part prompts are now routed to the council automatically; straightforward chat remains on the central model. The RESEARCH specialist has access to `browser_search`. This is an on-demand workflow, not a continuously running background team.
 - Android launcher is `WebShellActivity`, loading the production web app in a restricted WebView.
-- Android native Hebrew speech recognition and device text-to-speech bridge.
+- Android native Hebrew speech recognition and device text-to-speech bridge, including a selector for installed Hebrew voices with preview and persistent selection.
 - Android native pre-authentication review dialog so the user can inspect the exact action description and cancel before the biometric/device-credential prompt.
 - Android `BiometricPrompt` using strong biometrics or device credential for a one-time, action-description-bound approval request.
 - Allowlisted app launching (Phone, Messages, WhatsApp, Calendar, Maps, Settings) after successful biometric/device-credential approval and audit pre-write.
@@ -28,7 +28,7 @@ Hebrew-first personal assistant with a Vercel-hosted web interface and an Androi
 - Explicit in-chat commands and sufficiently complex multi-part requests route to the seven-agent endpoint; ordinary chat messages stay on the central chat model.
 - No always-listening wake word or clap activation.
 - Finnhub provides live/entitled US quote and news endpoints; TASE index data is verified, but individual Israeli-security quote coverage is not yet verified. Do not claim full Israeli stock coverage until security-list and quote endpoints pass production tests.
-- ElevenLabs API authentication is currently accepted by the voice-list health probe, but production `/api/tts` has returned HTTP 402. The provider is requiring available credits or an eligible plan for voice generation; this is not evidence of an invalid key. Android device TTS is the fallback. The app now distinguishes billing failure from credential failure. A custom `ELEVENLABS_VOICE_ID` is optional because the server has a fallback voice ID.
+- ElevenLabs API authentication is currently accepted by the voice-list health probe, but production `/api/tts` has returned HTTP 402. The provider is requiring available credits or an eligible plan for voice generation; this is not evidence of an invalid key. Android device TTS is the fallback. The app now distinguishes billing failure from credential failure, automatically loads verified public Hebrew male voices for preview, and lets Android users choose an installed Hebrew system voice. A custom `ELEVENLABS_VOICE_ID` is optional because the server has a fallback voice ID.
 - Gesture controls are currently browser-panel pointer gestures; they are not camera-based hand tracking.
 
 ## Important endpoints
@@ -61,7 +61,7 @@ Always check the workflow run and release asset before telling the user an APK i
 Configure these in Vercel Project Settings → Environment Variables. Never commit secret values to GitHub.
 
 - `GROQ_API_KEY` — required for central chat.
-- `ELEVENLABS_API_KEY` and `ELEVENLABS_VOICE_ID` — optional cloud voice output.
+- `ELEVENLABS_API_KEY` — optional cloud voice output; `ELEVENLABS_VOICE_ID` is optional and falls back to the configured Hebrew default.
 - `FINNHUB_API_KEY` — Finnhub market news, symbol search, company analysis and US stock quote data.
 - `TASE_API_KEY` — TASE Data Hub index and securities data, subject to the account's product entitlements.
 - `SUPABASE_URL` and `SUPABASE_ANON_KEY` — required to activate account login and cloud memory. Apply the SQL migration before enabling sync.
