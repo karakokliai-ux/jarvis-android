@@ -2,21 +2,21 @@ import { enforceRateLimit } from "../lib/rateLimit.js";
 
 function cleanTextForSpeech(input) {
   let text = String(input ?? "");
-  text = text.replace(/```[\\s\\S]*?```/g, " ");
-  text = text.replace(/!\\[([^\\]]*)\\]\\([^)]*\\)/g, "$1");
-  text = text.replace(/\\[([^\\]]+)\\]\\((?:https?:\\/\\/|mailto:)[^)]*\\)/g, "$1");
+  text = text.replace(/```[\s\S]*?```/g, " ");
+  text = text.replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1");
+  text = text.replace(/\[([^\]]+)\]\((?:https?:\/\/|mailto:)[^)]*\)/g, "$1");
   text = text.replace(/`([^`]+)`/g, "$1");
-  text = text.replace(/^\\s{0,3}#{1,6}\\s+/gm, "");
-  text = text.replace(/^\\s*>+\\s?/gm, "");
-  text = text.replace(/^\\s*(?:[-+*]\\s+|\\d+[.)]\\s+)/gm, "");
-  text = text.replace(/\\*{1,3}([^*]+?)\\*{1,3}/g, "$1");
+  text = text.replace(/^\s{0,3}#{1,6}\s+/gm, "");
+  text = text.replace(/^\s*>+\s?/gm, "");
+  text = text.replace(/^\s*(?:[-+*]\s+|\d+[.)]\s+)/gm, "");
+  text = text.replace(/\*{1,3}([^*]+?)\*{1,3}/g, "$1");
   text = text.replace(/_{1,3}([^_]+?)_{1,3}/g, "$1");
   text = text.replace(/~~([^~]+?)~~/g, "$1");
-  text = text.replace(/^\\s*\\|?\\s*:?-{3,}:?\\s*(?:\\|\\s*:?-{3,}:?\\s*)+\\|?\\s*$/gm, " ");
+  text = text.replace(/^\s*\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)+\|?\s*$/gm, " ");
   text = text.replace(/[|*_~]{1,3}/g, " ");
   text = text.replace(/<[^>]*>/g, " ");
-  text = text.replace(/https?:\\/\\/\\S+/g, " ");
-  return text.replace(/[\\t ]+/g, " ").replace(/\\n{3,}/g, "\\n\\n").trim();
+  text = text.replace(/https?:\/\/\S+/g, " ");
+  return text.replace(/[\t ]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
 }
 
 const MAX_TEXT_CHARS = 3000;
