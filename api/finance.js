@@ -355,7 +355,7 @@ export default async function handler(req, res) {
         code: "FINNHUB_NOT_CONFIGURED"
       });
     }
-    if (error.message === "Invalid ticker symbol" || error.message === "Unsupported news category") {
+    if (error.message === "Invalid ticker symbol" || error.message === "Unsupported news category" || error.message === "Unsupported history range") {
       return res.status(400).json({ error: error.message });
     }
     console.error("GRAVIS finance API error:", error.code || error.name || "UnknownError", error.status || "");
