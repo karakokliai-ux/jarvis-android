@@ -45,7 +45,7 @@ export async function fetchYahooQuote(symbol) {
   const result = payload?.chart?.result?.[0];
   const meta = result?.meta;
   const quote = result?.indicators?.quote?.[0];
-  const closes = Array.isArray(quote?.close) ? quote.close.filter(value => Number.isFinite(Number(value))) : [];
+  const closes = Array.isArray(quote?.close) ? quote.close.filter(value => value !== null && value !== undefined && Number.isFinite(Number(value))) : [];
   const current = Number(meta?.regularMarketPrice ?? closes[closes.length - 1]);
   const previousClose = Number(meta?.chartPreviousClose ?? meta?.previousClose ?? closes[closes.length - 2]);
   if (!Number.isFinite(current) || current <= 0) throw new Error("No usable quote returned");
@@ -55,6 +55,9 @@ export async function fetchYahooQuote(symbol) {
     type: "quote", provider: "Yahoo Finance (unofficial public endpoint)",
     marketScope: "Indicative quote; may be delayed. Not suitable for trade execution.",
     retrievedAt: new Date().toISOString(), symbol: normalized, available: true,
+    currency: meta?.currency || null,
+    exchange: meta?.fullExchangeName || meta?.exchangeName || null,
+    marketState: meta?.marketState || null,
     quote: {
       current,
       change: Number.isFinite(previousClose) ? current - previousClose : null,
@@ -90,6 +93,50 @@ export async function fetchFinnhubQuote(symbol) {
       previousClose: Number(data.pc),
       providerTimestamp: Number(data.t) || null
     } : null
+  };
+}
+
+export async function fetchYahooHistory(symbol, range = "1y") {
+  const normalized = String(symbol || "").trim().toUpperCase();
+  if (!validFinnhubSymbol(normalized)) throw new Error("Invalid ticker symbol");
+  const allowedRanges = new Set(["1mo", "3mo", "6mo", "1y", "2y", "5y"]);
+  if (!allowedRanges.has(range)) throw new Error("Unsupported history range");
+  const interval = range === "2y" || range === "5y" ? "1wk" : "1d";
+  const endpoint = new URL("https://query1.finance.yahoo.com/v8/finance/chart/" + encodeURIComponent(normalized));
+  endpoint.searchParams.set("range", range);
+  endpoint.searchParams.set("interval", interval);
+  endpoint.searchParams.set("events", "div,splits");
+  const response = await fetch(endpoint, {
+    headers: { "User-Agent": "Mozilla/5.0 GRAVIS public market research", Accept: "application/json" },
+    signal: AbortSignal.timeout(12000)
+  });
+  if (!response.ok) throw new Error("Yahoo public historical data unavailable");
+  const payload = await response.json();
+  const result = payload?.chart?.result?.[0];
+  if (!result) throw new Error("No historical observations returned");
+  const timestamps = Array.isArray(result.timestamp) ? result.timestamp : [];
+  const quote = result.indicators?.quote?.[0] || {};
+  const points = timestamps.map((timestamp, index) => ({
+    date: new Date(timestamp * 1000).toISOString(),
+    open: Number.isFinite(quote.open?.[index]) ? quote.open[index] : null,
+    high: Number.isFinite(quote.high?.[index]) ? quote.high[index] : null,
+    low: Number.isFinite(quote.low?.[index]) ? quote.low[index] : null,
+    close: Number.isFinite(quote.close?.[index]) ? quote.close[index] : null,
+    volume: Number.isFinite(quote.volume?.[index]) ? quote.volume[index] : null
+  })).filter(point => point.close !== null).slice(-260);
+  if (!points.length) throw new Error("No usable historical observations returned");
+  return {
+    type: "historical-prices",
+    provider: "Yahoo Finance (unofficial public endpoint)",
+    dataQuality: "unofficial_historical_market_data",
+    marketScope: "Historical observations; may be delayed, adjusted or revised by provider. Not for trade execution.",
+    symbol: normalized,
+    currency: result.meta?.currency || null,
+    exchange: result.meta?.fullExchangeName || result.meta?.exchangeName || null,
+    range,
+    interval,
+    retrievedAt: new Date().toISOString(),
+    points
   };
 }
 
@@ -185,10 +232,54 @@ export async function fetchFinnhubCompanyAnalysis(symbol) {
   };
 }
 
+export async function fetchYahooNews(category = "general") {
+  const normalized = String(category || "general").toLowerCase();
+  if (!NEWS_CATEGORIES.has(normalized)) throw new Error("Unsupported news category");
+  const queries = {
+    general: "global stock market economy business news",
+    forex: "foreign exchange currency markets news",
+    crypto: "cryptocurrency markets news",
+    merger: "mergers acquisitions corporate deals news"
+  };
+  const endpoint = new URL("https://query1.finance.yahoo.com/v1/finance/search");
+  endpoint.searchParams.set("q", queries[normalized]);
+  endpoint.searchParams.set("quotesCount", "0");
+  endpoint.searchParams.set("newsCount", "20");
+  const response = await fetch(endpoint, {
+    headers: { "User-Agent": "Mozilla/5.0 GRAVIS public market research", Accept: "application/json" },
+    signal: AbortSignal.timeout(10000)
+  });
+  if (!response.ok) throw new Error("Yahoo public news search unavailable");
+  const data = await response.json();
+  const articles = Array.isArray(data?.news) ? data.news.slice(0, 20).map(item => ({
+    headline: String(item.title || "").slice(0, 500),
+    summary: String(item.summary || "").slice(0, 2500),
+    source: String(item.publisher || "Yahoo Finance").slice(0, 120),
+    url: typeof item.link === "string" && item.link.startsWith("https://") ? item.link : "",
+    publishedAt: Number(item.providerPublishTime) || null,
+    category: normalized,
+    related: ""
+  })).filter(item => item.headline && item.url) : [];
+  return {
+    type: "news",
+    provider: "Yahoo Finance (unofficial public search)",
+    category: normalized,
+    retrievedAt: new Date().toISOString(),
+    dataQuality: "unofficial_public_news",
+    articles
+  };
+}
+
 export async function fetchFinnhubNews(category = "general") {
   const normalized = String(category || "general").toLowerCase();
   if (!NEWS_CATEGORIES.has(normalized)) throw new Error("Unsupported news category");
-  const data = await finnhubRequest("/news", { category: normalized });
+  let data;
+  try {
+    data = await finnhubRequest("/news", { category: normalized });
+  } catch (error) {
+    const fallback = await fetchYahooNews(normalized);
+    return { ...fallback, fallbackReason: error.status === 401 ? "primary_provider_auth_rejected" : "primary_provider_unavailable" };
+  }
   const articles = Array.isArray(data) ? data.slice(0, 25).map(item => ({
     headline: String(item.headline || "").slice(0, 500),
     summary: String(item.summary || "").slice(0, 2500),
@@ -203,7 +294,8 @@ export async function fetchFinnhubNews(category = "general") {
     provider: "Finnhub",
     category: normalized,
     retrievedAt: new Date().toISOString(),
-    articles
+    articles,
+    dataQuality: "licensed_provider_feed"
   };
 }
 
@@ -232,6 +324,11 @@ export default async function handler(req, res) {
         }
       }
     }
+    if (type === "history") {
+      const range = typeof req.query?.range === "string" ? req.query.range : "1y";
+      const result = await fetchYahooHistory(req.query?.symbol, range);
+      return res.status(200).json(result);
+    }
     if (type === "search") {
       const result = await searchFinnhubSymbols(req.query?.q);
       return res.status(200).json(result);
@@ -244,7 +341,7 @@ export default async function handler(req, res) {
       const result = await fetchFinnhubNews(req.query?.category || "general");
       return res.status(200).json(result);
     }
-    return res.status(400).json({ error: "type must be quote, search, analysis or news" });
+    return res.status(400).json({ error: "type must be quote, history, search, analysis or news" });
   } catch (error) {
     if (error.code === "FINNHUB_NOT_CONFIGURED") {
       return res.status(503).json({
