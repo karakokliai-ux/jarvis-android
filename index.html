@@ -477,6 +477,22 @@ footer{margin-top:28px;color:#6896a8}
       <div id="global-market-status" class="cc-note">ממתין לחיבור ספק נתוני שוק.</div>
       <div id="global-market-results" class="cc-list"></div>
      </div>
+     <div class="cc-tile cc-wide" id="market-watchlist-panel">
+      <strong>US EQUITIES // UNIVERSAL WATCHLIST</strong>
+      <p>הוסף כל מניה אמריקאית לפי סימול. לכל מניה אפשר להגדיר מחיר יעד והתראה מעל או מתחת למחיר. הנתונים נבדקים כשה-GRAVIS פתוח בלבד ונשמרים במכשיר.</p>
+      <div class="input-row">
+       <input id="market-watch-symbol" autocomplete="off" autocapitalize="characters" placeholder="סימול מניה, למשל AAPL, NVDA, MSFT">
+       <input id="market-watch-threshold" type="number" min="0.0001" step="0.01" inputmode="decimal" placeholder="מחיר יעד USD">
+      </div>
+      <div class="input-row">
+       <select id="market-watch-direction" aria-label="כיוון ההתראה"><option value="below">התרע כשהמחיר יורד ליעד או מתחתיו</option><option value="above">התרע כשהמחיר עולה ליעד או מעליו</option></select>
+       <button type="button" id="market-watch-add">הוסף לרשימת מעקב</button>
+      </div>
+      <div class="cc-actions"><button type="button" id="market-watch-notifications">אפשר התראות במכשיר</button><button type="button" id="market-watch-refresh">רענן את כל המניות</button></div>
+      <div id="market-watch-status" class="cc-note">לא הוגדרו עדיין מניות למעקב.</div>
+      <div id="market-watch-items" class="cc-list"></div>
+      <div class="cc-note">הגבלה חשובה: אין ניטור כשהאפליקציה סגורה. זמינות, דיוק ועיכוב המחירים תלויים בספק הציבורי; אין כאן חיבור לברוקר או ביצוע מסחר.</div>
+     </div>
      <div class="cc-tile cc-wide" id="vrt-portfolio-panel">
       <strong>PERSONAL WATCHLIST // VRT — VERTIV HOLDINGS</strong>
       <p>תוכנית מעקב אישית בלבד — תקציב מתוכנן $1,500, אופק 3–5 שנים, סגנון balanced. אין חיבור לברוקר ואין ביצוע קנייה או מכירה.</p>
@@ -490,15 +506,6 @@ footer{margin-top:28px;color:#6896a8}
        <button type="button" id="vrt-save-plan">שמור תוכנית ב-GRAVIS</button>
        <button type="button" id="vrt-refresh-quote">בדוק מחיר VRT</button>
       </div>
-      <div class="input-row" style="margin-top:10px">
-       <input id="vrt-alert-price" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="מחיר יעד בדולר">
-       <button type="button" id="vrt-alert-save">שמור סף התראה</button>
-      </div>
-      <div class="cc-actions">
-       <button type="button" id="vrt-alert-enable">אפשר התראות במכשיר</button>
-       <button type="button" id="vrt-alert-clear">בטל סף התראה</button>
-      </div>
-      <div id="vrt-alert-status" class="cc-note">התראות מקומיות פועלות רק בזמן שהאפליקציה פתוחה.</div>
       <div id="vrt-plan-status" class="cc-note">התוכנית תישמר רק במכשיר זה. אין סנכרון ענן או גישה לחשבונות אישיים.</div>
       <div id="vrt-quote-status" class="cc-note">מחיר יוצג רק לאחר שליפה מוצלחת מספק הנתונים ויכלול זמן שליפה.</div>
       <div class="cc-note">כללי בקרה: לעצור ולבחון מחדש אם התחזית יורדת, ההזמנות נחלשות מהותית או שתזת ההשקעה משתנה. אין התראות אוטומטיות ברקע.</div>
@@ -2322,94 +2329,111 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
 
 <script>
 (function(){
- const input=document.getElementById('vrt-alert-price');
- const save=document.getElementById('vrt-alert-save');
- const enable=document.getElementById('vrt-alert-enable');
- const clear=document.getElementById('vrt-alert-clear');
- const status=document.getElementById('vrt-alert-status');
- if(!input||!save||!enable||!clear||!status)return;
- const STORAGE_KEY='gravis_vrt_price_alert_v1';
+ const symbolInput=document.getElementById('market-watch-symbol');
+ const thresholdInput=document.getElementById('market-watch-threshold');
+ const directionInput=document.getElementById('market-watch-direction');
+ const addButton=document.getElementById('market-watch-add');
+ const notifyButton=document.getElementById('market-watch-notifications');
+ const refreshButton=document.getElementById('market-watch-refresh');
+ const status=document.getElementById('market-watch-status');
+ const items=document.getElementById('market-watch-items');
+ if(!symbolInput||!thresholdInput||!directionInput||!addButton||!notifyButton||!refreshButton||!status||!items)return;
+ const KEY='gravis_us_equity_watchlist_v1';
  const POLL_MS=5*60*1000;
- let checking=false;
+ const MAX_ITEMS=20;
+ let busy=false;
  function read(){
   try{
-   const value=JSON.parse(localStorage.getItem(STORAGE_KEY)||'null');
-   if(!value||typeof value!=='object'||!Number.isFinite(Number(value.threshold))||Number(value.threshold)<=0)return null;
-   return {threshold:Number(value.threshold),notified:value.notified===true};
-  }catch(error){return null;}
+   const value=JSON.parse(localStorage.getItem(KEY)||'[]');
+   if(!Array.isArray(value))return [];
+   return value.filter(x=>x&&typeof x.symbol==='string'&&/^[A-Z0-9.-]{1,15}$/.test(x.symbol)&&Number.isFinite(Number(x.threshold))&&Number(x.threshold)>0&&['above','below'].includes(x.direction)).slice(0,MAX_ITEMS);
+  }catch(error){return [];}
  }
- function write(value){localStorage.setItem(STORAGE_KEY,JSON.stringify(value));}
- function money(value){return Number(value).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}
- function renderSaved(){
-  const saved=read();
-  if(!saved){status.textContent='לא הוגדר סף מחיר. אפשר להגדיר מחיר יעד בדולר.';return;}
-  input.value=String(saved.threshold);
-  status.textContent='מעקב מקומי פעיל: התרעה כאשר VRT יורדת ל-'+money(saved.threshold)+' USD או מתחתיו. הבדיקה מתבצעת כל 5 דקות כשהאפליקציה פתוחה.';
+ function write(value){localStorage.setItem(KEY,JSON.stringify(value));}
+ function fmt(value){return Number(value).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:4});}
+ function condition(item,price){return item.direction==='above'?price>=item.threshold:price<=item.threshold;}
+ function describe(item){return item.direction==='above'?'מעל או שווה ליעד':'מתחת או שווה ליעד';}
+ function render(){
+  const list=read();items.replaceChildren();
+  if(!list.length){status.textContent='רשימת המעקב ריקה. אפשר להוסיף כל סימול מניה אמריקאית.';return;}
+  list.forEach(item=>{
+   const row=document.createElement('div');row.className='cc-item';
+   const details=document.createElement('span');
+   details.textContent=item.symbol+' · יעד '+fmt(item.threshold)+' USD · '+describe(item)+(item.lastPrice>0?' · אחרון '+fmt(item.lastPrice)+' USD':'');
+   const remove=document.createElement('button');remove.type='button';remove.textContent='הסר';
+   remove.addEventListener('click',()=>{write(read().filter(x=>x.symbol!==item.symbol));render();});
+   row.append(details,remove);items.appendChild(row);
+  });
+  status.textContent='במעקב '+list.length+' מתוך '+MAX_ITEMS+' מניות. בדיקה כל 5 דקות כשהאפליקציה פתוחה.';
  }
- async function checkPrice(){
-  if(checking||document.visibilityState!=='visible')return;
-  const saved=read();
-  if(!saved)return;
-  checking=true;
+ async function fetchQuote(symbol){
+  const response=await fetch('/api/finance?'+new URLSearchParams({type:'quote',symbol}),{cache:'no-store'});
+  const data=await response.json();
+  if(!response.ok||!data.available||!data.quote||!Number.isFinite(Number(data.quote.current))||Number(data.quote.current)<=0)throw new Error(data.error||'לא התקבל מחיר תקין עבור '+symbol);
+  const retrieved=Date.parse(data.retrievedAt||'');
+  if(!Number.isFinite(retrieved)||Date.now()-retrieved>20*60*1000)throw new Error('נתון המחיר של '+symbol+' ישן מדי או ללא חותמת זמן');
+  return {price:Number(data.quote.current),provider:String(data.provider||'ספק לא ידוע'),quality:String(data.dataQuality||''),retrieved};
+ }
+ async function refreshAll(){
+  if(busy||document.visibilityState!=='visible')return;
+  const list=read();if(!list.length)return;
+  busy=true;refreshButton.disabled=true;
+  const errors=[];let alerts=0;
   try{
-   const response=await fetch('/api/finance?'+new URLSearchParams({type:'quote',symbol:'VRT'}),{cache:'no-store'});
-   const data=await response.json();
-   if(!response.ok||!data.available||!data.quote||!Number.isFinite(Number(data.quote.current))||Number(data.quote.current)<=0){
-    throw new Error(data.error||'לא התקבל מחיר תקין');
+   for(const item of list){
+    try{
+     const quote=await fetchQuote(item.symbol);
+     const triggered=condition(item,quote.price);
+     if(triggered&&!item.alerted){
+      if('Notification' in window&&Notification.permission==='granted'){
+       new Notification('GRAVIS · התראת '+item.symbol,{body:item.symbol+' במחיר '+fmt(quote.price)+' USD; תנאי ההתראה: '+describe(item)+' '+fmt(item.threshold)+' USD. מקור: '+quote.provider,tag:'gravis-stock-'+item.symbol});
+      }
+      item.alerted=true;alerts++;
+     }else if(!triggered&&item.alerted){item.alerted=false;}
+     item.lastPrice=quote.price;item.provider=quote.provider;item.retrievedAt=new Date(quote.retrieved).toISOString();item.lastError='';
+    }catch(error){item.lastError=error.message;errors.push(item.symbol+': '+error.message);}
+    write(list);
    }
-   const price=Number(data.quote.current);
-   const provider=String(data.provider||'ספק לא ידוע');
-   const quality=String(data.dataQuality||'');
-   const retrieved=Date.parse(data.retrievedAt||'');
-   if(!Number.isFinite(retrieved)||Date.now()-retrieved>20*60*1000){
-    throw new Error('חותמת זמן הנתון חסרה או ישנה מדי; לא תישלח התראה');
-   }
-   if(price<=saved.threshold){
-    const notificationSupported='Notification' in window;
-    const notificationAllowed=notificationSupported&&Notification.permission==='granted';
-    if(!saved.notified&&notificationAllowed){
-     new Notification('GRAVIS · התראת מחיר VRT',{
-      body:'VRT במחיר '+money(price)+' USD — מתחת לסף שהגדרת '+money(saved.threshold)+' USD. מקור: '+provider+(quality.includes('unofficial')?' (מקור ציבורי לא רשמי)':'')+'.',
-      tag:'gravis-vrt-price-alert'
-     });
-     saved.notified=true;
-     write(saved);
-    }
-    status.textContent='⚠️ VRT במחיר '+money(price)+' USD — הגיע לסף '+money(saved.threshold)+' USD או ירדה מתחתיו. מקור: '+provider+' · נשלף '+new Date(retrieved).toLocaleString('he-IL')+(notificationAllowed?'':' · חלונית התראה אינה זמינה; ההתרעה מוצגת כאן במסך.');
-   }else{
-    if(saved.notified){saved.notified=false;write(saved);}
-    status.textContent='VRT: '+money(price)+' USD · מעל סף ההתראה '+money(saved.threshold)+' USD. מקור: '+provider+' · נשלף '+new Date(retrieved).toLocaleString('he-IL');
-   }
-  }catch(error){
-   status.textContent='בדיקת ההתראה נכשלה: '+error.message;
-  }finally{checking=false;}
+   render();
+   const triggered=list.filter(x=>x.alerted).map(x=>x.symbol);
+   const freshness=list.filter(x=>x.lastPrice>0).map(x=>x.retrievedAt).filter(Boolean);
+   const newest=freshness.length?new Date(Math.min(...freshness.map(Date.parse))).toLocaleString('he-IL'):'לא זמין';
+   status.textContent=(triggered.length?'⚠️ תנאי התראה התקיים: '+triggered.join(', ')+'. ':'בדיקת המעקב הושלמה. ')+(alerts?'נשלחו '+alerts+' התראות חדשות. ':'')+'מועד הנתון הישן ברשימה: '+newest+'. '+(errors.length?'שגיאות: '+errors.join(' | '):'');
+  }finally{busy=false;refreshButton.disabled=false;}
  }
- save.addEventListener('click',()=>{
-  const threshold=Number(input.value);
-  if(!Number.isFinite(threshold)||threshold<=0){status.textContent='יש להזין מחיר יעד חיובי בדולר.';return;}
+ addButton.addEventListener('click',async()=>{
+  const symbol=symbolInput.value.trim().toUpperCase();
+  const threshold=Number(thresholdInput.value);
+  const direction=directionInput.value;
+  if(!/^[A-Z0-9.-]{1,15}$/.test(symbol)){status.textContent='הזן סימול מניה תקין, לדוגמה AAPL או NVDA.';return;}
+  if(!Number.isFinite(threshold)||threshold<=0){status.textContent='הזן מחיר יעד חיובי בדולר.';return;}
+  addButton.disabled=true;status.textContent='מאמת שניתן לקבל ציטוט עבור '+symbol+'...';
   try{
-   write({threshold,notified:false});
-   status.textContent='סף ההתראה נשמר במכשיר זה בלבד. בודק את מחיר VRT...';
-   checkPrice();
-  }catch(error){status.textContent='שמירת סף ההתראה נכשלה: '+error.message;}
+   const quote=await fetchQuote(symbol);
+   const list=read();
+   const existing=list.find(x=>x.symbol===symbol);
+   const item={...(existing||{}),symbol,threshold,direction,alerted:false,lastPrice:quote.price,provider:quote.provider,retrievedAt:new Date(quote.retrieved).toISOString(),lastError:''};
+   if(existing)list[list.indexOf(existing)]=item;
+   else if(list.length>=MAX_ITEMS)throw new Error('רשימת המעקב מלאה ('+MAX_ITEMS+'). הסר מניה לפני הוספת מניה נוספת.');
+   else list.push(item);
+   write(list);render();
+   status.textContent=symbol+' נוספה לרשימת המעקב. מחיר אחרון: '+fmt(quote.price)+' USD · מקור: '+quote.provider+' · נשלף '+new Date(quote.retrieved).toLocaleString('he-IL');
+   symbolInput.value='';thresholdInput.value='';
+  }catch(error){status.textContent='לא ניתן להוסיף את '+symbol+': '+error.message;}
+  finally{addButton.disabled=false;}
  });
- enable.addEventListener('click',async()=>{
-  if(!('Notification' in window)){status.textContent='הדפדפן או סביבת האפליקציה אינם תומכים בהתראות מערכת.';return;}
+ notifyButton.addEventListener('click',async()=>{
+  if(!('Notification' in window)){status.textContent='סביבת האפליקציה אינה תומכת בהתראות מערכת. ההתראות יוצגו בתוך GRAVIS.';return;}
   try{
    const permission=await Notification.requestPermission();
-   status.textContent=permission==='granted'?'התראות מערכת אושרו. בדיקת מחיר תתבצע כשהאפליקציה פתוחה.':permission==='denied'?'ההתראות נחסמו בהגדרות הדפדפן/המכשיר.':'לא ניתנה הרשאה להתראות.';
-   if(permission==='granted')checkPrice();
+   status.textContent=permission==='granted'?'התראות מערכת אושרו.':'לא אושרה הרשאת התראות; ההתראות יוצגו בתוך מסך GRAVIS.';
   }catch(error){status.textContent='לא ניתן לבקש הרשאת התראות: '+error.message;}
  });
- clear.addEventListener('click',()=>{
-  localStorage.removeItem(STORAGE_KEY);
-  input.value='';
-  status.textContent='סף ההתראה בוטל. לא תתבצע בדיקת מחיר אוטומטית עבור VRT.';
- });
- document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkPrice();});
- renderSaved();
- if(read())setTimeout(checkPrice,2500);
- setInterval(checkPrice,POLL_MS);
+ refreshButton.addEventListener('click',refreshAll);
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshAll();});
+ render();
+ if(read().length)setTimeout(refreshAll,1800);
+ setInterval(refreshAll,POLL_MS);
 })();
 </script>
 </body>
