@@ -17,6 +17,7 @@ import android.speech.RecognizerIntent;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.Voice;
 import android.content.Intent;
+import android.provider.Settings;
 import android.content.pm.PackageManager;
 import android.Manifest;
 import java.util.Locale;
@@ -185,7 +186,7 @@ public class MainActivity extends Activity {
     }
 
     private void showHebrewVoicePicker() {
-        if (!localTtsReady || localTts == null) {
+        if (localTts == null) {
             Toast.makeText(this, "מנוע הדיבור העברי עדיין נטען", Toast.LENGTH_SHORT).show();
             return;
         }
@@ -203,8 +204,15 @@ public class MainActivity extends Activity {
         if (hebrewVoices.isEmpty()) {
             new AlertDialog.Builder(this)
                 .setTitle("אין קול עברי מקומי מותקן")
-                .setMessage("יש להתקין קול עברי שאינו דורש רשת בהגדרות מנוע הטקסט-לדיבור של Android. GRAVIS משתמש בקול המקומי ואינו שולח את הטקסט לשירות בתשלום.")
-                .setPositiveButton("הבנתי", null)
+                .setMessage("יש להתקין קול עברי שאינו דורש רשת בהגדרות מנוע הטקסט-לדיבור של Android. GRAVIS משתמש בקול מקומי ואינו שולח את הטקסט לשירות בתשלום.")
+                .setPositiveButton("פתח הגדרות קול", (dialog, which) -> {
+                    try {
+                        startActivity(new Intent(Settings.ACTION_TEXT_TO_SPEECH_SETTINGS));
+                    } catch (Exception error) {
+                        Toast.makeText(this, "לא ניתן לפתוח את הגדרות הדיבור במכשיר", Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .setNegativeButton("ביטול", null)
                 .show();
             return;
         }
