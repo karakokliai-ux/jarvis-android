@@ -60,9 +60,9 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        initializeTheme();
         getWindow().setStatusBarColor(backgroundColor);
         getWindow().setNavigationBarColor(backgroundColor);
-        initializeTheme();
         initializeHistory();
         showHome();
         checkServiceStatus();
