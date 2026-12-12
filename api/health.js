@@ -9,9 +9,22 @@ export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
 
   const apiKey = process.env.GROQ_API_KEY;
-  const voiceConfigured = Boolean(
-    process.env.ELEVENLABS_API_KEY && process.env.ELEVENLABS_VOICE_ID
-  );
+  // The TTS endpoint has a Hebrew-capable fallback voice ID, so a custom
+  // ELEVENLABS_VOICE_ID is optional. Verify the API credential instead of
+  // incorrectly reporting voice as unavailable when only the custom ID is absent.
+  let voiceConfigured = false;
+  if (process.env.ELEVENLABS_API_KEY) {
+    try {
+      const voiceProbe = await fetch("https://api.elevenlabs.io/v2/voices?page_size=1", {
+        method: "GET",
+        headers: { "xi-api-key": process.env.ELEVENLABS_API_KEY, Accept: "application/json" },
+        signal: AbortSignal.timeout(7000)
+      });
+      voiceConfigured = voiceProbe.ok;
+    } catch {
+      voiceConfigured = false;
+    }
+  }
   const cloudMemoryConfigured = Boolean(
     process.env.SUPABASE_URL && process.env.SUPABASE_ANON_KEY
   );

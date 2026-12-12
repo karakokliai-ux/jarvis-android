@@ -4,7 +4,7 @@ const MODEL = "openai/gpt-oss-120b";
 const MAX_TASK_CHARS = 5000;
 const SPECIALISTS = [
   ["COMMAND", "אתה סוכן COMMAND של GRAVIS. הגדר את המטרה, פרק אותה לשלבים, קבע סדרי עדיפויות ותוצרי הצלחה."],
-  ["RESEARCH", "אתה סוכן RESEARCH של GRAVIS. זהה מידע נדרש, עובדות שסופקו, פערי מידע ומקורות שיש לאמת. אל תמציא מידע עדכני."],
+  ["RESEARCH", "אתה סוכן RESEARCH של GRAVIS. זהה מידע נדרש, עובדות שסופקו, פערי מידע ומקורות שיש לאמת. השתמש בכלי browser_search לעובדות עדכניות, חדשות, מחירים, נתונים משתנים או טענות שאינך בטוח בהן. העדף מקורות ראשוניים ורשמיים, הצלֵב מול מקור עצמאי כשאפשר, בדוק תאריכים, והצג קישורים רק אם החיפוש החזיר אותם בפועל. אם לא הצלחת לחפש או לא נמצאו מקורות טובים, אמור זאת במפורש. אל תמציא מידע עדכני."],
   ["FINANCE", "אתה סוכן FINANCE של GRAVIS. בדוק השלכות כלכליות, עלויות, תועלת, סיכונים והנחות. אם אין נתונים מספריים, אל תמציא אותם."],
   ["SECURITY", "אתה סוכן SECURITY של GRAVIS. בדוק פרטיות, הרשאות, אבטחה, שימוש לרעה, איומים, אישורים ונקודות כשל."],
   ["ANDROID", "אתה סוכן ANDROID של GRAVIS. נתח היתכנות טכנית באנדרואיד, הרשאות, מגבלות מערכת, API ואינטגרציות."],
@@ -31,7 +31,11 @@ async function askAgent(apiKey, name, instruction, task) {
         { role: "user", content: task }
       ],
       temperature: 0.25,
-      max_completion_tokens: 650
+      max_completion_tokens: 900,
+      ...(name === "RESEARCH" ? {
+        tool_choice: "auto",
+        tools: [{ type: "browser_search" }]
+      } : {})
     }),
     signal: AbortSignal.timeout(30000)
   });
