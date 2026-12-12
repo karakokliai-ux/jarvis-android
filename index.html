@@ -525,6 +525,13 @@ footer{margin-top:28px;color:#6896a8}
      <div class="voice-tools">
       <div class="input-row"><input id="voice-search" placeholder="חפש קול לפי שם, שפה או תיאור"><button id="voice-search-btn">חפש קולות</button></div>
       <div id="voice-discovery-status" class="cc-note">לחץ כדי לטעון קולות זמינים.</div>
+      <div class="input-row">
+       <select id="voice-library-language" aria-label="שפת הקול"><option value="he" selected>עברית</option><option value="en">אנגלית</option><option value="">כל השפות</option></select>
+       <select id="voice-library-gender" aria-label="מגדר הקול"><option value="male" selected>גבר</option><option value="female">אישה</option><option value="">הכל</option></select>
+      </div>
+      <button id="voice-library-search-btn" type="button">חפש בספרייה הציבורית</button>
+      <div id="voice-library-status" class="cc-note">חיפוש קולות קהילה לפי שפה ומגדר, עם אפשרות להאזין לפני הוספה לחשבון.</div>
+
       <div id="voice-list" class="voice-list"></div>
       <div id="voice-selected" class="cc-note"></div>
       <div class="voice-tools">
@@ -1528,6 +1535,64 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
    if(loadMoreButton)loadMoreButton.disabled=false;
   }
  }
+
+ const libraryButton=document.getElementById('voice-library-search-btn');
+ const libraryStatus=document.getElementById('voice-library-status');
+ const libraryLanguage=document.getElementById('voice-library-language');
+ const libraryGender=document.getElementById('voice-library-gender');
+ let libraryPage=0, libraryMoreButton=null;
+
+ function renderSharedVoice(voice){
+  const item=document.createElement('div'); item.className='voice-option';
+  const details=document.createElement('div');
+  const name=document.createElement('strong'); name.textContent=voice.name;
+  const meta=document.createElement('small');
+  meta.textContent=[voice.gender,voice.language,voice.accent,voice.age,voice.category].filter(Boolean).join(' • ');
+  details.append(name,meta);
+  if(voice.description){const desc=document.createElement('small');desc.textContent=voice.description;details.append(desc);}
+  const actions=document.createElement('div');actions.style.display='grid';actions.style.gap='5px';
+  if(voice.previewUrl){const preview=document.createElement('audio');preview.controls=true;preview.preload='none';preview.src=voice.previewUrl;preview.style.maxWidth='145px';actions.append(preview);}
+  const choose=document.createElement('button');choose.type='button';choose.textContent='הוסף לחשבון ובחר';
+  choose.addEventListener('click',async()=>{
+   choose.disabled=true;choose.textContent='מוסיף...';
+   try{
+    const response=await fetch('/api/voice-library',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({voiceId:voice.voiceId,publicOwnerId:voice.publicOwnerId,name:voice.name})});
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error(data.error||'לא ניתן להוסיף את הקול');
+    localStorage.setItem('gravis_voice_id',data.voiceId||voice.voiceId);
+    localStorage.setItem('gravis_voice_name',voice.name);
+    selected.textContent='הקול הפעיל של GRAVIS: '+voice.name+'. נוסף לחשבון ונבחר להקראה הבאה.';
+    choose.textContent='נבחר ✓';
+   }catch(error){choose.disabled=false;choose.textContent='נסה שוב';libraryStatus.textContent='לא ניתן להוסיף את הקול: '+error.message;}
+  });
+  actions.append(choose);item.append(details,actions);list.append(item);
+ }
+
+ async function loadSharedVoices(reset=true){
+  if(!libraryButton)return;
+  libraryButton.disabled=true;
+  if(reset){libraryPage=0;list.replaceChildren();selected.replaceChildren();if(libraryMoreButton){libraryMoreButton.remove();libraryMoreButton=null;}}
+  libraryStatus.textContent='מחפש בספריית הקולות הציבורית...';
+  try{
+   const params=new URLSearchParams({page:String(libraryPage),page_size:'30'});
+   if(libraryLanguage.value)params.set('language',libraryLanguage.value);
+   if(libraryGender.value)params.set('gender',libraryGender.value);
+   const query=search.value.trim();if(query)params.set('search',query);
+   const response=await fetch('/api/voice-library?'+params.toString(),{cache:'no-store'});
+   const data=await response.json().catch(()=>({}));
+   if(!response.ok)throw new Error(data.error||'שגיאה בחיפוש הקולות');
+   (data.voices||[]).forEach(renderSharedVoice);
+   libraryStatus.textContent='נמצאו '+(data.totalCount||data.voices?.length||0)+' תוצאות מתאימות בספרייה הציבורית. אפשר להאזין ואז להוסיף ולבחור.';
+   if(data.hasMore){
+    if(!libraryMoreButton){libraryMoreButton=document.createElement('button');libraryMoreButton.type='button';libraryMoreButton.textContent='טען עוד קולות מהספרייה';libraryMoreButton.addEventListener('click',()=>{libraryPage++;loadSharedVoices(false);});}
+    list.insertAdjacentElement('afterend',libraryMoreButton);
+   }else if(libraryMoreButton){libraryMoreButton.remove();libraryMoreButton=null;}
+   if(!data.voices?.length)libraryStatus.textContent='לא נמצאו קולות במסננים האלה. נסה לשנות שפה או מגדר.';
+  }catch(error){libraryStatus.textContent='חיפוש הספרייה נכשל: '+error.message;}
+  finally{libraryButton.disabled=false;}
+ }
+ libraryButton?.addEventListener('click',()=>loadSharedVoices(true));
+
  searchButton.addEventListener('click',()=>loadVoices(false));
  search.addEventListener('keydown',event=>{if(event.key==='Enter')loadVoices(false)});
  // Refresh the account's live voice catalogue automatically whenever the voice module opens.
