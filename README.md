@@ -6,7 +6,7 @@ Hebrew-first personal assistant with a Vercel-hosted web interface and an Androi
 
 ### Working / implemented
 ### Model routing (implementation branch)
-- The central chat now classifies incoming requests into fast or reasoning tasks and selects a model from the corresponding environment setting. Both routes currently use the Groq provider; the default model remains `openai/gpt-oss-120b`.
+- The central chat now classifies incoming requests into fast or reasoning tasks and selects a model from the corresponding environment setting. Both routes currently use Groq with distinct production models: `openai/gpt-oss-20b` for routine requests and `openai/gpt-oss-120b` for complex reasoning.
 - Set `GRAVIS_FAST_MODEL` and/or `GRAVIS_REASONING_MODEL` only to model IDs supported by the configured Groq account. The health endpoint reports both selected models and whether the reasoning model is available.
 - The seven-agent council uses the reasoning route. This is task-aware model selection, not yet multi-provider routing: OpenAI/Claude/Gemini and live multimodal voice are not connected by this change.
 - Health endpoint reports routing status at `GET /api/health`.
@@ -68,7 +68,7 @@ Configure these in Vercel Project Settings → Environment Variables. Never comm
 
 - `GROQ_API_KEY` — required for central chat and the specialist council.
 - `GRAVIS_FAST_MODEL` — optional Groq model ID for routine requests; defaults to `openai/gpt-oss-120b`.
-- `GRAVIS_REASONING_MODEL` — optional Groq model ID for complex requests; defaults to `openai/gpt-oss-120b` until a separately verified model is configured.
+- `GRAVIS_REASONING_MODEL` — optional Groq model ID for complex requests; defaults to `openai/gpt-oss-120b`.
 - `ELEVENLABS_API_KEY` — optional cloud voice output; `ELEVENLABS_VOICE_ID` is optional and falls back to the configured Hebrew default.
 - `FINNHUB_API_KEY` — Finnhub market news, symbol search, company analysis and US stock quote data.
 - `TASE_API_KEY` — TASE Data Hub index and securities data, subject to the account's product entitlements.
