@@ -30,7 +30,7 @@ export default async function handler(req, res) {
   const taseKey = process.env.TASE_API_KEY || "";
   const cloudMemoryConfigured = Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_ANON_KEY);
   const secUserAgent = process.env.SEC_USER_AGENT || "";
-  const secConfigured = /\\S+\\s+\\S+@\\S+\\.\\S+/.test(secUserAgent);
+  const secConfigured = /\S+\\s+\S+@\S+\.\S+/.test(secUserAgent);
 
   // Probe independent providers in parallel. A configured key is not the same
   // as a credential accepted by the provider or an entitled data subscription.
