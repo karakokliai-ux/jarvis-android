@@ -127,6 +127,19 @@ export async function fetchFinnhubCompanyAnalysis(symbol) {
       quoteStatus = "provider_unavailable_or_not_entitled";
     }
   }
+
+  // Free public fallback: Yahoo's chart endpoint needs no API key. It is
+  // unofficial and may be delayed; never label it real-time or execution-grade.
+  if (!quote) {
+    try {
+      quote = await fetchYahooQuote(normalized);
+      quoteStatus = "available_unofficial_delayed_or_indicative";
+    } catch {
+      if (quoteStatus === "not_requested_for_non_us_or_unverified_listing") {
+        quoteStatus = "no_free_quote_available";
+      }
+    }
+  }
   return {
     type: "company-analysis-data",
     provider: "Finnhub",
@@ -141,7 +154,7 @@ export async function fetchFinnhubCompanyAnalysis(symbol) {
       basicFinancials: Boolean(financials?.metric && Object.keys(financials.metric).length),
       quote: Boolean(quote)
     },
-    note: "Data availability and quote delay depend on exchange and Finnhub subscription entitlements. Missing fields must not be inferred."
+    note: "Finnhub profile and financial metrics require provider entitlement. If Finnhub quote is unavailable, Yahoo public chart data may be returned as unofficial delayed or indicative data. Missing fields must not be inferred."
   };
 }
 
