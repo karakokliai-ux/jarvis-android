@@ -194,7 +194,7 @@ export default async function handler(req, res) {
         model: route.model,
         messages: [{ role: "system", content: SYSTEM_PROMPT + financeContext + marketContext }, ...safeMessages],
         temperature: route.temperature,
-        reasoning_effort: "medium",
+        ...(route.reasoningEffort ? { reasoning_effort: route.reasoningEffort } : {}),
         max_completion_tokens: route.maxCompletionTokens,
         tool_choice: "auto",
         tools: [{ type: "browser_search" }]
