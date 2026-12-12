@@ -34,6 +34,7 @@ public class WebShellActivity extends FragmentActivity {
     private static final String APP_URL = "https://jarvis-android-cyan.vercel.app/";
 
     private WebView webView;
+    private volatile boolean pageLoaded;
     private boolean voiceRequestPending;
     private volatile String activeApprovalActionId;
     private volatile Intent activeApprovalIntent;
@@ -79,6 +80,12 @@ public class WebShellActivity extends FragmentActivity {
         settings.setSupportMultipleWindows(false);
 
         webView.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                super.onPageFinished(view, url);
+                pageLoaded = true;
+            }
+
             private boolean isTrusted(Uri uri) {
                 return uri != null && "https".equals(uri.getScheme()) &&
                     "jarvis-android-cyan.vercel.app".equals(uri.getHost());
@@ -107,6 +114,18 @@ public class WebShellActivity extends FragmentActivity {
             webView.loadUrl(APP_URL);
         } else {
             webView.restoreState(savedInstanceState);
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (webView != null && pageLoaded) {
+            webView.postDelayed(() -> {
+                if (webView != null && pageLoaded) {
+                    webView.evaluateJavascript("if (typeof gravisOnAppForeground === 'function') gravisOnAppForeground();", null);
+                }
+            }, 350);
         }
     }
 
