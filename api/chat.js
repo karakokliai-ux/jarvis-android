@@ -10,6 +10,25 @@ const MAX_MESSAGES = 40;
 const MAX_MESSAGE_CHARS = 12000;
 const MAX_TOTAL_CHARS = 40000;
 
+function extractResearchSources(message) {
+  const found = new Map();
+  const visit = (value, depth = 0) => {
+    if (!value || depth > 5) return;
+    if (Array.isArray(value)) { for (const item of value) visit(item, depth + 1); return; }
+    if (typeof value !== "object") return;
+    const url = typeof value.url === "string" ? value.url : (typeof value.uri === "string" ? value.uri : null);
+    const title = typeof value.title === "string" ? value.title : (typeof value.name === "string" ? value.name : "");
+    if (url && /^https?:\/\//i.test(url)) found.set(url, { title: title.slice(0, 240) || url, url });
+    for (const [key, child] of Object.entries(value)) {
+      if (["content", "text", "output"].includes(key) && typeof child === "string") continue;
+      visit(child, depth + 1);
+    }
+  };
+  visit(message?.executed_tools);
+  visit(message?.annotations);
+  return [...found.values()].slice(0, 20);
+}
+
 // The authoritative GRAVIS policy lives on the server. A client may send an
 // older system message for compatibility with existing APK/browser builds,
 // but its contents are deliberately discarded and never sent to the model.
@@ -190,6 +209,11 @@ export default async function handler(req, res) {
       }
     }
 
+    const researchMode = /(מחקר מעמיק|חקור לעומק|בצע מחקר|תחקיר|הצלב (?:מקורות|ראיות)|בדיקת מקורות|סקירה מחקרית|research|deep dive|investigate|cross[- ]?check)/i.test(latestUserText);
+    const researchInstructions = researchMode
+      ? "\n\nמצב מחקר מעמיק פעיל: בצע חיפוש אינטרנט בפועל לפני מסקנות. חפש כמה מקורות ככל האפשר, העדף מקורות ראשוניים/רשמיים ומחקר שעבר ביקורת עמיתים כשמתאים. השווה תאריכים, הגדרות, שיטות ומדגמים. הפרד בין טענות נתמכות, טענות שבמחלוקת, פרשנות והשערות. ציין מה לא נמצא ומה נדרש כדי להכריע. אל תציג מקורות ממוחזרים כעצמאיים. צרף הפניות רק למקורות שהחיפוש החזיר בפועל. אם הראיות אינן מספיקות, אמור זאת ואל תייצר מסקנה."
+      : "";
+
     const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST",
       headers: {
@@ -198,11 +222,12 @@ export default async function handler(req, res) {
       },
       body: JSON.stringify({
         model: MODEL,
-        messages: [{ role: "system", content: SYSTEM_PROMPT + profileContext + financeContext + marketContext }, ...safeMessages],
+        messages: [{ role: "system", content: SYSTEM_PROMPT + profileContext + financeContext + marketContext + researchInstructions }, ...safeMessages],
         temperature: 0.6,
         reasoning_effort: "medium",
         max_completion_tokens: 4096,
-        tool_choice: "auto",
+        citation_options: "enabled",
+        tool_choice: researchMode ? "required" : "auto",
         tools: [{ type: "browser_search" }]
       }),
       signal: AbortSignal.timeout(90000)
@@ -217,11 +242,15 @@ export default async function handler(req, res) {
     }
 
     const data = await response.json();
-    const answer = data?.choices?.[0]?.message?.content;
+    const assistantMessage = data?.choices?.[0]?.message;
+    const answer = assistantMessage?.content;
     if (typeof answer !== "string" || answer.length === 0) {
       console.error("Groq returned an unexpected response shape");
       return res.status(502).json({ error: "AI provider returned an invalid response" });
     }
+
+    const researchSources = researchMode ? extractResearchSources(assistantMessage) : [];
+    const evidenceContextForReview = [financeContext, marketContext, JSON.stringify(researchSources)].filter(Boolean).join("\n\n");
 
     // Second-pass review checks consistency and whether claims are supported by
     // context actually supplied to this request. It is not independent fact-checking.
@@ -231,7 +260,7 @@ export default async function handler(req, res) {
         apiKey,
         question: latestUserText,
         answer,
-        evidenceContext: [financeContext, marketContext].filter(Boolean).join("\\n\\n")
+        evidenceContext: evidenceContextForReview
       });
       review = { status: checked.status, issues: checked.issues };
       if (checked.status !== "pass") {
@@ -244,6 +273,13 @@ export default async function handler(req, res) {
       ...review,
       scope: "automated_consistency_review_same_model_not_independent_verification"
     };
+    if (researchMode) {
+      data.gravis_research = {
+        mode: "deep_research", searchRequired: true,
+        sources: researchSources, sourceCount: researchSources.length,
+        note: researchSources.length ? "Sources extracted from provider search metadata; inline citations are in the answer." : "No structured source list was returned; do not treat this as independently sourced research."
+      };
+    }
 
     return res.status(200).json(data);
   } catch (error) {
