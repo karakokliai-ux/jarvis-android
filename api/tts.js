@@ -87,6 +87,18 @@ export default async function handler(req, res) {
 
     if (!response.ok) {
       console.error("ElevenLabs TTS request failed:", response.status);
+      if (response.status === 402) {
+        return res.status(402).json({
+          code: "ELEVENLABS_BILLING_REQUIRED",
+          error: "ElevenLabs accepted the API credential, but voice generation requires available credits or an eligible plan."
+        });
+      }
+      if (response.status === 401 || response.status === 403) {
+        return res.status(502).json({
+          code: "ELEVENLABS_AUTH_REJECTED",
+          error: "ElevenLabs rejected the API credential or its permissions."
+        });
+      }
       return res.status(502).json({ error: "Voice provider request failed" });
     }
 
