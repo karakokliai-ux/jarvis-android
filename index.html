@@ -469,9 +469,10 @@ footer{margin-top:28px;color:#6896a8}
      <p class="cc-note">מקור: בנק ישראל · שערים יציגים · הנתון האחרון הזמין לפי מועד הפרסום הרשמי.</p>
     </div>
     <div class="cc-tile cc-wide">
-      <strong>GLOBAL MARKETS // FINNHUB</strong>
-      <p>ממשק מוכן לחדשות שוק ולשערי מניות בארה״ב. נדרש מפתח FINNHUB_API_KEY בשרת. נתונים מחוץ לארה״ב עשויים להיות מושהים או לא זמינים.</p>
-      <div class="input-row"><input id="market-symbol" placeholder="סימול מניה, למשל AAPL או NVDA"><button type="button" id="market-quote">בדוק מניה</button></div>
+      <strong>GLOBAL MARKETS // PUBLIC DATA</strong>
+      <p>חיפוש חברות וסימולים, ציטוטים, היסטוריית מחירים וחדשות. המערכת מנסה מקורות ציבוריים ללא מפתח; נתוני Yahoo אינם רשמיים ועלולים להיות מושהים. Finnhub משמש כשזמין.</p>
+      <div class="input-row"><input id="market-symbol" placeholder="שם חברה או סימול, למשל Apple או AAPL"><button type="button" id="market-quote">חפש חברה / בדוק מניה</button></div>
+      <div class="input-row"><select id="market-history-range" aria-label="תקופת היסטוריה"><option value="1mo">חודש</option><option value="3mo">3 חודשים</option><option value="6mo">6 חודשים</option><option value="1y" selected>שנה</option><option value="2y">שנתיים</option><option value="5y">5 שנים</option></select><button type="button" id="market-history">נתח היסטוריית מחיר</button></div>
       <div class="cc-actions"><button type="button" id="market-news">טען חדשות שוק</button></div>
       <div id="global-market-status" class="cc-note">ממתין לחיבור ספק נתוני שוק.</div>
       <div id="global-market-results" class="cc-list"></div>
@@ -489,7 +490,7 @@ footer{margin-top:28px;color:#6896a8}
        <button type="button" id="vrt-save-plan">שמור תוכנית ב-GRAVIS</button>
        <button type="button" id="vrt-refresh-quote">בדוק מחיר VRT</button>
       </div>
-      <div id="vrt-plan-status" class="cc-note">התוכנית תישמר רק לאחר לחיצה על שמירה. היא תיכלל בסנכרון אם חשבון הענן מחובר.</div>
+      <div id="vrt-plan-status" class="cc-note">התוכנית תישמר רק במכשיר זה. אין סנכרון ענן או גישה לחשבונות אישיים.</div>
       <div id="vrt-quote-status" class="cc-note">מחיר יוצג רק לאחר שליפה מוצלחת מספק הנתונים ויכלול זמן שליפה.</div>
       <div class="cc-note">כללי בקרה: לעצור ולבחון מחדש אם התחזית יורדת, ההזמנות נחלשות מהותית או שתזת ההשקעה משתנה. אין התראות אוטומטיות ברקע.</div>
      </div>
@@ -2035,6 +2036,8 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
 (function(){
  const quoteButton=document.getElementById('market-quote');
  const newsButton=document.getElementById('market-news');
+ const historyButton=document.getElementById('market-history');
+ const historyRange=document.getElementById('market-history-range');
  const symbolInput=document.getElementById('market-symbol');
  const status=document.getElementById('global-market-status');
  const results=document.getElementById('global-market-results');
@@ -2043,48 +2046,91 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
  async function request(params){
   const response=await fetch('/api/finance?'+new URLSearchParams(params).toString(),{method:'GET',cache:'no-store'});
   const data=await response.json();
-  if(!response.ok){
-   if(data.code==='FINNHUB_NOT_CONFIGURED')throw new Error('ספק Finnhub עדיין לא הוגדר בשרת. נדרש מפתח API.');
-   throw new Error(data.error||'שגיאת ספק נתונים');
-  }
+  if(!response.ok)throw new Error(data.error||'שגיאת ספק נתונים');
   return data;
  }
-
- quoteButton.addEventListener('click',async()=>{
-  const symbol=symbolInput.value.trim().toUpperCase();
-  if(!symbol){status.textContent='הזן סימול מניה.';return;}
-  quoteButton.disabled=true;status.textContent='טוען נתוני '+symbol+'...';results.replaceChildren();
-  try{
-   const data=await request({type:'quote',symbol});
-   if(!data.available){status.textContent='לא התקבל ציטוט זמין עבור '+symbol;return;}
+ function showQuote(symbol,displayName){
+  return request({type:'quote',symbol}).then(data=>{
+   if(!data.available||!data.quote)throw new Error('לא התקבל ציטוט זמין עבור '+symbol);
    const q=data.quote;
    const card=document.createElement('div');card.className='cc-item';
-   const change=(q.changePercent>0?'+':'')+Number(q.changePercent).toFixed(2)+'%';
+   const label=document.createElement('strong');label.textContent=(displayName||symbol)+' ('+symbol+') // '+data.provider;
    const detail=document.createElement('span');
-   detail.textContent='מחיר: '+q.current+' · שינוי: '+change+' · פתיחה: '+q.open+' · גבוה: '+q.high+' · נמוך: '+q.low;
-   const label=document.createElement('strong');label.textContent=symbol+' // '+data.provider;
-   card.append(label,detail);results.appendChild(card);
-   status.textContent=data.marketScope+' · נשלף: '+new Date(data.retrievedAt).toLocaleString('he-IL');
+   const change=Number.isFinite(Number(q.changePercent))?(Number(q.changePercent)>0?'+':'')+Number(q.changePercent).toFixed(2)+'%':'לא זמין';
+   detail.textContent='מחיר: '+q.current+' '+(data.currency||'')+' · שינוי: '+change+' · פתיחה: '+(q.open??'—')+' · גבוה: '+(q.high??'—')+' · נמוך: '+(q.low??'—');
+   card.append(label,detail);results.replaceChildren(card);
+   status.textContent=(data.marketScope||data.dataQuality||'ציטוט ספק')+' · בורסה: '+(data.exchange||'לא נמסרה')+' · נשלף: '+new Date(data.retrievedAt).toLocaleString('he-IL');
+  });
+ }
+ quoteButton.addEventListener('click',async()=>{
+  const query=symbolInput.value.trim();
+  if(!query){status.textContent='הזן שם חברה או סימול.';return;}
+  quoteButton.disabled=true;status.textContent='מחפש חברה או סימול: '+query+'...';results.replaceChildren();
+  try{
+   const data=await request({type:'search',q:query});
+   const candidates=Array.isArray(data.results)?data.results:[];
+   if(!candidates.length)throw new Error('לא נמצאו חברות או סימולים תואמים.');
+   const exact=candidates.find(item=>String(item.symbol).toUpperCase()===query.toUpperCase());
+   if(exact){await showQuote(exact.symbol,exact.description);return;}
+   if(candidates.length===1){await showQuote(candidates[0].symbol,candidates[0].description);return;}
+   status.textContent='נמצאו כמה התאמות. בחר את החברה הנכונה:';
+   candidates.slice(0,10).forEach(item=>{
+    const button=document.createElement('button');button.type='button';button.className='cc-item';
+    button.textContent=item.description+' · '+item.symbol+' · '+(item.exchange||'בורסה לא צוינה');
+    button.addEventListener('click',async()=>{
+     results.replaceChildren();status.textContent='שולף נתונים עבור '+item.symbol+'...';
+     try{await showQuote(item.symbol,item.description);}catch(error){status.textContent=error.message;}
+    });
+    results.appendChild(button);
+   });
   }catch(error){status.textContent=error.message;}
   finally{quoteButton.disabled=false;}
  });
 
+ if(historyButton)historyButton.addEventListener('click',async()=>{
+  const query=symbolInput.value.trim();
+  if(!query){status.textContent='הזן סימול מניה כדי לנתח היסטוריה.';return;}
+  historyButton.disabled=true;status.textContent='מחפש סימול ומביא היסטוריית מחירים...';results.replaceChildren();
+  try{
+   const search=await request({type:'search',q:query});
+   const candidates=Array.isArray(search.results)?search.results:[];
+   const exact=candidates.find(item=>String(item.symbol).toUpperCase()===query.toUpperCase());
+   const selected=exact||(candidates.length===1?candidates[0]:null);
+   if(!selected)throw new Error(candidates.length?'נמצאו כמה התאמות. חפש תחילה את החברה ובחר סימול.':'לא נמצא סימול תואם.');
+   const history=await request({type:'history',symbol:selected.symbol,range:historyRange?.value||'1y'});
+   const points=Array.isArray(history.points)?history.points:[];
+   if(points.length<2)throw new Error('אין מספיק נתונים היסטוריים לחישוב מגמה.');
+   const first=points[0],last=points[points.length-1];
+   const values=points.map(point=>Number(point.close)).filter(Number.isFinite);
+   const min=Math.min(...values),max=Math.max(...values);
+   const change=(Number(last.close)/Number(first.close)-1)*100;
+   const card=document.createElement('div');card.className='cc-item';
+   const heading=document.createElement('strong');heading.textContent=selected.description+' ('+selected.symbol+') · '+history.range;
+   const detail=document.createElement('span');
+   detail.textContent='שינוי בתקופה: '+(change>0?'+':'')+change.toFixed(2)+'% · התחלה: '+first.close+' · אחרון: '+last.close+' · טווח סגירות: '+min+'–'+max+' '+(history.currency||'')+' · '+points.length+' נקודות';
+   const note=document.createElement('small');note.textContent='מקור: '+history.provider+' · '+history.marketScope+' · נשלף: '+new Date(history.retrievedAt).toLocaleString('he-IL');
+   card.append(heading,detail,note);results.appendChild(card);
+   status.textContent='היסטוריית מחיר התקבלה. זו השוואה בין נקודת הסגירה הראשונה והאחרונה בטווח, לא תשואה כוללת הכוללת בהכרח דיבידנדים.';
+  }catch(error){status.textContent=error.message;}
+  finally{historyButton.disabled=false;}
+ });
+
  newsButton.addEventListener('click',async()=>{
-  newsButton.disabled=true;status.textContent='טוען חדשות שוק...';results.replaceChildren();
+  newsButton.disabled=true;status.textContent='טוען חדשות שוק ממקורות זמינים...';results.replaceChildren();
   try{
    const data=await request({type:'news',category:'general'});
-   if(!data.articles.length){status.textContent='לא נמצאו כתבות זמינות כרגע.';return;}
+   if(!Array.isArray(data.articles)||!data.articles.length){status.textContent='לא נמצאו כתבות זמינות כרגע.';return;}
    data.articles.forEach(article=>{
     const item=document.createElement('div');item.className='cc-item';
     const link=document.createElement('a');link.href=article.url;link.target='_blank';link.rel='noopener noreferrer';link.textContent=article.headline;
     const meta=document.createElement('small');meta.textContent=[article.source,article.publishedAt?new Date(article.publishedAt*1000).toLocaleString('he-IL'):null].filter(Boolean).join(' · ');
     item.append(link,meta);results.appendChild(item);
    });
-   status.textContent='מקור: Finnhub · '+data.articles.length+' כתבות · נשלף: '+new Date(data.retrievedAt).toLocaleString('he-IL');
+   status.textContent='מקור: '+(data.provider||'לא צוין')+' · איכות: '+(data.dataQuality||'לא צוינה')+' · '+data.articles.length+' כתבות · נשלף: '+new Date(data.retrievedAt).toLocaleString('he-IL');
   }catch(error){status.textContent=error.message;}
   finally{newsButton.disabled=false;}
  });
-})();
+})();;
 </script>
 
 
@@ -2247,13 +2293,13 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
    prefs.vrtPlan={...plan,savedAt:new Date().toISOString()};
    localStorage.setItem('gravis_preferences',JSON.stringify(prefs));
    window.gravisScheduleCloudSync?.();
-   planStatus.textContent='תוכנית VRT נשמרה במכשיר זה. אם חשבון הענן מחובר, היא תיכלל בסנכרון הבא.';
+   planStatus.textContent='תוכנית VRT נשמרה במכשיר זה בלבד. לא הועלתה לענן.';
   }catch(error){
    planStatus.textContent='שמירת התוכנית נכשלה: '+error.message;
   }
  });
  refresh.addEventListener('click',async()=>{
-  refresh.disabled=true;quoteStatus.textContent='שולף ציטוט VRT מ-Finnhub...';
+  refresh.disabled=true;quoteStatus.textContent='שולף ציטוט VRT ממקורות זמינים...';
   try{
    const response=await fetch('/api/finance?'+new URLSearchParams({type:'quote',symbol:'VRT'}),{cache:'no-store'});
    const data=await response.json();
