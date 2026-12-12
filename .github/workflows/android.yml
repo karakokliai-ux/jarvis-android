@@ -30,6 +30,9 @@ jobs:
       - name: Validate web and API JavaScript syntax
         run: node scripts/validate-syntax.cjs
 
+      - name: Test task-aware model routing
+        run: node scripts/test-model-router.cjs
+
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
