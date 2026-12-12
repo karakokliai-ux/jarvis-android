@@ -205,7 +205,7 @@ export default async function handler(req, res) {
         tool_choice: "auto",
         tools: [{ type: "browser_search" }]
       }),
-      signal: AbortSignal.timeout(90000)
+      signal: AbortSignal.timeout(45000)
     });
 
     if (!response.ok) {
