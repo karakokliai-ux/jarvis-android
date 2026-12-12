@@ -3,6 +3,7 @@ import { fetchMarketSnapshot } from "./market.js";
 import { fetchFinnhubNews, fetchFinnhubQuote, fetchFinnhubCompanyAnalysis, searchFinnhubSymbols } from "./finance.js";
 import { fetchSecCompanyFacts } from "./sec.js";
 import { fetchTaseData } from "./tase.js";
+import { reviewAnswer } from "../lib/reviewAnswer.js";
 
 const MODEL = "openai/gpt-oss-120b";
 const MAX_MESSAGES = 40;
@@ -221,6 +222,28 @@ export default async function handler(req, res) {
       console.error("Groq returned an unexpected response shape");
       return res.status(502).json({ error: "AI provider returned an invalid response" });
     }
+
+    // Second-pass review checks consistency and whether claims are supported by
+    // context actually supplied to this request. It is not independent fact-checking.
+    let review = { status: "unavailable", issues: [] };
+    try {
+      const checked = await reviewAnswer({
+        apiKey,
+        question: latestUserText,
+        answer,
+        evidenceContext: [financeContext, marketContext].filter(Boolean).join("\\n\\n")
+      });
+      review = { status: checked.status, issues: checked.issues };
+      if (checked.status !== "pass") {
+        data.choices[0].message.content = checked.revisedAnswer;
+      }
+    } catch (reviewError) {
+      console.error("GRAVIS answer review unavailable:", reviewError.name || "ReviewError");
+    }
+    data.gravis_review = {
+      ...review,
+      scope: "automated_consistency_review_same_model_not_independent_verification"
+    };
 
     return res.status(200).json(data);
   } catch (error) {
