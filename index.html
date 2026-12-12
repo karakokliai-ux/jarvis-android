@@ -2121,9 +2121,16 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
    const heading=document.createElement('strong');heading.textContent=selected.description+' ('+selected.symbol+') · '+history.range;
    const detail=document.createElement('span');
    detail.textContent='שינוי בתקופה: '+(change>0?'+':'')+change.toFixed(2)+'% · התחלה: '+first.close+' · אחרון: '+last.close+' · טווח סגירות: '+min+'–'+max+' '+(history.currency||'')+' · '+points.length+' נקודות';
+   const technical=history.technical||{};
+   const metric=(label,value)=>label+': '+(value!==null&&value!==undefined&&Number.isFinite(Number(value))?Number(value).toFixed(2):'לא זמין');
+   const technicalLine=document.createElement('span');
+   technicalLine.textContent=[metric('SMA 20',technical.sma20),metric('SMA 50',technical.sma50),metric('SMA 200',technical.sma200),metric('RSI 14',technical.rsi14),metric('תנודתיות שנתית משוערת %',technical.annualizedVolatilityPercent),metric('מחזור מול ממוצע 20',technical.volumeRatio20)].join(' · ');
+   const trend=document.createElement('small');
+   trend.textContent='כיוון טכני תיאורי: '+({positive:'חיובי לפי ממוצעים זמינים',negative:'שלילי לפי ממוצעים זמינים',mixed:'מעורב',insufficient_history:'אין מספיק היסטוריה'}[technical.trend]||'לא זמין')+' · RSI: '+({upper_band_70_plus:'מעל 70',lower_band_30_minus:'מתחת 30',middle_band:'בטווח האמצעי',insufficient_history:'לא זמין'}[technical.rsi14Label]||'לא זמין');
    const note=document.createElement('small');note.textContent='מקור: '+history.provider+' · '+history.marketScope+' · נשלף: '+new Date(history.retrievedAt).toLocaleString('he-IL');
-   card.append(heading,detail,note);results.appendChild(card);
-   status.textContent='היסטוריית מחיר התקבלה. זו השוואה בין נקודת הסגירה הראשונה והאחרונה בטווח, לא תשואה כוללת הכוללת בהכרח דיבידנדים.';
+   const method=document.createElement('small');method.textContent=technical.methodology||'המדדים מחושבים מהיסטוריית המחירים בלבד.';
+   card.append(heading,detail,technicalLine,trend,note,method);results.appendChild(card);
+   status.textContent='היסטוריית מחיר ומדדים טכניים התקבלו. הממוצעים, RSI והתנודתיות הם חישובים תיאוריים מנתוני הספק — אינם תחזית ואינם המלצת השקעה. שינוי התקופה משפיע על טווח הנתונים; ממוצע 200 זמין רק כשיש מספיק תצפיות.';
   }catch(error){status.textContent=error.message;}
   finally{historyButton.disabled=false;}
  });
