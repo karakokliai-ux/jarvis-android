@@ -828,10 +828,22 @@ async function checkServiceStatus(){
    'מפתח ElevenLabs מאומת · יצירת קול תלויה ביתרה','מפתח ElevenLabs לא תקין, לא זמין או לא הוגדר');
   setHealth('health-memory',Boolean(data.cloudMemoryConfigured),
    'Supabase מוגדר · נדרשת התחברות','סנכרון ענן לא מוגדר');
-  setHealth('health-market',Boolean(data.marketNewsConfigured),
-   'מפתח Finnhub מוגדר · גישה בפועל לא נבדקה','מפתח Finnhub לא מוגדר');
-  setHealth('health-tase',Boolean(data.taseConfigured),
-   'מפתח TASE מוגדר · הרשאת מוצר/שליפה לא נבדקה','מפתח TASE לא מוגדר');
+  const marketStatus=!data.marketNewsConfigured?'מפתח Finnhub חסר':
+   data.marketProviderReachable?'Finnhub מחובר · בדיקת ספק הצליחה':
+   data.marketProviderStatus===401?'Finnhub דחה את המפתח':
+   data.marketProviderStatus===403?'Finnhub חסם הרשאה/מוצר':
+   data.marketProviderStatus===429?'Finnhub הגבלת קצב':
+   'Finnhub לא זמין כרגע';
+  const taseStatus=!data.taseConfigured?'מפתח TASE חסר':
+   data.taseProviderReachable?'TASE מחובר · בדיקת ספק הצליחה':
+   data.taseProviderStatus===401?'TASE דחה את המפתח':
+   data.taseProviderStatus===403?'TASE חסם הרשאת מוצר':
+   data.taseProviderStatus===429?'TASE הגבלת קצב':
+   'TASE לא זמין כרגע';
+  setHealth('health-market',Boolean(data.marketProviderReachable),
+   marketStatus,marketStatus);
+  setHealth('health-tase',Boolean(data.taseProviderReachable),
+   taseStatus,taseStatus);
   setHealth('health-sec',Boolean(data.secConfigured),
    'SEC EDGAR מוגדר · נתוני דיווחים זמינים לפי סימול','נדרש SEC_USER_AGENT עם כתובת קשר תקינה');
   if(response.ok&&data.ok){
