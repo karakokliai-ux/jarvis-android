@@ -85,6 +85,8 @@ export default async function handler(req, res) {
     taseProviderReachable: taseProbe.reachable,
     taseProviderStatus: taseProbe.status,
     privacyMode: "public-data-only",
+    personalAccountConnectorsEnabled: false,
+    remoteWriteActionsEnabled: false,
     personalCloudSyncEnabled: false,
     secConfigured
   });
