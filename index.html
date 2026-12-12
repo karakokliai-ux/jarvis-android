@@ -825,7 +825,7 @@ async function checkServiceStatus(){
   setHealth('health-ai',Boolean(data.configured&&data.providerReachable&&data.modelAvailable),
    'מחובר · '+(data.model||'מודל זמין'),'לא זמין או לא הוגדר');
   setHealth('health-voice',Boolean(data.voiceConfigured),
-   'ElevenLabs מאומת · קול ברירת מחדל זמין','מפתח ElevenLabs לא תקין, לא זמין או לא הוגדר');
+   'מפתח ElevenLabs מאומת · יצירת קול תלויה ביתרה','מפתח ElevenLabs לא תקין, לא זמין או לא הוגדר');
   setHealth('health-memory',Boolean(data.cloudMemoryConfigured),
    'Supabase מוגדר · נדרשת התחברות','סנכרון ענן לא מוגדר');
   setHealth('health-market',Boolean(data.marketNewsConfigured),
@@ -895,6 +895,7 @@ async function speak(text){
    body:JSON.stringify({text:spokenText.slice(0,3000),voiceId:voiceId||undefined})
   });
   if(response.ok){
+   $('voiceStatus').textContent='CLOUD VOICE ACTIVE';
    const audioBlob=await response.blob();
    const audioUrl=URL.createObjectURL(audioBlob);
    const audio=new Audio(audioUrl);
@@ -904,8 +905,15 @@ async function speak(text){
    audio.onerror=()=>URL.revokeObjectURL(audioUrl);
    await audio.play();
    return;
+  }else{
+   $('voiceStatus').textContent=response.status===402
+    ?'DEVICE VOICE · ELEVENLABS BILLING'
+    :(response.status===401||response.status===403)
+     ?'DEVICE VOICE · API PERMISSION'
+     :'DEVICE VOICE · CLOUD UNAVAILABLE';
   }
  }catch(error){
+  $('voiceStatus').textContent='DEVICE VOICE · CLOUD UNAVAILABLE';
   console.warn('GRAVIS cloud voice unavailable; using device voice.',error);
  }
  const rate=Math.max(0.75,Math.min(1.25,Number(localStorage.getItem('gravis_voice_speed')||1)));
@@ -1603,7 +1611,7 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
    const query=search.value.trim();if(query)params.set('search',query);
    const response=await fetch('/api/voice-library?'+params.toString(),{cache:'no-store'});
    const data=await response.json().catch(()=>({}));
-   if(!response.ok)throw new Error(data.error||'שגיאה בחיפוש הקולות');
+   if(!response.ok)throw new Error(data.code==='ELEVENLABS_BILLING_REQUIRED'?'ElevenLabs דורש יתרה/תוכנית מתאימה כדי להמשיך. המפתח עצמו אומת.':(data.error||'שגיאה בחיפוש הקולות'));
    (data.voices||[]).forEach(renderSharedVoice);
    libraryStatus.textContent='נמצאו '+(data.totalCount||data.voices?.length||0)+' תוצאות מתאימות בספרייה הציבורית. אפשר להאזין ואז להוסיף ולבחור.';
    if(data.hasMore){
