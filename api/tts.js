@@ -1,5 +1,24 @@
 import { enforceRateLimit } from "../lib/rateLimit.js";
 
+function cleanTextForSpeech(input) {
+  let text = String(input ?? "");
+  text = text.replace(/```[\s\S]*?```/g, " ");
+  text = text.replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1");
+  text = text.replace(/\[([^\]]+)\]\((?:https?:\/\/|mailto:)[^)]*\)/g, "$1");
+  text = text.replace(/`([^`]+)`/g, "$1");
+  text = text.replace(/^\s{0,3}#{1,6}\s+/gm, "");
+  text = text.replace(/^\s*>+\s?/gm, "");
+  text = text.replace(/^\s*(?:[-+*]\s+|\d+[.)]\s+)/gm, "");
+  text = text.replace(/\*{1,3}([^*]+?)\*{1,3}/g, "$1");
+  text = text.replace(/_{1,3}([^_]+?)_{1,3}/g, "$1");
+  text = text.replace(/~~([^~]+?)~~/g, "$1");
+  text = text.replace(/^\s*\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)+\|?\s*$/gm, " ");
+  text = text.replace(/[|*_~]{1,3}/g, " ");
+  text = text.replace(/<[^>]*>/g, " ");
+  text = text.replace(/https?:\/\/\S+/g, " ");
+  return text.replace(/[\t ]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
+}
+
 const MAX_TEXT_CHARS = 3000;
 
 export default async function handler(req, res) {
@@ -34,10 +53,12 @@ export default async function handler(req, res) {
     });
   }
 
-  const text = req.body?.text;
-  if (typeof text !== "string" || !text.trim() || text.length > MAX_TEXT_CHARS) {
+  const rawText = req.body?.text;
+  if (typeof rawText !== "string" || !rawText.trim() || rawText.length > MAX_TEXT_CHARS) {
     return res.status(400).json({ error: "text must be a non-empty string (maximum 3000 characters)" });
   }
+  const text = cleanTextForSpeech(rawText);
+  if (!text) return res.status(400).json({ error: "No speakable text remains after cleanup" });
 
   try {
     const response = await fetch(
