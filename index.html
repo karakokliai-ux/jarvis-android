@@ -332,6 +332,16 @@ footer{margin-top:28px;color:#6896a8}
  *{scroll-behavior:auto!important;transition:none!important}
 }
 
+
+/* Unified command center: one continuous workspace, with jump navigation */
+.command-center .cc-view{display:block!important;visibility:visible!important;opacity:1!important;margin-top:22px;scroll-margin-top:18px}
+.command-center .cc-view+.cc-view{padding-top:18px;border-top:1px solid rgba(0,220,255,.16)}
+.command-center .cc-nav{display:flex;flex-wrap:nowrap;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;padding:8px 2px 13px;position:sticky;top:0;z-index:25;background:linear-gradient(180deg,rgba(3,14,28,.98),rgba(3,14,28,.9));backdrop-filter:blur(14px);scrollbar-width:thin}
+.command-center .cc-nav button{flex:0 0 auto;min-width:max-content;padding:9px 14px}
+.command-center .cc-nav button.active{outline:1px solid var(--cyan)}
+.panel.chat{margin:16px 0 22px;scroll-margin-top:16px}
+@media(max-width:600px){.command-center .cc-nav{margin:0 -4px}.command-center .cc-nav button{font-size:11px;padding:9px 12px}.command-center .cc-view{margin-top:16px}}
+
 </style>
 </head>
 
@@ -353,18 +363,33 @@ footer{margin-top:28px;color:#6896a8}
  <div class="center-label" id="coreLabel">AWAITING COMMAND</div>
 </section>
 
+<section class="panel chat">
+ <div class="panel-title">GRAVIS / COMMUNICATION</div>
+ <div class="messages" id="messages">
+  <div class="message ai">שלום. אני GRAVIS. הממשק מוכן לפקודה שלך.</div>
+ </div>
+ <div class="input-row">
+  <input id="command" placeholder="כתוב פקודה..." autocomplete="off">
+  <button id="send">שלח</button>
+ </div>
+ <button class="mic" id="mic">◉ ACTIVATE VOICE</button>
+  <button class="mic" id="clear-chat" type="button">נקה היסטוריית שיחה במכשיר זה</button>
+  <p class="cc-note">היסטוריית השיחה נשמרת מקומית כברירת מחדל; סנכרון בין מכשירים זמין רק לאחר התחברות והגדרת Supabase. כדי להפעיל את שבעת הסוכנים מתוך הצ׳אט, כתוב: ״הפעל את מועצת שבעת הסוכנים ובדוק...״</p>
+</section>
+
+
 
 <section class="command-center">
  <div class="panel">
-  <div class="panel-title gravis-deck-heading">GRAVIS // COMMAND DECK <button type="button" id="gravis-layout-toggle" class="gravis-layout-toggle" aria-pressed="false">🔒 סידור חלונות כבוי</button></div>
-  <div class="cc-nav" role="tablist">
+  <div class="panel-title gravis-deck-heading">GRAVIS // UNIFIED COMMAND CENTER <button type="button" id="gravis-layout-toggle" class="gravis-layout-toggle" aria-pressed="false">🔒 סידור חלונות כבוי</button></div>
+  <nav class="cc-nav" role="navigation" aria-label="קפיצה למודולים">
    <button class="active" data-cc-tab="overview">מרכז שליטה</button>
    <button data-cc-tab="agents">סוכנים</button>
    <button data-cc-tab="safety">אבטחה ואישורים</button>
    <button data-cc-tab="finance">מודיעין פיננסי</button>
    <button data-cc-tab="android">Android וקול</button>
    <button data-cc-tab="memory">זיכרון וסנכרון</button>
-  </div>
+  </nav>
   <div class="cc-view active" id="cc-overview">
    <div class="cc-grid">
     <div class="cc-tile"><strong>CORE INTELLIGENCE</strong><p>מנוע השיחה המרכזי מחובר ל-Groq דרך שרת GRAVIS. היסטוריית השיחה נשמרת מקומית בדפדפן; סנכרון ענן ממתין לחיבור Supabase.</p><span class="cc-tag">CLOUD MODEL</span></div>
@@ -547,19 +572,7 @@ footer{margin-top:28px;color:#6896a8}
  </div>
 </section>
 
-<section class="panel chat">
- <div class="panel-title">GRAVIS / COMMUNICATION</div>
- <div class="messages" id="messages">
-  <div class="message ai">שלום. אני GRAVIS. הממשק מוכן לפקודה שלך.</div>
- </div>
- <div class="input-row">
-  <input id="command" placeholder="כתוב פקודה..." autocomplete="off">
-  <button id="send">שלח</button>
- </div>
- <button class="mic" id="mic">◉ ACTIVATE VOICE</button>
-  <button class="mic" id="clear-chat" type="button">נקה היסטוריית שיחה במכשיר זה</button>
-  <p class="cc-note">היסטוריית השיחה נשמרת מקומית כברירת מחדל; סנכרון בין מכשירים זמין רק לאחר התחברות והגדרת Supabase. כדי להפעיל את שבעת הסוכנים מתוך הצ׳אט, כתוב: ״הפעל את מועצת שבעת הסוכנים ובדוק...״</p>
-</section>
+
 
 <footer>GRAVIS AI // INTERFACE VERSION 2.0</footer>
 
@@ -1026,8 +1039,9 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
 (function(){
  const tabs=document.querySelectorAll('[data-cc-tab]');
  tabs.forEach(btn=>btn.addEventListener('click',()=>{
+  const target=document.getElementById('cc-'+btn.dataset.ccTab);
+  if(target)target.scrollIntoView({behavior:'smooth',block:'start'});
   tabs.forEach(x=>x.classList.toggle('active',x===btn));
-  document.querySelectorAll('.cc-view').forEach(v=>v.classList.toggle('active',v.id==='cc-'+btn.dataset.ccTab));
  }));
  const input=document.getElementById('cc-task-input'), list=document.getElementById('cc-task-list');
  function loadTasks(){
