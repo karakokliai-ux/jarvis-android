@@ -64,7 +64,7 @@ export default async function handler(req, res) {
     )?.content || "";
     let financeContext = "";
     const asksMarketNews = /(חדשות|עדכונים).{0,30}(שוק|בורסה|מניות)|שוק ההון|market news/i.test(latestUserText);
-    const asksCompanyAnalysis = /(נתח|ניתוח|בדוק|סקור|סקירה|השוואה|פונדמנטלי|valuation|analy[sz]e|fundamental)/i.test(latestUserText);
+    const asksCompanyAnalysis = /(נתח|ניתוח|בדוק|סקור|סקירה|השוואה|פונדמנטלי|valuation|analy[sz]e|fundamental|היסטור|מגמה|תשואה|ביצועים|גרף|historical|performance|trend|return)/i.test(latestUserText);
     const asksStockQuote = /(מנ(?:יה|ייה|יית|יות)|סימול|ticker|stock|quote|מחיר|שער)/i.test(latestUserText);
     const symbolMatch = latestUserText.match(/(?:מנ(?:יה|ייה|יית|יות)|סימול|ticker|stock|quote|מחיר|שער)\s+(?:של\s+)?\$?([A-Z][A-Z0-9.-]{0,14})\b/i)
       || ((asksStockQuote || asksCompanyAnalysis) ? latestUserText.match(/\$?\b([A-Z]{1,6}(?:[.-][A-Z]{1,3})?)\b/) : null);
