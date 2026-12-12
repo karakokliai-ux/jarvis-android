@@ -148,13 +148,27 @@ public class MainActivity extends Activity {
                 if (localTtsReady) {
                     String savedVoiceName = getSharedPreferences("gravis", MODE_PRIVATE).getString("voice_name", "");
                     Set<Voice> installedVoices = localTts.getVoices();
-                    if (installedVoices != null && !savedVoiceName.isEmpty()) {
+                    ArrayList<Voice> offlineHebrewVoices = new ArrayList<>();
+                    if (installedVoices != null) {
                         for (Voice installedVoice : installedVoices) {
+                            if (installedVoice.getLocale() != null &&
+                                "he".equalsIgnoreCase(installedVoice.getLocale().getLanguage()) &&
+                                !installedVoice.isNetworkConnectionRequired()) {
+                                offlineHebrewVoices.add(installedVoice);
+                            }
+                        }
+                    }
+                    if (offlineHebrewVoices.isEmpty()) {
+                        localTtsReady = false;
+                    } else {
+                        Voice selectedVoice = offlineHebrewVoices.get(0);
+                        for (Voice installedVoice : offlineHebrewVoices) {
                             if (savedVoiceName.equals(installedVoice.getName())) {
-                                localTts.setVoice(installedVoice);
+                                selectedVoice = installedVoice;
                                 break;
                             }
                         }
+                        localTts.setVoice(selectedVoice);
                     }
                     localTts.setSpeechRate(0.92f);
                     localTts.setPitch(0.88f);
@@ -180,15 +194,16 @@ public class MainActivity extends Activity {
         if (installed != null) {
             for (Voice voice : installed) {
                 if (voice.getLocale() != null &&
-                    "he".equalsIgnoreCase(voice.getLocale().getLanguage())) {
+                    "he".equalsIgnoreCase(voice.getLocale().getLanguage()) &&
+                    !voice.isNetworkConnectionRequired()) {
                     hebrewVoices.add(voice);
                 }
             }
         }
         if (hebrewVoices.isEmpty()) {
             new AlertDialog.Builder(this)
-                .setTitle("אין קול עברי מותקן")
-                .setMessage("יש להתקין קול עברי בהגדרות מנוע הטקסט-לדיבור של Android. GRAVIS משתמש בקול המקומי ואינו שולח את הטקסט לשירות בתשלום.")
+                .setTitle("אין קול עברי מקומי מותקן")
+                .setMessage("יש להתקין קול עברי שאינו דורש רשת בהגדרות מנוע הטקסט-לדיבור של Android. GRAVIS משתמש בקול המקומי ואינו שולח את הטקסט לשירות בתשלום.")
                 .setPositiveButton("הבנתי", null)
                 .show();
             return;
