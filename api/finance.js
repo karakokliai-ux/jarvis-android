@@ -165,7 +165,32 @@ export default async function handler(req, res) {
     if (error.message === "Invalid ticker symbol" || error.message === "Unsupported news category") {
       return res.status(400).json({ error: error.message });
     }
-    console.error("GRAVIS finance API error:", error.code || error.name || "UnknownError");
-    return res.status(502).json({ error: "Market data provider unavailable" });
+    console.error("GRAVIS finance API error:", error.code || error.name || "UnknownError", error.status || "");
+    if (error.status === 401) {
+      return res.status(502).json({
+        error: "Finnhub rejected the API key",
+        code: "FINNHUB_AUTH_REJECTED",
+        providerStatus: 401
+      });
+    }
+    if (error.status === 403) {
+      return res.status(403).json({
+        error: "Finnhub denied access to this endpoint or data entitlement",
+        code: "FINNHUB_FORBIDDEN",
+        providerStatus: 403
+      });
+    }
+    if (error.status === 429) {
+      return res.status(429).json({
+        error: "Finnhub rate limit reached",
+        code: "FINNHUB_RATE_LIMIT",
+        providerStatus: 429
+      });
+    }
+    return res.status(502).json({
+      error: "Market data provider unavailable",
+      code: "FINNHUB_PROVIDER_UNAVAILABLE",
+      providerStatus: Number.isInteger(error.status) ? error.status : null
+    });
   }
 }
