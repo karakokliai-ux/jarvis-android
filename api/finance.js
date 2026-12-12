@@ -55,6 +55,9 @@ export async function fetchYahooQuote(symbol) {
     type: "quote", provider: "Yahoo Finance (unofficial public endpoint)",
     marketScope: "Indicative quote; may be delayed. Not suitable for trade execution.",
     retrievedAt: new Date().toISOString(), symbol: normalized, available: true,
+    currency: meta?.currency || null,
+    exchange: meta?.fullExchangeName || meta?.exchangeName || null,
+    marketState: meta?.marketState || null,
     quote: {
       current,
       change: Number.isFinite(previousClose) ? current - previousClose : null,
@@ -227,7 +230,6 @@ export async function fetchFinnhubNews(category = "general") {
   const normalized = String(category || "general").toLowerCase();
   if (!NEWS_CATEGORIES.has(normalized)) throw new Error("Unsupported news category");
   let data;
-  let fallbackUsed = false;
   try {
     data = await finnhubRequest("/news", { category: normalized });
   } catch (error) {
