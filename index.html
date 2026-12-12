@@ -819,7 +819,7 @@ function getGravisProfile(){
   const plan=preferences&&typeof preferences==='object'&&!Array.isArray(preferences)?preferences.vrtPlan:null;
   if(plan&&plan.symbol==='VRT'&&plan.status==='planned_not_purchased'){
    const context='תוכנית מעקב שהמשתמש שמר — לא בוצעה רכישה: VRT / Vertiv Holdings; תקציב מתוכנן $1,500; אופק 3–5 שנים; סגנון balanced. פעימה 1: $525 (35%); פעימה 2: $525 (35%) לשקול רק בירידה של 5%–7% ממחיר הפעימה הראשונה ולאחר בדיקת התזה; פעימה 3: $450 (30%) לאחר הדוח הבא ורק אם התחזית נשמרת. אין חיבור לברוקר או הרשאת מסחר. אין לטעון שהמניה נרכשה. נתוני מחיר חייבים להישלף מספק ולכלול זמן שליפה.';
-   safeProfile.notes=[typeof safeProfile.notes==='string'?safeProfile.notes.trim():'',context].filter(Boolean).join('\\n\\n');
+   safeProfile.notes=[typeof safeProfile.notes==='string'?safeProfile.notes.trim():'',context].filter(Boolean).join('\n\n');
   }
   return safeProfile;
  }catch(error){return {};}
