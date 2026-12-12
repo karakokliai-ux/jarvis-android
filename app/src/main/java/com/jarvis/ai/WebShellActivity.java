@@ -21,6 +21,7 @@ import android.webkit.SslErrorHandler;
 import android.net.http.SslError;
 import android.widget.Toast;
 import android.speech.tts.TextToSpeech;
+import android.speech.tts.Voice;
 
 import java.util.ArrayList;
 import java.util.Locale;
@@ -37,6 +38,7 @@ public class WebShellActivity extends FragmentActivity {
     private volatile Intent activeApprovalIntent;
     private TextToSpeech textToSpeech;
     private volatile boolean textToSpeechReady;
+    private volatile String selectedTtsVoiceName = "";
     private final ApprovalGate approvalGate = new ApprovalGate();
 
     @Override
@@ -56,6 +58,9 @@ public class WebShellActivity extends FragmentActivity {
                     // identity still depends on the Hebrew TTS voice installed on-device.
                     textToSpeech.setPitch(0.88f);
                     textToSpeech.setSpeechRate(0.94f);
+                    selectedTtsVoiceName = getSharedPreferences("gravis", MODE_PRIVATE)
+                        .getString("tts_voice_name", "");
+                    applySelectedTtsVoice();
                 }
             }
         });
@@ -164,6 +169,50 @@ public class WebShellActivity extends FragmentActivity {
 
         private boolean validActionId(String actionId) {
             return actionId != null && !actionId.trim().isEmpty() && actionId.length() <= 100;
+        }
+
+        @JavascriptInterface
+        public String getTtsVoices() {
+            JSONArray available = new JSONArray();
+            if (!textToSpeechReady || textToSpeech == null) return available.toString();
+            try {
+                for (Voice voice : textToSpeech.getVoices()) {
+                    if (voice == null || voice.getLocale() == null ||
+                        !"he".equalsIgnoreCase(voice.getLocale().getLanguage())) continue;
+                    JSONObject item = new JSONObject();
+                    item.put("name", voice.getName());
+                    item.put("locale", voice.getLocale().toLanguageTag());
+                    item.put("quality", voice.getQuality());
+                    item.put("latency", voice.getLatency());
+                    item.put("networkRequired", voice.isNetworkConnectionRequired());
+                    item.put("selected", voice.getName().equals(selectedTtsVoiceName));
+                    available.put(item);
+                }
+            } catch (Exception ignored) { }
+            return available.toString();
+        }
+
+        @JavascriptInterface
+        public boolean setTtsVoice(String voiceName) {
+            if (voiceName == null || voiceName.trim().isEmpty() ||
+                voiceName.length() > 200 || !textToSpeechReady || textToSpeech == null) return false;
+            boolean found = false;
+            try {
+                for (Voice voice : textToSpeech.getVoices()) {
+                    if (voice != null && voice.getName().equals(voiceName) &&
+                        voice.getLocale() != null &&
+                        "he".equalsIgnoreCase(voice.getLocale().getLanguage())) {
+                        found = true;
+                        break;
+                    }
+                }
+            } catch (Exception ignored) { }
+            if (!found) return false;
+            selectedTtsVoiceName = voiceName;
+            getSharedPreferences("gravis", MODE_PRIVATE).edit()
+                .putString("tts_voice_name", voiceName).apply();
+            runOnUiThread(this::applySelectedTtsVoice);
+            return true;
         }
 
         @JavascriptInterface
@@ -369,12 +418,30 @@ public class WebShellActivity extends FragmentActivity {
         }
     }
 
+    private void applySelectedTtsVoice() {
+        if (!textToSpeechReady || textToSpeech == null || selectedTtsVoiceName == null ||
+            selectedTtsVoiceName.isEmpty()) return;
+        try {
+            for (Voice voice : textToSpeech.getVoices()) {
+                if (voice != null && selectedTtsVoiceName.equals(voice.getName()) &&
+                    voice.getLocale() != null &&
+                    "he".equalsIgnoreCase(voice.getLocale().getLanguage())) {
+                    textToSpeech.setVoice(voice);
+                    return;
+                }
+            }
+        } catch (Exception error) {
+            android.util.Log.w("GRAVIS_TTS", "Could not apply selected Hebrew voice", error);
+        }
+    }
+
     private void speakNative(String text) {
         speakNative(text, 0.94f, 1f);
     }
 
     private void speakNative(String text, float rate, float volume) {
         if (textToSpeechReady && textToSpeech != null) {
+            applySelectedTtsVoice();
             textToSpeech.setSpeechRate(Math.max(0.75f, Math.min(1.25f, rate)));
             Bundle parameters = new Bundle();
             parameters.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME,
