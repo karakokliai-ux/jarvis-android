@@ -13,14 +13,15 @@ export default async function handler(req, res) {
     const baseParams = new URLSearchParams({ page: String(page), page_size: String(pageSize), sort: "trending" });
     for (const key of ["language", "gender", "accent", "age", "search", "category"]) {
       const value = typeof req.query?.[key] === "string" ? req.query[key].trim().slice(0, 80) : "";
-      if (value && value !== "all") baseParams.set(key, value);
+      if (value && value !== "all") baseParams.set(key, key === "language" && value.toLowerCase() === "he" ? "Hebrew" : value);
     }
     // Keep the selected language filter during deep-voice discovery. GRAVIS defaults
     // to Hebrew, so deep JARVIS searches must find male voices verified for Hebrew.
-    const deepTerms = ["deep", "baritone", "bass", "low voice", "authoritative"];
+    const deepTerms = ["Hebrew", "baritone", "bass", "deep voice", "authoritative"];
     const searches = profile === "deep"
       ? deepTerms.map(term => {
           const p = new URLSearchParams(baseParams);
+          p.delete("language");
           p.set("gender", "male");
           p.set("search", term);
           return p;
@@ -53,7 +54,10 @@ export default async function handler(req, res) {
         verifiedLanguages: Array.isArray(v.verified_languages) ? v.verified_languages.map(x => ({
           language: x.language || "", modelId: x.model_id || "", accent: x.accent || "", locale: x.locale || ""
         })) : []
-      }));
+      })).filter(v => profile !== "deep" || (
+        String(v.gender).toLowerCase() === "male" &&
+        v.verifiedLanguages.some(x => String(x.language).toLowerCase() === "he")
+      ));
       return res.status(200).json({
         voices,
         hasMore: profile === "deep" ? pages.some(data => Boolean(data.has_more)) : Boolean(pages[0].has_more),
