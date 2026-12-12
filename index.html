@@ -755,9 +755,9 @@ function addMessage(text,type){
  el.className='message '+type;
  el.style.whiteSpace='pre-wrap';
  const value=String(text??'');
- const urlPattern=/https?:\\/\\/[^\\s<>"']+/g;
+ const urlPattern=/https?:\/\/[^\s<>"']+/g;
  let cursor=0,match;
- while((match=urlPattern.exec(value))!==null){
+  const url=raw.replace(/[.,!?;:)}\]]+$/,'');
   const raw=match[0];
   const url=raw.replace(/[.,!?;:)}\\]]+$/,'');
   const trailing=raw.slice(url.length);
