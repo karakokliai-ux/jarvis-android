@@ -118,6 +118,11 @@ footer{text-align:center;margin-top:20px;color:#477b8c;font:9px Orbitron,sans-se
 
 
 
+
+.voice-setting{display:grid;grid-template-columns:1fr auto;gap:7px;align-items:center;color:#bdeaf3;font-size:12px;padding:7px 0}
+.voice-setting input{grid-column:1/-1;width:100%;accent-color:var(--cyan);padding:0;background:transparent}
+.voice-setting span{color:var(--cyan);font:11px Orbitron,sans-serif}
+
 /* GRAVIS gesture controls */
 .panel{position:relative;transform:translate(var(--gx,0px),var(--gy,0px)) rotate(var(--gr,0deg)) scale(var(--gs,1));transform-origin:center center}
 .panel-title{user-select:none}
@@ -402,6 +407,11 @@ body.gravis-layout-mode .gravis-resize{display:block}
       <div id="voice-discovery-status" class="cc-note">לחץ כדי לטעון קולות זמינים.</div>
       <div id="voice-list" class="voice-list"></div>
       <div id="voice-selected" class="cc-note"></div>
+      <div class="voice-tools">
+       <label class="voice-setting">מהירות דיבור <span id="voice-speed-value">1.00×</span><input id="gravis-voice-speed" type="range" min="0.75" max="1.25" step="0.05" value="1"></label>
+       <label class="voice-setting">עוצמת קול <span id="voice-volume-value">100%</span><input id="gravis-voice-volume" type="range" min="0" max="1" step="0.05" value="1"></label>
+       <p class="cc-note">בחירת קול ומהירות נשמרות במכשיר. הפעלה קולית רציפה או מילת השכמה עדיין אינן פעילות.</p>
+      </div>
      </div>
     </div>
     <div class="cc-tile cc-wide">
@@ -723,15 +733,20 @@ async function speak(text){
  if(!text)return;
  // Prefer the configured GRAVIS voice; fall back to the device's Hebrew voice.
  try{
+  const voiceId=localStorage.getItem('gravis_voice_id')||'';
+  const rate=Math.max(0.75,Math.min(1.25,Number(localStorage.getItem('gravis_voice_speed')||1)));
+  const volume=Math.max(0,Math.min(1,Number(localStorage.getItem('gravis_voice_volume')||1)));
   const response=await fetch('/api/tts',{
    method:'POST',
    headers:{'Content-Type':'application/json'},
-   body:JSON.stringify({text:String(text).slice(0,3000)})
+   body:JSON.stringify({text:String(text).slice(0,3000),voiceId:voiceId||undefined})
   });
   if(response.ok){
    const audioBlob=await response.blob();
    const audioUrl=URL.createObjectURL(audioBlob);
    const audio=new Audio(audioUrl);
+   audio.volume=volume;
+   audio.playbackRate=rate;
    audio.onended=()=>URL.revokeObjectURL(audioUrl);
    audio.onerror=()=>URL.revokeObjectURL(audioUrl);
    await audio.play();
@@ -739,6 +754,12 @@ async function speak(text){
   }
  }catch(error){
   console.warn('GRAVIS cloud voice unavailable; using device voice.',error);
+ }
+ const rate=Math.max(0.75,Math.min(1.25,Number(localStorage.getItem('gravis_voice_speed')||1)));
+ const volume=Math.max(0,Math.min(1,Number(localStorage.getItem('gravis_voice_volume')||1)));
+ if(window.AndroidGravis && typeof window.AndroidGravis.speakTextWithSettings==='function'){
+  const nativeSpoken=window.AndroidGravis.speakTextWithSettings(String(text).slice(0,3000),rate,volume);
+  if(nativeSpoken)return;
  }
  if(window.AndroidGravis && typeof window.AndroidGravis.speakText==='function'){
   const nativeSpoken=window.AndroidGravis.speakText(String(text).slice(0,3000));
@@ -748,7 +769,8 @@ async function speak(text){
  window.speechSynthesis.cancel();
  const utterance=new SpeechSynthesisUtterance(text);
  utterance.lang='he-IL';
- utterance.rate=0.96;
+ utterance.rate=rate;
+ utterance.volume=volume;
  window.speechSynthesis.speak(utterance);
 }
 
@@ -1279,10 +1301,18 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
   meta.textContent=[voice.category,language].filter(Boolean).join(' • ');
   details.append(name,meta);
   const choose=document.createElement('button');
-  choose.textContent='בחר';
+  choose.textContent='השתמש בקול הזה';
+  const activeVoice=localStorage.getItem('gravis_voice_id')||'';
+  if(activeVoice===voice.voiceId)choose.textContent='נבחר ✓';
   choose.addEventListener('click',()=>{
+   try{
+    localStorage.setItem('gravis_voice_id',voice.voiceId);
+    localStorage.setItem('gravis_voice_name',voice.name);
+   }catch(e){}
+   list.querySelectorAll('.voice-option button').forEach(button=>button.textContent='השתמש בקול הזה');
+   choose.textContent='נבחר ✓';
    selected.replaceChildren();
-   selected.appendChild(document.createTextNode('Voice ID עבור '+voice.name+': '+voice.voiceId+' — יש להגדיר אותו ב-Vercel כמשתנה ELEVENLABS_VOICE_ID.'));
+   selected.appendChild(document.createTextNode('הקול הפעיל של GRAVIS: '+voice.name+'. הבחירה נשמרה במכשיר ותשמש בהקראה הבאה.'));
    if(voice.previewUrl){
     const audio=document.createElement('audio');
     audio.controls=true;
@@ -1609,6 +1639,30 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
   }
  }
  checkSession();
+})();
+
+(function(){
+ const speed=document.getElementById('gravis-voice-speed');
+ const volume=document.getElementById('gravis-voice-volume');
+ const speedValue=document.getElementById('voice-speed-value');
+ const volumeValue=document.getElementById('voice-volume-value');
+ if(!speed||!volume)return;
+ const savedSpeed=Math.max(.75,Math.min(1.25,Number(localStorage.getItem('gravis_voice_speed')||1)));
+ const savedVolume=Math.max(0,Math.min(1,Number(localStorage.getItem('gravis_voice_volume')||1)));
+ speed.value=String(savedSpeed);volume.value=String(savedVolume);
+ function update(){
+  const rate=Number(speed.value),level=Number(volume.value);
+  speedValue.textContent=rate.toFixed(2)+'×';
+  volumeValue.textContent=Math.round(level*100)+'%';
+  try{localStorage.setItem('gravis_voice_speed',String(rate));localStorage.setItem('gravis_voice_volume',String(level));}catch(e){}
+ }
+ speed.addEventListener('input',update);volume.addEventListener('input',update);update();
+ const selectedName=localStorage.getItem('gravis_voice_name');
+ const selectedId=localStorage.getItem('gravis_voice_id');
+ if(selectedName&&selectedId){
+  const selected=document.getElementById('voice-selected');
+  if(selected)selected.textContent='הקול הפעיל של GRAVIS: '+selectedName;
+ }
 })();
 
 </script>
