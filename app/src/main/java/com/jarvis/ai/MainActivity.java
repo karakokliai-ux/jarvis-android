@@ -1,6 +1,7 @@
 package com.jarvis.ai;
 
 import android.app.Activity;
+import android.animation.ObjectAnimator;
 import android.app.AlertDialog;
 import android.os.Bundle;
 import android.os.SystemClock;
@@ -25,8 +26,9 @@ import java.util.UUID;
 
 public class MainActivity extends Activity {
     private static final String CHAT_URL = "https://jarvis-android-cyan.vercel.app/api/chat";
-    private static final int BG = Color.rgb(7, 12, 25);
-    private static final int CYAN = Color.rgb(0, 220, 255);
+    private int backgroundColor = Color.rgb(5, 9, 20);
+    private int accentColor = Color.rgb(0, 220, 255);
+    private String currentPage = "home";
 
     private LinearLayout root, messages;
     private EditText input;
@@ -58,8 +60,9 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        getWindow().setStatusBarColor(BG);
-        getWindow().setNavigationBarColor(BG);
+        getWindow().setStatusBarColor(backgroundColor);
+        getWindow().setNavigationBarColor(backgroundColor);
+        initializeTheme();
         initializeHistory();
         showHome();
         checkServiceStatus();
@@ -208,6 +211,125 @@ public class MainActivity extends Activity {
         });
     }
 
+
+    private void initializeTheme() {
+        android.content.SharedPreferences prefs = getSharedPreferences("gravis", MODE_PRIVATE);
+        accentColor = prefs.getInt("theme_accent", Color.rgb(0, 220, 255));
+        backgroundColor = prefs.getInt("theme_background", Color.rgb(5, 9, 20));
+    }
+
+    private void showThemeDialog() {
+        final int[] selectedAccent = {accentColor};
+        final int[] selectedBackground = {backgroundColor};
+        final String[] labels = {"טורקיז", "כחול חשמלי", "סגול", "מג'נטה", "ורוד", "אדום", "כתום", "זהב", "ירוק", "אמרלד", "ליים", "לבן"};
+        final int[] colors = {
+            Color.rgb(0,220,255), Color.rgb(40,120,255), Color.rgb(145,90,255),
+            Color.rgb(230,55,210), Color.rgb(255,90,170), Color.rgb(255,65,75),
+            Color.rgb(255,135,45), Color.rgb(255,195,55), Color.rgb(105,220,95),
+            Color.rgb(0,205,145), Color.rgb(195,235,55), Color.rgb(235,245,255)
+        };
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setPadding(dp(18), dp(8), dp(18), dp(8));
+        TextView paletteTitle = text("בחר צבע מוביל לממשק", 14, Color.WHITE, true);
+        panel.addView(paletteTitle);
+        for (int rowIndex = 0; rowIndex < 4; rowIndex++) {
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            for (int col = 0; col < 3; col++) {
+                final int index = rowIndex * 3 + col;
+                Button swatch = new Button(this);
+                swatch.setText(labels[index]);
+                swatch.setTextSize(10);
+                swatch.setAllCaps(false);
+                swatch.setTextColor(Color.WHITE);
+                swatch.setBackground(shape(colors[index], 12));
+                LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, dp(44), 1);
+                params.setMargins(dp(3), dp(4), dp(3), dp(4));
+                row.addView(swatch, params);
+                swatch.setOnClickListener(v -> {
+                    selectedAccent[0] = colors[index];
+                    for (int r = 0; r < panel.getChildCount(); r++) {
+                        View child = panel.getChildAt(r);
+                        if (child instanceof LinearLayout) {
+                            LinearLayout paletteRow = (LinearLayout) child;
+                            for (int c = 0; c < paletteRow.getChildCount(); c++) {
+                                View item = paletteRow.getChildAt(c);
+                                if (item instanceof Button) item.setAlpha(item == swatch ? 1f : 0.72f);
+                            }
+                        }
+                    }
+                });
+            }
+            panel.addView(row);
+        }
+        TextView backgroundTitle = text("סגנון רקע", 14, Color.WHITE, true);
+        backgroundTitle.setPadding(0, dp(12), 0, dp(4));
+        panel.addView(backgroundTitle);
+        LinearLayout backgrounds = new LinearLayout(this);
+        backgrounds.setOrientation(LinearLayout.HORIZONTAL);
+        int[] backgroundsColors = {Color.rgb(3,5,12), Color.rgb(5,9,20), Color.rgb(9,16,34), Color.rgb(15,20,31)};
+        String[] backgroundsNames = {"שחור", "חלל", "נייבי", "גרפיט"};
+        for (int i = 0; i < backgroundsColors.length; i++) {
+            final int chosen = backgroundsColors[i];
+            Button option = new Button(this);
+            option.setText(backgroundsNames[i]);
+            option.setTextSize(10);
+            option.setAllCaps(false);
+            option.setTextColor(Color.WHITE);
+            option.setBackground(shape(chosen, 12));
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, dp(42), 1);
+            params.setMargins(dp(2), 0, dp(2), 0);
+            backgrounds.addView(option, params);
+            option.setOnClickListener(v -> selectedBackground[0] = chosen);
+        }
+        panel.addView(backgrounds);
+        EditText custom = new EditText(this);
+        custom.setSingleLine(true);
+        custom.setTextColor(Color.WHITE);
+        custom.setHintTextColor(Color.GRAY);
+        custom.setHint("צבע מותאם אישית: #00DCFF");
+        custom.setTextSize(13);
+        custom.setPadding(dp(12), dp(8), dp(12), dp(8));
+        custom.setBackground(shape(Color.rgb(20,29,45), 12));
+        LinearLayout.LayoutParams customParams = new LinearLayout.LayoutParams(-1, dp(48));
+        customParams.setMargins(0, dp(12), 0, 0);
+        panel.addView(custom, customParams);
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+            .setTitle("עיצוב GRAVIS")
+            .setMessage("בחר פלטת צבעים ורקע. הבחירה נשמרת במכשיר.")
+            .setView(panel)
+            .setNegativeButton("ביטול", null)
+            .setPositiveButton("החל ושמור", null)
+            .create();
+        dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            String hex = custom.getText().toString().trim();
+            if (!hex.isEmpty()) {
+                try {
+                    selectedAccent[0] = Color.parseColor(hex.startsWith("#") ? hex : "#" + hex);
+                } catch (IllegalArgumentException invalid) {
+                    Toast.makeText(this, "קוד צבע לא תקין. לדוגמה: #00DCFF", Toast.LENGTH_LONG).show();
+                    return;
+                }
+            }
+            accentColor = selectedAccent[0];
+            backgroundColor = selectedBackground[0];
+            getSharedPreferences("gravis", MODE_PRIVATE).edit()
+                .putInt("theme_accent", accentColor)
+                .putInt("theme_background", backgroundColor)
+                .apply();
+            getWindow().setStatusBarColor(backgroundColor);
+            getWindow().setNavigationBarColor(backgroundColor);
+            dialog.dismiss();
+            if ("chat".equals(currentPage)) showChat();
+            else if ("system".equals(currentPage)) showSystem();
+            else showHome();
+            Toast.makeText(this, "ערכת העיצוב נשמרה", Toast.LENGTH_SHORT).show();
+        }));
+        dialog.show();
+    }
+
     private void initializeHistory() {
         android.content.SharedPreferences prefs = getSharedPreferences("gravis", MODE_PRIVATE);
         voiceEnabled = prefs.getBoolean("voice_enabled", true);
@@ -253,15 +375,17 @@ public class MainActivity extends Activity {
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(16), dp(12), dp(16), dp(12));
-        root.setBackgroundColor(BG);
+        root.setBackgroundColor(backgroundColor);
 
         LinearLayout header = new LinearLayout(this);
         header.setOrientation(LinearLayout.VERTICAL);
         header.setGravity(Gravity.CENTER);
         header.setPadding(0, dp(10), 0, dp(14));
 
-        TextView title = text("G R A V I S", 27, CYAN, true);
+        TextView title = text("G R A V I S", 27, accentColor, true);
         title.setGravity(Gravity.CENTER);
+        title.setOnClickListener(v -> showThemeDialog());
+        title.setOnLongClickListener(v -> { showThemeDialog(); return true; });
         header.addView(title);
 
         status = text(subtitle, 12, Color.rgb(150, 180, 195), false);
@@ -291,6 +415,7 @@ public class MainActivity extends Activity {
     }
 
     private void showHome() {
+        currentPage = "home";
         pageBase("מרכז הפיקוד • GRAVIS AI");
         ScrollView dashboard = new ScrollView(this);
         LinearLayout content = new LinearLayout(this);
@@ -303,8 +428,13 @@ public class MainActivity extends Activity {
         core.setGravity(Gravity.CENTER);
         core.setPadding(dp(18), dp(24), dp(18), dp(24));
         core.setBackground(shape(Color.rgb(12, 34, 54), 24));
-        TextView orb = text("◉", 54, CYAN, true);
+        TextView orb = text("◉", 54, accentColor, true);
         orb.setGravity(Gravity.CENTER);
+        ObjectAnimator pulse = ObjectAnimator.ofFloat(orb, "alpha", 0.68f, 1f);
+        pulse.setDuration(1800);
+        pulse.setRepeatMode(ObjectAnimator.REVERSE);
+        pulse.setRepeatCount(ObjectAnimator.INFINITE);
+        pulse.start();
         core.addView(orb);
         TextView name = text("GRAVIS", 25, Color.WHITE, true);
         name.setGravity(Gravity.CENTER);
@@ -378,13 +508,14 @@ public class MainActivity extends Activity {
         Button button = new Button(this);
         button.setText(label);
         button.setTextSize(13);
-        button.setTextColor(CYAN);
+        button.setTextColor(accentColor);
         button.setAllCaps(false);
         button.setBackgroundColor(Color.TRANSPARENT);
         return button;
     }
 
     private void showChat() {
+        currentPage = "chat";
         pageBase("עוזר אישי • שיחה בענן");
         scroll = new ScrollView(this);
         scroll.setFillViewport(true);
@@ -414,7 +545,7 @@ public class MainActivity extends Activity {
         microphone.setText("🎙");
         microphone.setTextSize(17);
         microphone.setAllCaps(false);
-        microphone.setTextColor(CYAN);
+        microphone.setTextColor(accentColor);
         microphone.setBackground(shape(Color.rgb(19, 30, 49), 22));
         LinearLayout.LayoutParams micParams = new LinearLayout.LayoutParams(dp(52), dp(49));
         micParams.setMargins(dp(7), 0, 0, 0);
@@ -425,7 +556,7 @@ public class MainActivity extends Activity {
         updateVoiceToggle();
         voiceToggle.setAllCaps(false);
         voiceToggle.setTextSize(12);
-        voiceToggle.setTextColor(CYAN);
+        voiceToggle.setTextColor(accentColor);
         voiceToggle.setBackground(shape(Color.rgb(19, 30, 49), 22));
         LinearLayout.LayoutParams voiceParams = new LinearLayout.LayoutParams(dp(54), dp(49));
         voiceParams.setMargins(dp(6), 0, 0, 0);
@@ -442,7 +573,7 @@ public class MainActivity extends Activity {
         send.setTextColor(Color.BLACK);
         send.setTextSize(14);
         send.setAllCaps(false);
-        send.setBackground(shape(CYAN, 22));
+        send.setBackground(shape(accentColor, 22));
         LinearLayout.LayoutParams sendParams = new LinearLayout.LayoutParams(dp(76), dp(49));
         sendParams.setMargins(dp(8), 0, 0, 0);
         bottom.addView(send, sendParams);
@@ -578,6 +709,7 @@ public class MainActivity extends Activity {
     }
 
     private void showSystem() {
+        currentPage = "system";
         pageBase("מרכז מערכת • מצב יכולות");
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
@@ -606,6 +738,15 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams noteParams = new LinearLayout.LayoutParams(-1, -2);
         noteParams.setMargins(0, dp(16), 0, 0);
         content.addView(note, noteParams);
+
+        Button themeButton = navButton("🎨  התאמת צבעים ומראה");
+        themeButton.setTextSize(15);
+        themeButton.setTextColor(Color.WHITE);
+        themeButton.setBackground(shape(accentColor, 16));
+        LinearLayout.LayoutParams themeParams = new LinearLayout.LayoutParams(-1, dp(50));
+        themeParams.setMargins(0, dp(12), 0, dp(12));
+        content.addView(themeButton, themeParams);
+        themeButton.setOnClickListener(v -> showThemeDialog());
 
         root.addView(content, new LinearLayout.LayoutParams(-1, 0, 1));
         setContentView(root);
@@ -743,7 +884,7 @@ public class MainActivity extends Activity {
         input.setText("");
         addMessage(question, true);
         status.setText("● GRAVIS מעבד...");
-        status.setTextColor(CYAN);
+        status.setTextColor(accentColor);
         send.setEnabled(false);
         requestInFlight = true;
 
