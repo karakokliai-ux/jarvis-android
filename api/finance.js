@@ -174,9 +174,12 @@ export async function searchFinnhubSymbols(query) {
       description: String(item.description || ""),
       type: String(item.type || "")
     })).filter(item => item.symbol && item.description) : [];
-    return { type: "symbol-search", provider: "Finnhub", query: normalized, count: results.length, results, retrievedAt: new Date().toISOString() };
+    if (results.length) {
+      return { type: "symbol-search", provider: "Finnhub", query: normalized, count: results.length, results, retrievedAt: new Date().toISOString() };
+    }
+    return { ...(await searchYahooSymbols(normalized)), fallbackReason: "primary_provider_returned_no_matches" };
   } catch (error) {
-    return searchYahooSymbols(normalized);
+    return { ...(await searchYahooSymbols(normalized)), fallbackReason: error.status === 401 ? "primary_provider_auth_rejected" : "primary_provider_unavailable" };
   }
 }
 
@@ -289,14 +292,17 @@ export async function fetchFinnhubNews(category = "general") {
     category: String(item.category || ""),
     related: String(item.related || "").slice(0, 300)
   })).filter(item => item.headline && item.url.startsWith("https://")) : [];
-  return {
-    type: "news",
-    provider: "Finnhub",
-    category: normalized,
-    retrievedAt: new Date().toISOString(),
-    articles,
-    dataQuality: "licensed_provider_feed"
-  };
+  if (articles.length) {
+    return {
+      type: "news",
+      provider: "Finnhub",
+      category: normalized,
+      retrievedAt: new Date().toISOString(),
+      articles,
+      dataQuality: "provider_news_feed"
+    };
+  }
+  return { ...(await fetchYahooNews(normalized)), fallbackReason: "primary_provider_returned_no_articles" };
 }
 
 export default async function handler(req, res) {
