@@ -123,3 +123,18 @@ Use a durable workflow engine (Temporal or equivalent) only when retries, long-r
 ## Definition of done
 
 A capability is not "implemented" merely because code or an environment variable exists. Mark it working only after automated tests and a production-safe end-to-end check prove the complete path, including authorization, source provenance, error handling, and user-visible status.
+
+
+## Implementation status — 2026-12-12
+
+Implemented in the current feature branch (not yet merged or production-deployed):
+- Task classification and two Groq model routes: GPT-OSS 20B for routine requests and GPT-OSS 120B for complex reasoning.
+- Health endpoint reports the selected fast/reasoning model IDs and checks model availability.
+- The seven-agent council uses the reasoning route.
+- Consent-gated Supabase schema migration for semantic memory chunks and provenance-aware entity/relationship tables, with per-user RLS.
+
+Still blocked or not enabled:
+- No second model provider, live multimodal voice, or independent embedding provider is connected.
+- Supabase is not connected, so migrations are not applied and cloud memory is not active.
+- Personal document/email/calendar ingestion and all external write actions remain disabled pending explicit connector setup and scoped approval.
+- Preview deployment is currently blocked by the Vercel build-rate limit; no production smoke test has been completed.
