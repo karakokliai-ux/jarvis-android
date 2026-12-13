@@ -33,6 +33,9 @@ jobs:
       - name: Test task-aware model routing
         run: node scripts/test-model-router.cjs
 
+      - name: Test mandatory research browser search
+        run: node scripts/test-research-tool.cjs
+
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
