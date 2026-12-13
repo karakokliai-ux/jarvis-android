@@ -2240,10 +2240,11 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
  if(!refresh||!select||!status)return;
  function bridgeReady(){
   return window.AndroidGravis&&typeof window.AndroidGravis.getTtsVoices==='function'&&
-   typeof window.AndroidGravis.setTtsVoice==='function'&&
-   typeof window.AndroidGravis.isTtsReady==='function';
+   typeof window.AndroidGravis.setTtsVoice==='function';
  }
  async function waitForTtsReady(){
+  // Older installed APKs do not expose a readiness method; preserve their existing behavior.
+  if(typeof window.AndroidGravis.isTtsReady!=='function')return true;
   for(let attempt=0;attempt<40;attempt++){
    try{if(window.AndroidGravis.isTtsReady())return true;}catch(error){}
    await new Promise(resolve=>setTimeout(resolve,250));
