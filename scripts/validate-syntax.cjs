@@ -31,6 +31,7 @@ const moduleFiles = [
   "api/sec.js",
   "api/auth.js",
   "api/sync.js",
+  "lib/modelRouter.js",
   "lib/rateLimit.js",
   "lib/supabaseAuth.js"
 ];

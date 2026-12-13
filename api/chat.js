@@ -4,8 +4,7 @@ import { fetchFinnhubNews, fetchFinnhubQuote, fetchFinnhubCompanyAnalysis, searc
 import { fetchSecCompanyFacts } from "./sec.js";
 import { fetchTaseData } from "./tase.js";
 import { reviewAnswer } from "../lib/reviewAnswer.js";
-
-const MODEL = "openai/gpt-oss-120b";
+import { classifyTask, selectModel } from "../lib/modelRouter.js";
 const MAX_MESSAGES = 40;
 const MAX_MESSAGE_CHARS = 12000;
 const MAX_TOTAL_CHARS = 40000;
@@ -184,6 +183,7 @@ export default async function handler(req, res) {
       }
     }
 
+    const route = selectModel(classifyTask(latestUserText));
     const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST",
       headers: {
@@ -191,11 +191,11 @@ export default async function handler(req, res) {
         Authorization: `Bearer ${apiKey}`
       },
       body: JSON.stringify({
-        model: MODEL,
+        model: route.model,
         messages: [{ role: "system", content: SYSTEM_PROMPT + financeContext + marketContext }, ...safeMessages],
-        temperature: 0.6,
-        reasoning_effort: "medium",
-        max_completion_tokens: 4096,
+        temperature: route.temperature,
+        ...(route.reasoningEffort ? { reasoning_effort: route.reasoningEffort } : {}),
+        max_completion_tokens: route.maxCompletionTokens,
         tool_choice: "auto",
         tools: [{ type: "browser_search" }]
       }),
@@ -234,6 +234,7 @@ export default async function handler(req, res) {
     } catch (reviewError) {
       console.error("GRAVIS answer review unavailable:", reviewError.name || "ReviewError");
     }
+    data.gravis_routing = { taskType: route.taskType, provider: route.provider, model: route.model, multimodalLiveAvailable: route.multimodalLiveAvailable };
     data.gravis_review = {
       ...review,
       scope: "automated_consistency_review_same_model_not_independent_verification"

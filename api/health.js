@@ -1,4 +1,4 @@
-const MODEL = "openai/gpt-oss-120b";
+import { routingHealth } from "../lib/modelRouter.js";
 
 async function probe(url, headers = {}, timeoutMs = 5000) {
   try {
@@ -24,6 +24,7 @@ export default async function handler(req, res) {
 
   res.setHeader("Cache-Control", "no-store");
 
+  const routing = routingHealth();
   const groqKey = process.env.GROQ_API_KEY || "";
   const elevenLabsKey = process.env.ELEVENLABS_API_KEY || "";
   const finnhubKey = process.env.FINNHUB_API_KEY || "";
@@ -57,13 +58,15 @@ export default async function handler(req, res) {
         signal: AbortSignal.timeout(8000)
       });
       const data = await response.json();
-      modelAvailable = response.ok && Array.isArray(data.data) &&
-        data.data.some(model => model.id === MODEL);
+      const availableModels = new Set(Array.isArray(data.data) ? data.data.map(model => model.id) : []);
+      modelAvailable = response.ok && availableModels.has(routing.fastModel);
+      routing.reasoningModelAvailable = availableModels.has(routing.reasoningModel);
     } catch {
       modelAvailable = false;
     }
   }
 
+  if (routing.reasoningModelAvailable === undefined) routing.reasoningModelAvailable = false;
   const ready = Boolean(groqKey && groqProbe.reachable && modelAvailable);
   return res.status(ready ? 200 : 503).json({
     ok: ready,
@@ -71,7 +74,8 @@ export default async function handler(req, res) {
     configured: Boolean(groqKey),
     providerReachable: groqProbe.reachable,
     modelAvailable,
-    model: MODEL,
+    model: routing.fastModel,
+    routing,
     voiceConfigured: voiceProbe.reachable,
     voiceProviderStatus: voiceProbe.status,
     marketNewsConfigured: Boolean(finnhubKey),
@@ -81,6 +85,8 @@ export default async function handler(req, res) {
     taseProviderReachable: taseProbe.reachable,
     taseProviderStatus: taseProbe.status,
     privacyMode: "public-data-only",
+    personalAccountConnectorsEnabled: false,
+    remoteWriteActionsEnabled: false,
     personalCloudSyncEnabled: false,
     secConfigured
   });

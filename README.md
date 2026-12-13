@@ -5,6 +5,12 @@ Hebrew-first personal assistant with a Vercel-hosted web interface and an Androi
 ## Verified architecture and current status
 
 ### Working / implemented
+### Model routing (implementation branch)
+- The central chat now classifies incoming requests into fast or reasoning tasks and selects a model from the corresponding environment setting. Both routes currently use Groq with distinct production models: `openai/gpt-oss-20b` for routine requests and `openai/gpt-oss-120b` for complex reasoning.
+- Set `GRAVIS_FAST_MODEL` and/or `GRAVIS_REASONING_MODEL` only to model IDs supported by the configured Groq account. The health endpoint reports both selected models and whether the reasoning model is available.
+- The seven-agent council uses the reasoning route. This is task-aware model selection, not yet multi-provider routing: OpenAI/Claude/Gemini and live multimodal voice are not connected by this change.
+- Health endpoint reports routing status at `GET /api/health`.
+
 - Vercel server-side chat endpoint using Groq. Client-supplied system messages are discarded; the server owns the assistant policy.
 - Official Bank of Israel representative USD/ILS and EUR/ILS rates via `/api/market`. The chat endpoint attempts to fetch these rates when the latest user message asks about exchange rates. These are representative rates, not live trading quotes.
 - Finnhub integration code supports general market news, symbol search, company profiles/basic financial metrics, and US stock quotes via `/api/finance`. Current production provider probe returns HTTP 401 for the configured key, so live finance data is presently blocked until the key is rotated and re-tested. The request uses Finnhub's documented `X-Finnhub-Token` header.
@@ -19,7 +25,7 @@ Hebrew-first personal assistant with a Vercel-hosted web interface and an Androi
 - Strict input validation for phone numbers, SMS body length (maximum 350 characters so the complete message can be shown in the biometric confirmation), and calendar titles, with unit tests. The native review dialog and subsequent biometric prompt display the SMS recipient and full message content before opening the draft.
 - Encrypted local Android approval audit events using Android Keystore and AES-GCM.
 - Browser chat history and task list are persisted locally in browser storage. A local clear-history control is available.
-- Supabase Auth and per-user cloud-sync endpoints are scaffolded: `/api/auth` and `/api/sync`. The RLS migration is in `supabase/migrations/001_gravis_user_state.sql`. Cloud sync remains inactive until a Supabase project is connected, the migration is applied, and `SUPABASE_URL` plus `SUPABASE_ANON_KEY` are configured in Vercel.
+- Supabase Auth and per-user cloud-sync endpoints are scaffolded: `/api/auth` and `/api/sync`. Migration `001_gravis_user_state.sql` provides per-user state sync. Migration `002_gravis_semantic_memory.sql` adds consent-gated vector chunks plus entities/relations with provenance and row-level security. Cloud sync and semantic memory remain inactive until a Supabase project is connected, both migrations are applied, and `SUPABASE_URL` plus `SUPABASE_ANON_KEY` are configured in Vercel; embeddings are not generated until an embedding provider is explicitly configured.
 
 ### Not implemented / blocked
 - No Supabase project is currently connected. The account and sync code is prepared, but conversations, tasks and profile data do not synchronize between devices until Supabase setup is completed.
@@ -60,10 +66,12 @@ Always check the workflow run and release asset before telling the user an APK i
 
 Configure these in Vercel Project Settings → Environment Variables. Never commit secret values to GitHub.
 
-- `GROQ_API_KEY` — required for central chat.
+- `GROQ_API_KEY` — required for central chat and the specialist council.
+- `GRAVIS_FAST_MODEL` — optional Groq model ID for routine requests; defaults to `openai/gpt-oss-120b`.
+- `GRAVIS_REASONING_MODEL` — optional Groq model ID for complex requests; defaults to `openai/gpt-oss-120b`.
 - `ELEVENLABS_API_KEY` — optional cloud voice output; `ELEVENLABS_VOICE_ID` is optional and falls back to the configured Hebrew default.
 - `FINNHUB_API_KEY` — Finnhub market news, symbol search, company analysis and US stock quote data.
 - `TASE_API_KEY` — TASE Data Hub index and securities data, subject to the account's product entitlements.
-- `SUPABASE_URL` and `SUPABASE_ANON_KEY` — required to activate account login and cloud memory. Apply the SQL migration before enabling sync.
+- `SUPABASE_URL` and `SUPABASE_ANON_KEY` — required to activate account login and cloud memory. Apply migrations `001_gravis_user_state.sql` and `002_gravis_semantic_memory.sql` before enabling sync or semantic memory.
 
 The Supabase sync uses HttpOnly session cookies, authenticated user tokens, row-level security, and an atomic database function to detect concurrent edits. It does not use the Supabase service-role key.
