@@ -975,7 +975,7 @@ async function speak(text){
  }
  // Do not fall back to the browser's default voice inside the Android app:
  // it can select an unrelated voice and bypass the user's chosen native voice.
- if(/Android/i.test(navigator.userAgent||'') && /\\bwv\\b/i.test(navigator.userAgent||'')){
+ if(/Android/i.test(navigator.userAgent||'') && /\bwv\b/i.test(navigator.userAgent||'')){
   $('voiceStatus').textContent='DEVICE VOICE UNAVAILABLE';
   return;
  }
@@ -1151,7 +1151,7 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
   $('mic').textContent='◉ LISTENING...';
   window.AndroidGravis.startVoiceInput();
  });
-}else if(/Android/i.test(navigator.userAgent||'') && /\\bwv\\b/i.test(navigator.userAgent||'')){
+}else if(/Android/i.test(navigator.userAgent||'') && /\bwv\b/i.test(navigator.userAgent||'')){
  $('mic').addEventListener('click',()=>{
   $('coreWrap').classList.remove('listening');
   $('coreLabel').textContent='VOICE BRIDGE UNAVAILABLE';
