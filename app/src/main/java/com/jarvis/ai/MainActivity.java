@@ -14,8 +14,6 @@ import android.view.View;
 import android.widget.*;
 import android.media.MediaPlayer;
 import android.speech.RecognizerIntent;
-import android.speech.SpeechRecognizer;
-import android.speech.RecognitionListener;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.Voice;
 import android.content.Intent;
@@ -51,8 +49,6 @@ public class MainActivity extends Activity {
     private static final int REQUEST_AUDIO_PERMISSION = 701;
     private static final int REQUEST_SPEECH_INPUT = 702;
     private static final int REQUEST_TTS_DATA_INSTALL = 703;
-    private SpeechRecognizer speechRecognizer;
-    private boolean speechListening = false;
     private Button microphone;
     private Button voiceToggle;
     private boolean voiceEnabled = true;
@@ -828,87 +824,15 @@ public class MainActivity extends Activity {
     }
 
     private void launchSpeechRecognizer() {
-        if (!SpeechRecognizer.isRecognitionAvailable(this)) {
-            Toast.makeText(this, "שירות זיהוי דיבור אינו זמין במכשיר", Toast.LENGTH_LONG).show();
-            return;
-        }
         try {
-            if (speechRecognizer != null) {
-                speechRecognizer.destroy();
-                speechRecognizer = null;
-            }
-            speechRecognizer = SpeechRecognizer.createSpeechRecognizer(this);
-            speechRecognizer.setRecognitionListener(new RecognitionListener() {
-                @Override public void onReadyForSpeech(Bundle params) {
-                    speechListening = true;
-                    if (status != null) {
-                        status.setText("● GRAVIS מאזין...");
-                        status.setTextColor(CYAN);
-                    }
-                }
-                @Override public void onBeginningOfSpeech() { }
-                @Override public void onRmsChanged(float rmsdB) { }
-                @Override public void onBufferReceived(byte[] buffer) { }
-                @Override public void onEndOfSpeech() {
-                    speechListening = false;
-                    if (status != null) status.setText("● מעבד את הדיבור...");
-                }
-                @Override public void onError(int error) {
-                    speechListening = false;
-                    String message;
-                    switch (error) {
-                        case SpeechRecognizer.ERROR_NO_MATCH:
-                        case SpeechRecognizer.ERROR_SPEECH_TIMEOUT:
-                            message = "לא זיהיתי דיבור. אפשר לנסות שוב.";
-                            break;
-                        case SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS:
-                            message = "אין הרשאת מיקרופון ל-GRAVIS.";
-                            break;
-                        case SpeechRecognizer.ERROR_NETWORK:
-                        case SpeechRecognizer.ERROR_NETWORK_TIMEOUT:
-                            message = "שירות זיהוי הדיבור אינו זמין ברשת כרגע.";
-                            break;
-                        default:
-                            message = "זיהוי הדיבור נכשל. נסה שוב.";
-                            break;
-                    }
-                    Toast.makeText(MainActivity.this, message, Toast.LENGTH_LONG).show();
-                    if (status != null) {
-                        status.setText("● GRAVIS מוכן");
-                        status.setTextColor(Color.rgb(150, 180, 195));
-                    }
-                }
-                @Override public void onResults(Bundle results) {
-                    speechListening = false;
-                    ArrayList<String> matches = results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
-                    if (matches != null && !matches.isEmpty() && input != null) {
-                        input.setText(matches.get(0));
-                        input.setSelection(input.getText().length());
-                        input.requestFocus();
-                        if (status != null) {
-                            status.setText("● הטקסט זוהה — בדוק ושלח");
-                            status.setTextColor(Color.rgb(80, 220, 160));
-                        }
-                    }
-                }
-                @Override public void onPartialResults(Bundle partialResults) { }
-                @Override public void onEvent(int eventType, Bundle params) { }
-            });
-
             Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
             intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
             intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "he-IL");
-            intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "he-IL");
+            intent.putExtra(RecognizerIntent.EXTRA_PROMPT, "דבר אל GRAVIS בעברית");
             intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
-            intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false);
-            speechRecognizer.startListening(intent);
+            startActivityForResult(intent, REQUEST_SPEECH_INPUT);
         } catch (Exception error) {
-            speechListening = false;
-            if (speechRecognizer != null) {
-                speechRecognizer.destroy();
-                speechRecognizer = null;
-            }
-            Toast.makeText(this, "לא ניתן להפעיל את המיקרופון כרגע", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "שירות זיהוי הדיבור אינו זמין במכשיר כרגע", Toast.LENGTH_LONG).show();
         }
     }
 
@@ -1050,14 +974,6 @@ public class MainActivity extends Activity {
     protected void onDestroy() {
         super.onDestroy();
         executor.shutdownNow();
-        if (speechRecognizer != null) {
-            try {
-                if (speechListening) speechRecognizer.cancel();
-                speechRecognizer.destroy();
-            } catch (Exception ignored) { }
-            speechRecognizer = null;
-            speechListening = false;
-        }
         if (voicePlayer != null) {
             voicePlayer.release();
             voicePlayer = null;
