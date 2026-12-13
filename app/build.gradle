@@ -10,8 +10,18 @@ android {
         applicationId 'com.jarvis.ai'
         minSdk 26
         targetSdk 35
-        versionCode 3
-        versionName '1.2'
+        versionCode 4
+        versionName '1.3'
+    }
+
+    buildTypes {
+        release {
+            // Signed with the CI debug keystore so this APK is installable
+            // without a user-managed signing secret. Replace with a stable
+            // private release keystore before distributing beyond testing.
+            signingConfig signingConfigs.debug
+            minifyEnabled false
+        }
     }
 }
 
