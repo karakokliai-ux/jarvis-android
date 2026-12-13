@@ -2240,16 +2240,31 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
  if(!refresh||!select||!status)return;
  function bridgeReady(){
   return window.AndroidGravis&&typeof window.AndroidGravis.getTtsVoices==='function'&&
-   typeof window.AndroidGravis.setTtsVoice==='function';
+   typeof window.AndroidGravis.setTtsVoice==='function'&&
+   typeof window.AndroidGravis.isTtsReady==='function';
  }
- function loadVoices(){
+ async function waitForTtsReady(){
+  for(let attempt=0;attempt<40;attempt++){
+   try{if(window.AndroidGravis.isTtsReady())return true;}catch(error){}
+   await new Promise(resolve=>setTimeout(resolve,250));
+  }
+  return false;
+ }
+ async function loadVoices(){
   if(!bridgeReady()){
-   status.textContent='בחירת קולות מהמכשיר זמינה רק באפליקציית Android של GRAVIS.';
+   status.textContent='בחירת קולות מהמכשיר זמינה רק בגרסת Android מעודכנת של GRAVIS.';
    return;
   }
   refresh.disabled=true;
-  status.textContent='טוען את הקולות העבריים שמותקנים במכשיר...';
+  select.disabled=true;
+  status.textContent='מאתחל את מנוע הדיבור ומחפש קולות עבריים...';
   try{
+   const ready=await waitForTtsReady();
+   if(!ready){
+    select.replaceChildren();
+    status.textContent='מנוע הדיבור לא מוכן או שלא מותקן קול עברי במכשיר. בדוק את הגדרות הטקסט-לדיבור של Android ונסה שוב.';
+    return;
+   }
    const voices=JSON.parse(window.AndroidGravis.getTtsVoices()||'[]');
    select.replaceChildren();
    voices.forEach(voice=>{
@@ -2260,9 +2275,10 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
     if(voice.selected)option.selected=true;
     select.appendChild(option);
    });
+   select.disabled=!voices.length;
    status.textContent=voices.length
-    ?'נמצאו '+voices.length+' קולות עבריים במכשיר. בחר קול והשמע דוגמה לפני השמירה.'
-    :'לא נמצאו קולות עבריים מותקנים במנוע הדיבור של המכשיר. אפשר להתקין נתוני קול עברי בהגדרות Android ולנסות שוב.';
+    ?'נמצאו '+voices.length+' קולות עבריים. הרשימה נטענה אוטומטית מהמכשיר; בחר קול והשמע דוגמה.'
+    :'מנוע הדיבור מוכן, אך לא נמצאו קולות עבריים. התקן נתוני קול עברי בהגדרות Android ונסה שוב.';
   }catch(error){
    status.textContent='לא ניתן לטעון קולות מהמכשיר: '+error.message;
   }finally{refresh.disabled=false;}
@@ -2275,6 +2291,8 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
   return true;
  }
  refresh.addEventListener('click',loadVoices);
+ // Populate the device voice list automatically after the native TTS engine initializes.
+ loadVoices();
  apply.addEventListener('click',()=>{
   if(selectVoice())status.textContent='הקול נשמר במכשיר וישמש כקול הגיבוי של GRAVIS.';
  });
