@@ -199,6 +199,11 @@ public class WebShellActivity extends FragmentActivity {
         }
 
         @JavascriptInterface
+        public boolean isTtsReady() {
+            return textToSpeechReady && textToSpeech != null;
+        }
+
+        @JavascriptInterface
         public String getTtsVoices() {
             JSONArray available = new JSONArray();
             if (!textToSpeechReady || textToSpeech == null) return available.toString();
