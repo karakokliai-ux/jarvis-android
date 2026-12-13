@@ -1,5 +1,6 @@
 import { enforceRateLimit } from "../lib/rateLimit.js";
 import { selectModel } from "../lib/modelRouter.js";
+import { researchToolOptions } from "../lib/researchToolPolicy.js";
 const MAX_TASK_CHARS = 5000;
 const AGENT_ROUTE = selectModel("reasoning");
 const SPECIALISTS = [
@@ -32,10 +33,7 @@ async function askAgent(apiKey, name, instruction, task) {
       ],
       temperature: AGENT_ROUTE.temperature,
       max_completion_tokens: 900,
-      ...(name === "RESEARCH" ? {
-        tool_choice: "auto",
-        tools: [{ type: "browser_search" }]
-      } : {})
+      ...(name === "RESEARCH" ? researchToolOptions() : {})
     }),
     signal: AbortSignal.timeout(30000)
   });
