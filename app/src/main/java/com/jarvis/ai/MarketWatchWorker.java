@@ -42,6 +42,7 @@ public class MarketWatchWorker extends Worker {
         Context context = getApplicationContext();
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            MarketWatchScheduler.sync(context, false);
             return Result.success();
         }
 
@@ -79,10 +80,12 @@ public class MarketWatchWorker extends Worker {
                 boolean triggered = MarketWatchPolicy.isTriggered(direction, price, target);
                 boolean wasAlerted = item.optBoolean("alerted", false);
                 if (triggered && !wasAlerted) {
-                    postNotification(context, symbol, price, target,
+                    boolean sent = postNotification(context, symbol, price, target,
                         response.optString("provider", "ספק נתונים"));
+                    item.put("alerted", sent);
+                } else {
+                    item.put("alerted", triggered);
                 }
-                item.put("alerted", triggered);
                 item.put("lastPrice", price);
                 item.put("provider", response.optString("provider", ""));
                 item.put("retrievedAt", retrievedAt);
@@ -123,9 +126,9 @@ public class MarketWatchWorker extends Worker {
         }
     }
 
-    private void postNotification(Context context, String symbol, double price, double target, String provider) {
+    private boolean postNotification(Context context, String symbol, double price, double target, String provider) {
         NotificationManager manager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
-        if (manager == null) return;
+        if (manager == null) return false;
         if (Build.VERSION.SDK_INT >= 26) {
             NotificationChannel channel = new NotificationChannel(
                 CHANNEL_ID, "GRAVIS market alerts", NotificationManager.IMPORTANCE_DEFAULT);
@@ -149,5 +152,6 @@ public class MarketWatchWorker extends Worker {
             .setOnlyAlertOnce(true)
             .build();
         manager.notify(symbol.hashCode(), notification);
+        return true;
     }
 }
