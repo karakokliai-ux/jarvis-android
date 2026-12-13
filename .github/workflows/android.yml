@@ -10,7 +10,6 @@ on:
       - main
       - security/action-bound-approval
       - security/show-sms-content-before-approval
-      - feature/guaranteed-research-search
 
 permissions:
   contents: write
