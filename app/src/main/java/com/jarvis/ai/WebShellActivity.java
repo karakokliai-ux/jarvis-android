@@ -21,6 +21,12 @@ import android.webkit.SslErrorHandler;
 import android.net.http.SslError;
 import android.widget.Toast;
 import android.speech.tts.TextToSpeech;
+import android.speech.SpeechRecognizer;
+import android.speech.RecognizerIntent;
+import android.speech.RecognitionListener;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.Bundle;
 import android.speech.tts.Voice;
 
 import java.util.ArrayList;
@@ -39,6 +45,7 @@ public class WebShellActivity extends FragmentActivity {
     private volatile String activeApprovalActionId;
     private volatile Intent activeApprovalIntent;
     private TextToSpeech textToSpeech;
+    private SpeechRecognizer speechRecognizer;
     private volatile boolean textToSpeechReady;
     private volatile String selectedTtsVoiceName = "";
     private final ApprovalGate approvalGate = new ApprovalGate();
@@ -471,17 +478,83 @@ public class WebShellActivity extends FragmentActivity {
         }
     }
 
+    // Use Android's in-process SpeechRecognizer API. Do not launch the external
+    // ACTION_RECOGNIZE_SPEECH activity (which opens Google/Samsung voice UI).
     private void launchSpeechRecognizer() {
-        try {
-            Intent intent = new Intent("android.speech.action.RECOGNIZE_SPEECH");
-            intent.putExtra("android.speech.extra.LANGUAGE_MODEL", "free_form");
-            intent.putExtra("android.speech.extra.LANGUAGE", "he-IL");
-            intent.putExtra("android.speech.extra.LANGUAGE_PREFERENCE", "he-IL");
-            intent.putExtra("android.speech.extra.PROMPT", "דבר אל GRAVIS");
-            startActivityForResult(intent, REQUEST_SPEECH);
-        } catch (Exception error) {
+        if (!SpeechRecognizer.isRecognitionAvailable(this)) {
             notifyVoiceCancelled();
-            Toast.makeText(this, "זיהוי קולי אינו זמין במכשיר", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "שירות זיהוי הדיבור אינו זמין במכשיר", Toast.LENGTH_LONG).show();
+            return;
+        }
+        try {
+            if (speechRecognizer != null) {
+                speechRecognizer.destroy();
+                speechRecognizer = null;
+            }
+            speechRecognizer = SpeechRecognizer.createSpeechRecognizer(this);
+            speechRecognizer.setRecognitionListener(new RecognitionListener() {
+                @Override public void onReadyForSpeech(Bundle params) { }
+                @Override public void onBeginningOfSpeech() { }
+                @Override public void onRmsChanged(float rmsdB) { }
+                @Override public void onBufferReceived(byte[] buffer) { }
+                @Override public void onEndOfSpeech() { }
+                @Override public void onEvent(int eventType, Bundle params) { }
+
+                @Override
+                public void onError(int error) {
+                    notifyVoiceCancelled();
+                    if (speechRecognizer != null) {
+                        speechRecognizer.destroy();
+                        speechRecognizer = null;
+                    }
+                    if (error != android.speech.SpeechRecognizer.ERROR_CLIENT &&
+                        error != android.speech.SpeechRecognizer.ERROR_NO_MATCH &&
+                        error != android.speech.SpeechRecognizer.ERROR_SPEECH_TIMEOUT) {
+                        Toast.makeText(WebShellActivity.this,
+                            "זיהוי הדיבור נכשל. אפשר לנסות שוב.", Toast.LENGTH_SHORT).show();
+                    }
+                }
+
+                @Override
+                public void onResults(Bundle results) {
+                    ArrayList<String> matches = results == null ? null :
+                        results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+                    if (matches != null && !matches.isEmpty() && webView != null) {
+                        String spoken = JSONObject.quote(matches.get(0));
+                        webView.evaluateJavascript(
+                            "window.onNativeVoiceResult && window.onNativeVoiceResult(" + spoken + ");",
+                            null
+                        );
+                    } else {
+                        notifyVoiceCancelled();
+                    }
+                    if (speechRecognizer != null) {
+                        speechRecognizer.destroy();
+                        speechRecognizer = null;
+                    }
+                }
+
+                @Override
+                public void onPartialResults(Bundle partialResults) {
+                    // Final recognized text is delivered by onResults.
+                }
+            });
+
+            Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+            intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+            intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "he-IL");
+            intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "he-IL");
+            intent.putExtra(RecognizerIntent.EXTRA_ONLY_RETURN_LANGUAGE_PREFERENCE, false);
+            intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
+            speechRecognizer.startListening(intent);
+        } catch (Exception error) {
+            if (speechRecognizer != null) {
+                speechRecognizer.destroy();
+                speechRecognizer = null;
+            }
+            notifyVoiceCancelled();
+            Toast.makeText(this, "לא ניתן להפעיל זיהוי דיבור כרגע", Toast.LENGTH_LONG).show();
         }
     }
 
@@ -550,6 +623,11 @@ public class WebShellActivity extends FragmentActivity {
             webView.removeJavascriptInterface("AndroidGravis");
             webView.destroy();
             webView = null;
+        }
+        if (speechRecognizer != null) {
+            speechRecognizer.cancel();
+            speechRecognizer.destroy();
+            speechRecognizer = null;
         }
         if (textToSpeech != null) {
             textToSpeech.stop();
