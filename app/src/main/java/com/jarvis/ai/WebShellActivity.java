@@ -9,6 +9,7 @@ import androidx.core.content.ContextCompat;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
+import android.os.Build;
 import android.os.SystemClock;
 import android.net.Uri;
 import android.webkit.JavascriptInterface;
@@ -37,6 +38,8 @@ import org.json.JSONObject;
 public class WebShellActivity extends FragmentActivity {
     private static final int REQUEST_AUDIO = 8101;
     private static final int REQUEST_SPEECH = 8102;
+    private static final int REQUEST_NOTIFICATIONS = 8103;
+    private String pendingMarketWatchJson = "[]";
     private static final String APP_URL = "https://jarvis-android-cyan.vercel.app/";
 
     private WebView webView;
@@ -199,6 +202,32 @@ public class WebShellActivity extends FragmentActivity {
         }
 
         @JavascriptInterface
+        public String getMarketWatchlist() {
+            return getSharedPreferences(MarketWatchWorker.PREFS_NAME, MODE_PRIVATE)
+                .getString(MarketWatchWorker.PREF_KEY, "[]");
+        }
+
+        @JavascriptInterface
+        public boolean saveMarketWatchlist(String json) {
+            return persistMarketWatchlist(json);
+        }
+
+        @JavascriptInterface
+        public boolean enableMarketWatchNotifications(String json) {
+            if (!isValidMarketWatchlist(json)) return false;
+            pendingMarketWatchJson = json;
+            runOnUiThread(() -> {
+                if (Build.VERSION.SDK_INT >= 33 &&
+                    checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                    requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQUEST_NOTIFICATIONS);
+                } else {
+                    finishMarketWatchNotificationSetup(true);
+                }
+            });
+            return true;
+        }
+
+        @JavascriptInterface
         public boolean isTtsReady() {
             return textToSpeechReady && textToSpeech != null;
         }
@@ -280,6 +309,65 @@ public class WebShellActivity extends FragmentActivity {
                 }
             });
         }
+    }
+
+    private boolean isValidMarketWatchlist(String json) {
+        if (json == null || json.length() > 20000) return false;
+        try {
+            JSONArray list = new JSONArray(json);
+            if (list.length() > 20) return false;
+            for (int i = 0; i < list.length(); i++) {
+                JSONObject item = list.optJSONObject(i);
+                if (item == null) return false;
+                String symbol = item.optString("symbol", "").trim().toUpperCase(Locale.ROOT);
+                double threshold = item.optDouble("threshold", Double.NaN);
+                String direction = item.optString("direction", "");
+                if (!MarketWatchPolicy.isValidSymbol(symbol) ||
+                    !MarketWatchPolicy.isValidThreshold(threshold) ||
+                    !("above".equals(direction) || "below".equals(direction))) return false;
+            }
+            return true;
+        } catch (Exception error) {
+            return false;
+        }
+    }
+
+    private boolean persistMarketWatchlist(String json) {
+        if (!isValidMarketWatchlist(json)) return false;
+        try {
+            JSONArray list = new JSONArray(json);
+            getSharedPreferences(MarketWatchWorker.PREFS_NAME, MODE_PRIVATE).edit()
+                .putString(MarketWatchWorker.PREF_KEY, list.toString()).apply();
+            MarketWatchScheduler.sync(this, list.length() > 0 && hasNotificationPermission());
+            return true;
+        } catch (Exception error) {
+            return false;
+        }
+    }
+
+    private boolean hasNotificationPermission() {
+        return Build.VERSION.SDK_INT < 33 ||
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    private void finishMarketWatchNotificationSetup(boolean granted) {
+        if (granted) {
+            boolean saved = persistMarketWatchlist(pendingMarketWatchJson);
+            if (!saved) granted = false;
+        }
+        if (!granted) MarketWatchScheduler.sync(this, false);
+        String message = granted
+            ? "ניטור מחירים ברקע הופעל. Android יבדוק את היעדים בערך כל 15 דקות או יותר, בהתאם לזמינות המערכת."
+            : "לא הופעלה הרשאת התראות; ניטור ברקע לא הופעל.";
+        if (webView != null) {
+            String quoted = JSONObject.quote(message);
+            boolean result = granted;
+            runOnUiThread(() -> webView.evaluateJavascript(
+                "window.onNativeMarketWatchResult && window.onNativeMarketWatchResult(" + result + "," + quoted + ");",
+                null
+            ));
+        }
+        Toast.makeText(this, message, Toast.LENGTH_LONG).show();
     }
 
     private synchronized boolean queueApprovalRequest(
@@ -583,6 +671,10 @@ public class WebShellActivity extends FragmentActivity {
                 notifyVoiceCancelled();
                 Toast.makeText(this, "נדרשת הרשאת מיקרופון להפעלה קולית", Toast.LENGTH_LONG).show();
             }
+        }
+        if (requestCode == REQUEST_NOTIFICATIONS) {
+            boolean granted = grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED;
+            finishMarketWatchNotificationSetup(granted);
         }
     }
 
