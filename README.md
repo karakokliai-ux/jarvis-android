@@ -25,6 +25,7 @@ Hebrew-first personal assistant with a Vercel-hosted web interface and an Androi
 - Strict input validation for phone numbers, SMS body length (maximum 350 characters so the complete message can be shown in the biometric confirmation), and calendar titles, with unit tests. The native review dialog and subsequent biometric prompt display the SMS recipient and full message content before opening the draft.
 - Encrypted local Android approval audit events using Android Keystore and AES-GCM.
 - Browser chat history and task list are persisted locally in browser storage. A local clear-history control is available.
+- Android market watchlist can run in the background through WorkManager after the user explicitly enables notifications. It checks public quote data periodically (minimum 15-minute interval; Android may delay execution to preserve battery), sends local threshold notifications, and keeps the watchlist on-device.
 - Supabase Auth and per-user cloud-sync endpoints are scaffolded: `/api/auth` and `/api/sync`. Migration `001_gravis_user_state.sql` provides per-user state sync. Migration `002_gravis_semantic_memory.sql` adds consent-gated vector chunks plus entities/relations with provenance and row-level security. Cloud sync and semantic memory remain inactive until a Supabase project is connected, both migrations are applied, and `SUPABASE_URL` plus `SUPABASE_ANON_KEY` are configured in Vercel; embeddings are not generated until an embedding provider is explicitly configured.
 
 ### Not implemented / blocked
