@@ -2353,7 +2353,7 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
    remove.addEventListener('click',()=>{write(read().filter(x=>x.symbol!==item.symbol));render();});
    row.append(details,remove);items.appendChild(row);
   });
-  status.textContent='במעקב '+list.length+' מתוך '+MAX_ITEMS+' מניות. בדיקה כל 5 דקות כשהאפליקציה פתוחה.';
+  status.textContent='במעקב '+list.length+' מתוך '+MAX_ITEMS+' מניות. בחזית: כל 5 דקות; ברקע ב-Android: בערך כל 15 דקות או יותר לאחר אישור התראות.';
  }
  async function fetchQuote(symbol){
   const response=await fetch('/api/finance?'+new URLSearchParams({type:'quote',symbol}),{cache:'no-store'});
