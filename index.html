@@ -973,6 +973,12 @@ async function speak(text){
   const nativeSpoken=window.AndroidGravis.speakText(spokenText.slice(0,3000));
   if(nativeSpoken)return;
  }
+ // Do not fall back to the browser's default voice inside the Android app:
+ // it can select an unrelated voice and bypass the user's chosen native voice.
+ if(/Android/i.test(navigator.userAgent||'') && /\\bwv\\b/i.test(navigator.userAgent||'')){
+  $('voiceStatus').textContent='DEVICE VOICE UNAVAILABLE';
+  return;
+ }
  if(!window.speechSynthesis)return;
  window.speechSynthesis.cancel();
  const utterance=new SpeechSynthesisUtterance(spokenText);
