@@ -1145,6 +1145,14 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
   $('mic').textContent='◉ LISTENING...';
   window.AndroidGravis.startVoiceInput();
  });
+}else if(/Android/i.test(navigator.userAgent||'') && /\\bwv\\b/i.test(navigator.userAgent||'')){
+ $('mic').addEventListener('click',()=>{
+  $('coreWrap').classList.remove('listening');
+  $('coreLabel').textContent='VOICE BRIDGE UNAVAILABLE';
+  $('voiceStatus').textContent='ERROR';
+  $('mic').textContent='◉ RETRY VOICE';
+  addMessage('חיבור המיקרופון של אפליקציית GRAVIS לא זמין כרגע. לא אפתח את Google או אפליקציה חיצונית. סגור ופתח מחדש את GRAVIS; אם הבעיה נמשכת, נדרש APK מעודכן.','ai');
+ });
 }else if(SpeechRecognition){
  recognition=new SpeechRecognition();
  recognition.lang='he-IL';
