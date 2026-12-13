@@ -73,12 +73,12 @@ export default async function handler(req, res) {
     const companyQuery = companyQueryMatch?.[1]?.trim().replace(/\s+(היום|בעולם|בבקשה|בבקשה תנתח).*$/i, "").slice(0, 80) || null;
     const asksIsraeliMarket = /(תל אביב|ת״א|תא.?35|בורסה בישראל|מניות ישראליות)/i.test(latestUserText);
 
-    if (asksMarketNews || requestedSymbol || asksCompanyAnalysis) {
+    if (asksMarketNews || requestedSymbol || asksCompanyAnalysis || (asksStockQuote && companyQuery)) {
       try {
         let payload = null;
         if (requestedSymbol) {
           payload = await fetchFinnhubCompanyAnalysis(requestedSymbol);
-        } else if (asksCompanyAnalysis && companyQuery) {
+        } else if ((asksCompanyAnalysis || asksStockQuote) && companyQuery) {
           const search = await searchFinnhubSymbols(companyQuery);
           if (search.results.length === 1) {
             payload = await fetchFinnhubCompanyAnalysis(search.results[0].symbol);
