@@ -2436,7 +2436,7 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
  if(window.AndroidGravis&&typeof window.AndroidGravis.getMarketWatchlist==='function'){
   try{
    const nativeList=JSON.parse(window.AndroidGravis.getMarketWatchlist()||'[]');
-   if(Array.isArray(nativeList)&&nativeList.length<=MAX_ITEMS)localStorage.setItem(KEY,JSON.stringify(nativeList));
+   if(Array.isArray(nativeList)&&nativeList.length>0&&nativeList.length<=MAX_ITEMS)localStorage.setItem(KEY,JSON.stringify(nativeList));
    else if(read().length)write(read());
   }catch(error){}
  }
