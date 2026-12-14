@@ -2329,7 +2329,7 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
   try{
    const value=JSON.parse(localStorage.getItem(KEY)||'[]');
    if(!Array.isArray(value))return [];
-   return value.filter(x=>x&&typeof x.symbol==='string'&&/^[A-Z0-9.-]{1,15}$/.test(x.symbol)&&Number.isFinite(Number(x.threshold))&&Number(x.threshold)>0&&['above','below'].includes(x.direction)).slice(0,MAX_ITEMS);
+   return value.filter(x=>x&&typeof x.symbol==='string'&&/^[A-Z0-9.-]{1,15}$/.test(x.symbol)&&!x.symbol.toUpperCase().endsWith('.TA')&&Number.isFinite(Number(x.threshold))&&Number(x.threshold)>0&&['above','below'].includes(x.direction)).slice(0,MAX_ITEMS);
   }catch(error){return [];}
  }
  function write(value){
@@ -2395,6 +2395,7 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
   const threshold=Number(thresholdInput.value);
   const direction=directionInput.value;
   if(!/^[A-Z0-9.-]{1,15}$/.test(symbol)){status.textContent='הזן סימול מניה תקין, לדוגמה AAPL או NVDA.';return;}
+  if(symbol.endsWith('.TA')){status.textContent='רשימת המעקב הזו מיועדת למניות ארה״ב ובדולר. מניות TASE דורשות מעקב נפרד בשקלים.';return;}
   if(!Number.isFinite(threshold)||threshold<=0){status.textContent='הזן מחיר יעד חיובי בדולר.';return;}
   addButton.disabled=true;status.textContent='מאמת שניתן לקבל ציטוט עבור '+symbol+'...';
   try{

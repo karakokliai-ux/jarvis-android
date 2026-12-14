@@ -9,7 +9,9 @@ public final class MarketWatchPolicy {
     private MarketWatchPolicy() { }
 
     public static boolean isValidSymbol(String symbol) {
-        return symbol != null && SYMBOL.matcher(symbol.trim().toUpperCase(Locale.ROOT)).matches();
+        if (symbol == null) return false;
+        String normalized = symbol.trim().toUpperCase(Locale.ROOT);
+        return SYMBOL.matcher(normalized).matches() && !normalized.endsWith(".TA");
     }
 
     public static boolean isValidThreshold(double threshold) {
