@@ -92,8 +92,12 @@ public class MarketWatchWorker extends Worker {
                 item.put("lastError", "");
                 changed = true;
             } catch (Exception error) {
-                item.put("lastError", "quote_unavailable");
-                changed = true;
+                try {
+                    item.put("lastError", "quote_unavailable");
+                    changed = true;
+                } catch (Exception ignored) {
+                    // Skip malformed watchlist entries without failing the entire worker.
+                }
             }
         }
 
