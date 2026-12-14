@@ -96,6 +96,10 @@ export default async function handler(req, res) {
         const data = await response.json().catch(() => ({}));
         if (!response.ok) {
           console.error("ElevenLabs voice design failed:", response.status);
+          if (response.status === 402) return res.status(402).json({
+            code: "ELEVENLABS_BILLING_REQUIRED",
+            error: "ElevenLabs requires available credits or an eligible plan to generate GRAVIS voice previews."
+          });
           return res.status(502).json({ error: "Voice design request failed", providerStatus: response.status });
         }
         const previews = Array.isArray(data.previews) ? data.previews.slice(0, 3).map(item => ({
@@ -128,6 +132,10 @@ export default async function handler(req, res) {
         const data = await response.json().catch(() => ({}));
         if (!response.ok) {
           console.error("ElevenLabs voice save failed:", response.status);
+          if (response.status === 402) return res.status(402).json({
+            code: "ELEVENLABS_BILLING_REQUIRED",
+            error: "ElevenLabs requires available credits or an eligible plan to save the designed GRAVIS voice."
+          });
           return res.status(502).json({ error: "ElevenLabs could not save the designed voice", providerStatus: response.status });
         }
         return res.status(200).json({ voiceId: data.voice_id, name: data.name || "GRAVIS — Hebrew Deep" });
