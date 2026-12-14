@@ -479,7 +479,7 @@ footer{margin-top:28px;color:#6896a8}
      </div>
      <div class="cc-tile cc-wide" id="market-watchlist-panel">
       <strong>US EQUITIES // UNIVERSAL WATCHLIST</strong>
-      <p>הוסף כל מניה אמריקאית לפי סימול. לכל מניה אפשר להגדיר מחיר יעד והתראה מעל או מתחת למחיר. הנתונים נבדקים כשה-GRAVIS פתוח בלבד ונשמרים במכשיר.</p>
+      <p>הוסף כל מניה אמריקאית לפי סימול. לכל מניה אפשר להגדיר מחיר יעד והתראה מעל או מתחת למחיר. הנתונים נבדקים כל 5 דקות כשה-GRAVIS פתוח. באפליקציית Android אפשר להפעיל ניטור ברקע, בבדיקות תקופתיות של כ-15 דקות או יותר, בכפוף למערכת ולהרשאת התראות. הרשימה נשמרת במכשיר.</p>
       <div class="input-row">
        <input id="market-watch-symbol" autocomplete="off" autocapitalize="characters" placeholder="סימול מניה, למשל AAPL, NVDA, MSFT">
        <input id="market-watch-threshold" type="number" min="0.0001" step="0.01" inputmode="decimal" placeholder="מחיר יעד USD">
@@ -491,7 +491,7 @@ footer{margin-top:28px;color:#6896a8}
       <div class="cc-actions"><button type="button" id="market-watch-notifications">אפשר התראות במכשיר</button><button type="button" id="market-watch-refresh">רענן את כל המניות</button></div>
       <div id="market-watch-status" class="cc-note">לא הוגדרו עדיין מניות למעקב.</div>
       <div id="market-watch-items" class="cc-list"></div>
-      <div class="cc-note">הגבלה חשובה: אין ניטור כשהאפליקציה סגורה. זמינות, דיוק ועיכוב המחירים תלויים בספק הציבורי; אין כאן חיבור לברוקר או ביצוע מסחר.</div>
+      <div class="cc-note">ניטור ברקע זמין באפליקציית Android בלבד ודורש אישור התראות. Android עשוי לדחות בדיקות כדי לחסוך בסוללה; אין הבטחה להתראה מיידית. זמינות ועיכוב המחירים תלויים בספק הציבורי; אין כאן חיבור לברוקר או ביצוע מסחר.</div>
      </div>
      
      <div class="cc-tile cc-wide">
@@ -2332,7 +2332,13 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
    return value.filter(x=>x&&typeof x.symbol==='string'&&/^[A-Z0-9.-]{1,15}$/.test(x.symbol)&&Number.isFinite(Number(x.threshold))&&Number(x.threshold)>0&&['above','below'].includes(x.direction)).slice(0,MAX_ITEMS);
   }catch(error){return [];}
  }
- function write(value){localStorage.setItem(KEY,JSON.stringify(value));}
+ function write(value){
+  const serialized=JSON.stringify(value);
+  localStorage.setItem(KEY,serialized);
+  if(window.AndroidGravis&&typeof window.AndroidGravis.saveMarketWatchlist==='function'){
+   try{window.AndroidGravis.saveMarketWatchlist(serialized);}catch(error){}
+  }
+ }
  function fmt(value){return Number(value).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:4});}
  function condition(item,price){return item.direction==='above'?price>=item.threshold:price<=item.threshold;}
  function describe(item){return item.direction==='above'?'מעל או שווה ליעד':'מתחת או שווה ליעד';}
@@ -2347,7 +2353,7 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
    remove.addEventListener('click',()=>{write(read().filter(x=>x.symbol!==item.symbol));render();});
    row.append(details,remove);items.appendChild(row);
   });
-  status.textContent='במעקב '+list.length+' מתוך '+MAX_ITEMS+' מניות. בדיקה כל 5 דקות כשהאפליקציה פתוחה.';
+  status.textContent='במעקב '+list.length+' מתוך '+MAX_ITEMS+' מניות. בחזית: כל 5 דקות; ברקע ב-Android: בערך כל 15 דקות או יותר לאחר אישור התראות.';
  }
  async function fetchQuote(symbol){
   const response=await fetch('/api/finance?'+new URLSearchParams({type:'quote',symbol}),{cache:'no-store'});
@@ -2405,15 +2411,34 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
   }catch(error){status.textContent='לא ניתן להוסיף את '+symbol+': '+error.message;}
   finally{addButton.disabled=false;}
  });
+ window.onNativeMarketWatchResult=(enabled,message)=>{
+  status.textContent=message|| (enabled?'ניטור ברקע הופעל.':'ניטור ברקע לא הופעל.');
+  if(enabled)refreshAll();
+ };
  notifyButton.addEventListener('click',async()=>{
-  if(!('Notification' in window)){status.textContent='סביבת האפליקציה אינה תומכת בהתראות מערכת. ההתראות יוצגו בתוך GRAVIS.';return;}
+  const list=read();
+  if(!list.length){status.textContent='הוסף לפחות מניה אחת לרשימת המעקב לפני הפעלת התראות.';return;}
+  if(window.AndroidGravis&&typeof window.AndroidGravis.enableMarketWatchNotifications==='function'){
+   const queued=window.AndroidGravis.enableMarketWatchNotifications(JSON.stringify(list));
+   status.textContent=queued?'מבקש הרשאת התראות ומפעיל ניטור ברקע...':'לא ניתן להפעיל ניטור ברקע. בדוק את רשימת המעקב ונסה שוב.';
+   return;
+  }
+  if(!('Notification' in window)){status.textContent='התראות רקע זמינות באפליקציית Android של GRAVIS. בדפדפן ההתראות פעילות רק כשהדף פתוח.';return;}
   try{
    const permission=await Notification.requestPermission();
-   status.textContent=permission==='granted'?'התראות מערכת אושרו.':'לא אושרה הרשאת התראות; ההתראות יוצגו בתוך מסך GRAVIS.';
+   status.textContent=permission==='granted'?'התראות דפדפן אושרו; הן פעילות רק כשהדף פתוח.':'לא אושרה הרשאת התראות.';
   }catch(error){status.textContent='לא ניתן לבקש הרשאת התראות: '+error.message;}
  });
  refreshButton.addEventListener('click',refreshAll);
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshAll();});
+ // Restore the latest background-worker state before rendering the local watchlist.
+ if(window.AndroidGravis&&typeof window.AndroidGravis.getMarketWatchlist==='function'){
+  try{
+   const nativeList=JSON.parse(window.AndroidGravis.getMarketWatchlist()||'[]');
+   if(Array.isArray(nativeList)&&nativeList.length<=MAX_ITEMS)localStorage.setItem(KEY,JSON.stringify(nativeList));
+   else if(read().length)write(read());
+  }catch(error){}
+ }
  render();
  if(read().length)setTimeout(refreshAll,1800);
  setInterval(refreshAll,POLL_MS);
