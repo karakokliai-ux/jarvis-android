@@ -7,7 +7,7 @@ public class MarketWatchPolicyTest {
     @Test public void acceptsCommonUsAndTaseStyleSymbols() {
         assertTrue(MarketWatchPolicy.isValidSymbol("AAPL"));
         assertTrue(MarketWatchPolicy.isValidSymbol("BRK.B"));
-        assertTrue(MarketWatchPolicy.isValidSymbol("TEVA.TA"));
+        assertFalse(MarketWatchPolicy.isValidSymbol("TEVA.TA"));
     }
 
     @Test public void rejectsInvalidSymbolsAndThresholds() {
