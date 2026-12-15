@@ -526,6 +526,11 @@ function filterTaseRecords(value, query, depth = 0) {
 }
 
 export async function fetchTaseMarketSnapshot(query = "", indexId = undefined, lang = "he-IL") {
+  if (!process.env.TASE_API_KEY) {
+    const error = new Error("TASE API key is not configured");
+    error.code = "TASE_NOT_CONFIGURED";
+    throw error;
+  }
   const normalizedQuery = String(query || "").trim().slice(0, 100);
   const normalizedIndexId = indexId === undefined || indexId === null || indexId === ""
     ? undefined
