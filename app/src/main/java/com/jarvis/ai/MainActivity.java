@@ -241,82 +241,21 @@ public class MainActivity extends Activity {
             .show();
     }
 
-    // Prefer the configured cloud Hebrew voice; fall back to the device voice if unavailable.
+    // Use the installed Android Hebrew voice by default. Paid cloud TTS remains disabled
+    // until the owner explicitly enables a provider and approves any associated usage.
     private void speakAnswer(String answer) {
         if (!voiceEnabled || answer == null || answer.trim().isEmpty()) return;
         String cleanText = answer
-            .replaceAll("```[\\s\\S]*?```", " ")
-            .replaceAll("(?m)^\\s{0,3}#{1,6}\\s*", "")
+            .replaceAll("```[\\\\s\\\\S]*?```", " ")
+            .replaceAll("(?m)^\\\\s{0,3}#{1,6}\\\\s*", "")
             .replaceAll("[*_~`]", "")
-            .replaceAll("\\[(.*?)\\]\\((https?://[^)]+)\\)", "$1")
-            .replaceAll("https?://\\S+", "")
+            .replaceAll("\\\\[(.*?)\\\\]\\\\((https?://[^)]+)\\\\)", "$1")
+            .replaceAll("https?://\\\\S+", "")
             .replaceAll("[<>]", " ")
             .trim();
         if (cleanText.isEmpty()) return;
         final String speechText = cleanText.length() > 3000 ? cleanText.substring(0, 3000) : cleanText;
-        executor.execute(() -> {
-            HttpURLConnection connection = null;
-            File audioFile = null;
-            try {
-                URL url = new URL(CHAT_URL.replace("/api/chat", "/api/tts"));
-                connection = (HttpURLConnection) url.openConnection();
-                connection.setRequestMethod("POST");
-                connection.setConnectTimeout(10000);
-                connection.setReadTimeout(50000);
-                connection.setDoOutput(true);
-                connection.setRequestProperty("Content-Type", "application/json; charset=utf-8");
-                JSONObject payload = new JSONObject();
-                payload.put("text", speechText);
-                try (OutputStream output = connection.getOutputStream()) {
-                    output.write(payload.toString().getBytes("UTF-8"));
-                }
-                int code = connection.getResponseCode();
-                if (code == 200) {
-                    audioFile = File.createTempFile("gravis-voice-", ".mp3", getCacheDir());
-                    try (InputStream inputStream = connection.getInputStream();
-                         FileOutputStream output = new FileOutputStream(audioFile)) {
-                        byte[] buffer = new byte[8192];
-                        int count;
-                        while ((count = inputStream.read(buffer)) != -1) output.write(buffer, 0, count);
-                    }
-                    final String path = audioFile.getAbsolutePath();
-                    runOnUiThread(() -> playCloudVoice(path));
-                    return;
-                }
-            } catch (Exception ignored) {
-                // Fall through to the local Hebrew engine.
-            } finally {
-                if (connection != null) connection.disconnect();
-            }
-            runOnUiThread(() -> speakLocally(speechText));
-        });
-    }
-
-    private void playCloudVoice(String path) {
-        try {
-            if (voicePlayer != null) {
-                voicePlayer.release();
-                voicePlayer = null;
-            }
-            voicePlayer = new MediaPlayer();
-            voicePlayer.setDataSource(path);
-            voicePlayer.setOnCompletionListener(player -> {
-                player.release();
-                voicePlayer = null;
-                new File(path).delete();
-            });
-            voicePlayer.setOnErrorListener((player, what, extra) -> {
-                player.release();
-                voicePlayer = null;
-                new File(path).delete();
-                return false;
-            });
-            voicePlayer.setOnPreparedListener(MediaPlayer::start);
-            voicePlayer.prepareAsync();
-        } catch (Exception error) {
-            new File(path).delete();
-            speakLocally("");
-        }
+        runOnUiThread(() -> speakLocally(speechText));
     }
 
     private void speakLocally(String text) {
