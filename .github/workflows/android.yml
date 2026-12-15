@@ -54,13 +54,22 @@ jobs:
         run: gradle testDebugUnitTest
 
       - name: Prepare persistent Android release signing key
-        if: ${{ secrets.ANDROID_RELEASE_KEYSTORE_BASE64 != '' }}
         env:
           ANDROID_RELEASE_KEYSTORE_BASE64: ${{ secrets.ANDROID_RELEASE_KEYSTORE_BASE64 }}
           ANDROID_RELEASE_STORE_PASSWORD: ${{ secrets.ANDROID_RELEASE_STORE_PASSWORD }}
           ANDROID_RELEASE_KEY_ALIAS: ${{ secrets.ANDROID_RELEASE_KEY_ALIAS }}
           ANDROID_RELEASE_KEY_PASSWORD: ${{ secrets.ANDROID_RELEASE_KEY_PASSWORD }}
         run: |
+          if [ -z "$ANDROID_RELEASE_KEYSTORE_BASE64" ]; then
+            echo "Persistent release key not configured; using CI debug signing for this test build."
+            exit 0
+          fi
+          for name in ANDROID_RELEASE_STORE_PASSWORD ANDROID_RELEASE_KEY_ALIAS ANDROID_RELEASE_KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing required Android signing secret: $name"
+              exit 1
+            fi
+          done
           mkdir -p "$RUNNER_TEMP/gravis-signing"
           printf '%s' "$ANDROID_RELEASE_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/gravis-signing/release.jks"
           echo "ANDROID_RELEASE_KEYSTORE_PATH=$RUNNER_TEMP/gravis-signing/release.jks" >> "$GITHUB_ENV"
