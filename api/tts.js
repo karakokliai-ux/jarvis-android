@@ -30,6 +30,15 @@ export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   if (!enforceRateLimit(req, res, { scope: "tts", limit: 12, windowMs: 60000 })) return;
 
+  // Cloud TTS is opt-in only. Do not consume third-party credits unless the owner
+  // explicitly enables this server-side feature after approving its usage.
+  if (process.env.ELEVENLABS_TTS_ENABLED !== "true") {
+    return res.status(503).json({
+      code: "CLOUD_TTS_DISABLED",
+      error: "Cloud voice generation is disabled until explicitly approved."
+    });
+  }
+
   const apiKey = process.env.ELEVENLABS_API_KEY;
   const configuredVoiceId = process.env.ELEVENLABS_VOICE_ID;
   // Temporary Hebrew-capable default: Brian is featured by ElevenLabs on its Hebrew TTS page.
