@@ -621,6 +621,15 @@ export default async function handler(req, res) {
       const result = await fetchYahooHistory(req.query?.symbol, range);
       return res.status(200).json(result);
     }
+    if (type === "compare") {
+      const rawSymbols = req.query?.symbols ?? req.query?.symbol;
+      const symbols = Array.isArray(rawSymbols)
+        ? rawSymbols
+        : typeof rawSymbols === "string" ? rawSymbols.split(",") : [];
+      const range = typeof req.query?.range === "string" ? req.query.range : "1y";
+      const result = await compareYahooStocks(symbols, range);
+      return res.status(200).json(result);
+    }
     if (type === "search") {
       const result = await searchFinnhubSymbols(req.query?.q);
       return res.status(200).json(result);
@@ -633,7 +642,7 @@ export default async function handler(req, res) {
       const result = await fetchFinnhubNews(req.query?.category || "general");
       return res.status(200).json(result);
     }
-    return res.status(400).json({ error: "type must be quote, history, search, analysis or news" });
+    return res.status(400).json({ error: "type must be quote, history, compare, search, analysis, news or tase" });
   } catch (error) {
     if (error.code === "TASE_NOT_CONFIGURED") {
       return res.status(503).json({ error: "TASE Data Hub is not configured", code: "TASE_NOT_CONFIGURED" });
@@ -651,7 +660,7 @@ export default async function handler(req, res) {
         code: "FINNHUB_NOT_CONFIGURED"
       });
     }
-    if (error.message === "Invalid ticker symbol" || error.message === "Unsupported news category" || error.message === "Unsupported history range") {
+    if (error.message === "Invalid ticker symbol" || error.message === "Unsupported news category" || error.message === "Unsupported history range" || error.message === "At least two valid ticker symbols are required") {
       return res.status(400).json({ error: error.message });
     }
     console.error("GRAVIS finance API error:", error.code || error.name || "UnknownError", error.status || "");
