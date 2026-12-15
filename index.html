@@ -862,8 +862,17 @@ async function checkServiceStatus(){
   const data=await response.json().catch(()=>({}));
   setHealth('health-ai',Boolean(data.configured&&data.providerReachable&&data.modelAvailable),
    'מחובר · '+(data.model||'מודל זמין'),'לא זמין או לא הוגדר');
-  setHealth('health-voice',true,
-   'קול מקומי במכשיר · ללא שירות בתשלום; ElevenLabs אופציונלי','קול מקומי אינו זמין בסביבה זו');
+  const nativeVoiceAvailable=Boolean(window.AndroidGravis&&(
+   typeof window.AndroidGravis.speakTextWithSettings==='function'||
+   typeof window.AndroidGravis.speakText==='function'
+  ));
+  const browserVoiceAvailable=Boolean(window.speechSynthesis&&typeof window.SpeechSynthesisUtterance==='function');
+  const cloudVoiceAvailable=Boolean(data.voiceConfigured);
+  const voiceAvailable=nativeVoiceAvailable||browserVoiceAvailable||cloudVoiceAvailable;
+  const voiceStatus=nativeVoiceAvailable?'קול מקומי באנדרואיד זמין':
+   browserVoiceAvailable?'קול דפדפן זמין':
+   cloudVoiceAvailable?'ElevenLabs API מאומת · יתרת קרדיטים לא נבדקה':'שירות קול לא זמין';
+  setHealth('health-voice',voiceAvailable,voiceStatus,voiceStatus);
   const privacyReady=data.privacyMode==='public-data-only'&&data.personalCloudSyncEnabled===false;
   setHealth('health-memory',privacyReady,
    'PUBLIC DATA ONLY · אין סנכרון או העלאת מידע אישי','לא ניתן לאמת את מצב הפרטיות');
