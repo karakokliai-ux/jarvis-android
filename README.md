@@ -44,7 +44,8 @@ Hebrew-first personal assistant with a Vercel-hosted web interface and an Androi
 - `POST /api/agents` — on-demand seven-agent council
 - `GET /api/market` — Bank of Israel representative FX rates
 - `GET /api/finance?type=news&category=general` — optional Finnhub market news
-- `GET /api/finance?type=quote&symbol=AAPL` — optional Finnhub stock quote
+- `GET /api/finance?type=quote&symbol=AAPL` — Finnhub quote with an explicitly labeled unofficial Yahoo fallback
+- `GET /api/finance?type=compare&symbols=AAPL,MSFT&range=1y` — compare up to five equities over a shared historical window, including return, drawdown, volatility and trend
 - `GET /api/health` — live Groq, ElevenLabs, Finnhub and TASE provider probes plus cloud-memory configuration status
 - `GET /api/auth`, `POST /api/auth` — account status, signup, login and logout
 - `GET /api/sync`, `PUT /api/sync` — authenticated per-user cloud memory
@@ -58,7 +59,7 @@ Hebrew-first personal assistant with a Vercel-hosted web interface and an Androi
 
 ## Build and release
 
-The `.github/workflows/android.yml` workflow validates JavaScript syntax, runs Android unit tests, builds a debug APK, uploads it as an artifact, and publishes it as a GitHub release on pushes to `main`.
+The `.github/workflows/android.yml` workflow validates JavaScript syntax, runs finance and routing regression tests plus Android unit tests, builds an installable release APK, uploads it as an artifact, and publishes it as a GitHub release on pushes to `main`.
 
 Always check the workflow run and release asset before telling the user an APK is ready. PR #22's 2026-12-09 workflow run passed unit tests and built a debug APK artifact; it is not a signed production release.
 
