@@ -525,7 +525,7 @@ function filterTaseRecords(value, query, depth = 0) {
   ]));
 }
 
-export async function fetchTaseMarketSnapshot(query = "", indexId = undefined, lang = "he-IL") {
+export async function fetchTaseMarketSnapshot(query = "", indexId = undefined, lang = "he-IL", includeDirectory = true) {
   if (!process.env.TASE_API_KEY) {
     const error = new Error("TASE API key is not configured");
     error.code = "TASE_NOT_CONFIGURED";
@@ -538,12 +538,15 @@ export async function fetchTaseMarketSnapshot(query = "", indexId = undefined, l
   if (normalizedIndexId !== undefined && (!Number.isSafeInteger(normalizedIndexId) || normalizedIndexId <= 0)) {
     throw new Error("Invalid TASE index ID");
   }
-  const requests = [
+  const directoryRequests = [
     ["securitiesBasicCompanies", "/v1/basic-securities/companies-list", {}],
-    ["securitiesBasicTradingCodes", "/v1/basic-securities/trading-code-list", {}],
+    ["securitiesBasicTradingCodes", "/v1/basic-securities/trading-code-list", {}]
+  ];
+  const indexRequests = [
     ["indicesBasic", "/api/v2/basic-indices/indices-list", {}],
     ["indicesOnlineLastRates", "/v1/tase-indices-online-data/last-rate", { indexId: normalizedIndexId }]
   ];
+  const requests = includeDirectory ? [...directoryRequests, ...indexRequests] : indexRequests;
   const products = {};
   const errors = {};
   for (let i = 0; i < requests.length; i++) {
@@ -559,7 +562,7 @@ export async function fetchTaseMarketSnapshot(query = "", indexId = undefined, l
     if (i < requests.length - 1) await new Promise(resolve => setTimeout(resolve, 250));
   }
   const directoryKeys = ["securitiesBasicCompanies", "securitiesBasicTradingCodes"];
-  if (normalizedQuery) {
+  if (normalizedQuery && includeDirectory) {
     for (const key of directoryKeys) {
       if (products[key] !== undefined) products[key] = filterTaseRecords(products[key], normalizedQuery);
     }
