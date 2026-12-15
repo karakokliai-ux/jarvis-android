@@ -81,7 +81,9 @@ public class WebShellActivity extends FragmentActivity {
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
-        settings.setMediaPlaybackRequiresUserGesture(true);
+        // GRAVIS fetches its generated speech asynchronously after the user's message.
+        // Allow trusted WebView audio to autoplay so cloud TTS can actually be heard.
+        settings.setMediaPlaybackRequiresUserGesture(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         settings.setSafeBrowsingEnabled(true);
         settings.setAllowFileAccess(false);

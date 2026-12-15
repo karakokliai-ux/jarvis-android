@@ -962,11 +962,14 @@ async function speak(text){
    await audio.play();
    return;
   }else{
-   $('voiceStatus').textContent=response.status===402
-    ?'DEVICE VOICE · ELEVENLABS BILLING'
-    :(response.status===401||response.status===403)
-     ?'DEVICE VOICE · API PERMISSION'
-     :'DEVICE VOICE · CLOUD UNAVAILABLE';
+   if(response.status===402){
+    // Do not silently switch to an unrelated device voice when cloud TTS is blocked by billing.
+    $('voiceStatus').textContent='נדרשת הפעלת חבילת ElevenLabs כדי להשמיע את קול GRAVIS';
+    return;
+   }
+   $('voiceStatus').textContent=(response.status===401||response.status===403)
+    ?'DEVICE VOICE · API PERMISSION'
+    :'DEVICE VOICE · CLOUD UNAVAILABLE';
   }
  }catch(error){
   $('voiceStatus').textContent='DEVICE VOICE · CLOUD UNAVAILABLE';
