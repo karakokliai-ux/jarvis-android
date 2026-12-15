@@ -2,6 +2,12 @@ plugins {
     id 'com.android.application'
 }
 
+def releaseKeystorePath = System.getenv("ANDROID_RELEASE_KEYSTORE_PATH")
+def releaseStorePassword = System.getenv("ANDROID_RELEASE_STORE_PASSWORD")
+def releaseKeyAlias = System.getenv("ANDROID_RELEASE_KEY_ALIAS")
+def releaseKeyPassword = System.getenv("ANDROID_RELEASE_KEY_PASSWORD")
+def hasPersistentReleaseKey = releaseKeystorePath && releaseStorePassword && releaseKeyAlias && releaseKeyPassword
+
 android {
     namespace 'com.jarvis.ai'
     compileSdk 35
@@ -14,12 +20,22 @@ android {
         versionName '1.5'
     }
 
+    signingConfigs {
+        release {
+            if (hasPersistentReleaseKey) {
+                storeFile file(releaseKeystorePath)
+                storePassword releaseStorePassword
+                keyAlias releaseKeyAlias
+                keyPassword releaseKeyPassword
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // Signed with the CI debug keystore so this APK is installable
-            // without a user-managed signing secret. Replace with a stable
-            // private release keystore before distributing beyond testing.
-            signingConfig signingConfigs.debug
+            // Prefer the owner's persistent private key. CI debug signing is only
+            // a fallback for test builds until repository signing secrets are configured.
+            signingConfig hasPersistentReleaseKey ? signingConfigs.release : signingConfigs.debug
             minifyEnabled false
         }
     }
