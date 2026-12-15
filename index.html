@@ -967,9 +967,11 @@ async function speak(text){
     // selected Android Hebrew voice instead of leaving GRAVIS silent.
     $('voiceStatus').textContent='קול מקומי · שירות הענן דורש קרדיטים';
    }
-   $('voiceStatus').textContent=(response.status===401||response.status===403)
-    ?'DEVICE VOICE · API PERMISSION'
-    :'DEVICE VOICE · CLOUD UNAVAILABLE';
+   if(response.status!==402){
+    $('voiceStatus').textContent=(response.status===401||response.status===403)
+     ?'DEVICE VOICE · API PERMISSION'
+     :'DEVICE VOICE · CLOUD UNAVAILABLE';
+   }
   }
  }catch(error){
   $('voiceStatus').textContent='DEVICE VOICE · CLOUD UNAVAILABLE';
