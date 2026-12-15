@@ -470,6 +470,114 @@ export async function compareYahooStocks(symbols, range = "1y") {
   };
 }
 
+const TASE_BASE_URL = process.env.TASE_BASE_URL || "https://datawise.tase.co.il";
+
+async function taseRequest(path, params = {}, lang = "he-IL") {
+  const apiKey = process.env.TASE_API_KEY;
+  if (!apiKey) {
+    const error = new Error("TASE API key is not configured");
+    error.code = "TASE_NOT_CONFIGURED";
+    throw error;
+  }
+  const endpoint = new URL(path, TASE_BASE_URL);
+  Object.entries(params).forEach(([key, value]) => {
+    if (value !== undefined && value !== null && value !== "") {
+      endpoint.searchParams.set(key, String(value));
+    }
+  });
+  const response = await fetch(endpoint, {
+    method: "GET",
+    headers: {
+      accept: "application/json",
+      "accept-language": lang,
+      apikey: apiKey
+    },
+    signal: AbortSignal.timeout(12000)
+  });
+  if (!response.ok) {
+    const error = new Error("TASE Data Hub request failed");
+    error.status = response.status;
+    error.code = response.status === 401 ? "TASE_AUTH_REJECTED"
+      : response.status === 403 ? "TASE_PRODUCT_NOT_APPROVED"
+      : response.status === 429 ? "TASE_RATE_LIMIT"
+      : "TASE_PROVIDER_UNAVAILABLE";
+    throw error;
+  }
+  return response.json();
+}
+
+function filterTaseRecords(value, query, depth = 0) {
+  if (!query || depth > 8) return value;
+  if (Array.isArray(value)) {
+    return value.filter(item => {
+      if (item && typeof item === "object") {
+        return JSON.stringify(item).toLocaleLowerCase().includes(query.toLocaleLowerCase());
+      }
+      return String(item ?? "").toLocaleLowerCase().includes(query.toLocaleLowerCase());
+    });
+  }
+  if (!value || typeof value !== "object") return value;
+  return Object.fromEntries(Object.entries(value).map(([key, item]) => [
+    key,
+    Array.isArray(item) ? filterTaseRecords(item, query, depth + 1)
+      : item && typeof item === "object" ? filterTaseRecords(item, query, depth + 1)
+      : item
+  ]));
+}
+
+export async function fetchTaseMarketSnapshot(query = "", indexId = undefined, lang = "he-IL") {
+  const normalizedQuery = String(query || "").trim().slice(0, 100);
+  const normalizedIndexId = indexId === undefined || indexId === null || indexId === ""
+    ? undefined
+    : Number(indexId);
+  if (normalizedIndexId !== undefined && (!Number.isSafeInteger(normalizedIndexId) || normalizedIndexId <= 0)) {
+    throw new Error("Invalid TASE index ID");
+  }
+  const requests = [
+    ["securitiesBasicCompanies", "/v1/basic-securities/companies-list", {}],
+    ["securitiesBasicTradingCodes", "/v1/basic-securities/trading-code-list", {}],
+    ["indicesBasic", "/api/v2/basic-indices/indices-list", {}],
+    ["indicesOnlineLastRates", "/v1/tase-indices-online-data/last-rate", { indexId: normalizedIndexId }]
+  ];
+  const products = {};
+  const errors = {};
+  for (let i = 0; i < requests.length; i++) {
+    const [key, path, params] = requests[i];
+    try {
+      products[key] = await taseRequest(path, params, lang);
+    } catch (error) {
+      errors[key] = {
+        code: error.code || "TASE_PROVIDER_UNAVAILABLE",
+        providerStatus: Number.isInteger(error.status) ? error.status : null
+      };
+    }
+    if (i < requests.length - 1) await new Promise(resolve => setTimeout(resolve, 250));
+  }
+  const directoryKeys = ["securitiesBasicCompanies", "securitiesBasicTradingCodes"];
+  if (normalizedQuery) {
+    for (const key of directoryKeys) {
+      if (products[key] !== undefined) products[key] = filterTaseRecords(products[key], normalizedQuery);
+    }
+  }
+  const availableProducts = Object.keys(products);
+  return {
+    type: "tase-market-snapshot",
+    provider: "Tel Aviv Stock Exchange Data Hub",
+    retrievedAt: new Date().toISOString(),
+    query: normalizedQuery || null,
+    indexId: normalizedIndexId ?? null,
+    dataScope: "Official TASE directory and index data. Securities lists are reference data, not individual share quotes. Online index rates depend on TASE availability and market hours.",
+    dataQuality: "official_exchange_api",
+    availability: {
+      securitiesDirectory: availableProducts.includes("securitiesBasicCompanies") || availableProducts.includes("securitiesBasicTradingCodes"),
+      indexDirectory: availableProducts.includes("indicesBasic"),
+      onlineIndexRates: availableProducts.includes("indicesOnlineLastRates")
+    },
+    products,
+    errors
+  };
+}
+
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   if (req.method !== "GET") {
@@ -480,6 +588,11 @@ export default async function handler(req, res) {
 
   try {
     const type = req.query?.type || "news";
+    if (type === "tase") {
+      const result = await fetchTaseMarketSnapshot(req.query?.q, req.query?.indexId, req.query?.lang || "he-IL");
+      const available = Object.values(result.availability).some(Boolean);
+      return res.status(available ? 200 : 502).json(result);
+    }
     if (type === "quote") {
       try {
         const result = await fetchFinnhubQuote(req.query?.symbol);
@@ -514,6 +627,16 @@ export default async function handler(req, res) {
     }
     return res.status(400).json({ error: "type must be quote, history, search, analysis or news" });
   } catch (error) {
+    if (error.code === "TASE_NOT_CONFIGURED") {
+      return res.status(503).json({ error: "TASE Data Hub is not configured", code: "TASE_NOT_CONFIGURED" });
+    }
+    if (error.message === "Invalid TASE index ID") {
+      return res.status(400).json({ error: error.message });
+    }
+    if (error.code === "TASE_AUTH_REJECTED" || error.code === "TASE_PRODUCT_NOT_APPROVED" || error.code === "TASE_RATE_LIMIT") {
+      const status = error.code === "TASE_RATE_LIMIT" ? 429 : error.code === "TASE_PRODUCT_NOT_APPROVED" ? 403 : 502;
+      return res.status(status).json({ error: "TASE Data Hub request was rejected", code: error.code, providerStatus: error.status });
+    }
     if (error.code === "FINNHUB_NOT_CONFIGURED") {
       return res.status(503).json({
         error: "Market intelligence provider is not configured",
