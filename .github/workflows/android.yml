@@ -36,6 +36,9 @@ jobs:
       - name: Test mandatory research browser search
         run: node scripts/test-research-tool.cjs
 
+      - name: Test official TASE Data Hub integration
+        run: node scripts/test-tase-finance.cjs
+
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
