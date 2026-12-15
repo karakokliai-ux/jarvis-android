@@ -102,7 +102,7 @@ async function main() {
     assert.equal(comparison.type, "equity-comparison");
     assert.equal(comparison.comparisons.length, 2, "duplicate tickers must be de-duplicated");
     assert.equal(comparison.comparisons[0].available, true);
-    assert.equal(comparison.comparisons[0].periodReturnPercent, 10);
+    assert.ok(Math.abs(comparison.comparisons[0].periodReturnPercent - 10) < 1e-9, "period return should be approximately 10 percent");
     assert.equal(comparison.dataQuality, "unofficial_historical_market_data");
     await assert.rejects(
       () => finance.compareYahooStocks(["AAPL", "not a ticker"], "1mo"),
