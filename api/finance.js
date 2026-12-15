@@ -316,6 +316,62 @@ export async function fetchYahooNews(category = "general") {
   };
 }
 
+export async function fetchGoogleNewsRss(category = "general") {
+  const normalized = String(category || "general").toLowerCase();
+  if (!NEWS_CATEGORIES.has(normalized)) throw new Error("Unsupported news category");
+  const queries = {
+    general: "global stock market economy business finance",
+    forex: "foreign exchange currency markets",
+    crypto: "cryptocurrency markets",
+    merger: "mergers acquisitions corporate deals"
+  };
+  const endpoint = new URL("https://news.google.com/rss/search");
+  endpoint.searchParams.set("q", queries[normalized]);
+  endpoint.searchParams.set("hl", "en-US");
+  endpoint.searchParams.set("gl", "US");
+  endpoint.searchParams.set("ceid", "US:en");
+  const response = await fetch(endpoint, {
+    headers: { "User-Agent": "GRAVIS public news research", Accept: "application/rss+xml, application/xml, text/xml" },
+    signal: AbortSignal.timeout(10000)
+  });
+  if (!response.ok) throw new Error("Google News public RSS unavailable");
+  const xml = await response.text();
+  const decode = value => String(value || "")
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
+    .replace(/&amp;/g, "&").replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+    .replace(/&#(\d+);/g, (_, code) => String.fromCodePoint(Number(code)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, code) => String.fromCodePoint(parseInt(code, 16)))
+    .trim();
+  const readTag = (block, tag) => {
+    const match = block.match(new RegExp("<" + tag + "(?:\\s[^>]*)?>([\\s\\S]*?)</" + tag + ">","i"));
+    return match ? decode(match[1]) : "";
+  };
+  const items = [...xml.matchAll(/<item(?:\s[^>]*)?>([\s\S]*?)<\/item>/gi)].slice(0, 20);
+  const articles = items.map(([_, block]) => {
+    const link = readTag(block, "link");
+    const source = readTag(block, "source");
+    const published = Date.parse(readTag(block, "pubDate"));
+    return {
+      headline: readTag(block, "title").slice(0, 500),
+      summary: "",
+      source: source || "Google News RSS",
+      url: link.startsWith("https://") ? link : "",
+      publishedAt: Number.isFinite(published) ? Math.floor(published / 1000) : null,
+      category: normalized,
+      related: ""
+    };
+  }).filter(item => item.headline && item.url);
+  return {
+    type: "news",
+    provider: "Google News public RSS",
+    category: normalized,
+    retrievedAt: new Date().toISOString(),
+    dataQuality: "public_news_aggregator_feed",
+    articles
+  };
+}
+
 export async function fetchFinnhubNews(category = "general") {
   const normalized = String(category || "general").toLowerCase();
   if (!NEWS_CATEGORIES.has(normalized)) throw new Error("Unsupported news category");
@@ -323,8 +379,13 @@ export async function fetchFinnhubNews(category = "general") {
   try {
     data = await finnhubRequest("/news", { category: normalized });
   } catch (error) {
-    const fallback = await fetchYahooNews(normalized);
-    return { ...fallback, fallbackReason: error.status === 401 ? "primary_provider_auth_rejected" : "primary_provider_unavailable" };
+    try {
+      const fallback = await fetchGoogleNewsRss(normalized);
+      return { ...fallback, fallbackReason: error.status === 401 ? "primary_provider_auth_rejected" : "primary_provider_unavailable" };
+    } catch {
+      const fallback = await fetchYahooNews(normalized);
+      return { ...fallback, fallbackReason: error.status === 401 ? "primary_provider_auth_rejected" : "primary_provider_unavailable" };
+    }
   }
   const articles = Array.isArray(data) ? data.slice(0, 25).map(item => ({
     headline: String(item.headline || "").slice(0, 500),
@@ -345,7 +406,11 @@ export async function fetchFinnhubNews(category = "general") {
       dataQuality: "provider_news_feed"
     };
   }
-  return { ...(await fetchYahooNews(normalized)), fallbackReason: "primary_provider_returned_no_articles" };
+  try {
+    return { ...(await fetchGoogleNewsRss(normalized)), fallbackReason: "primary_provider_returned_no_articles" };
+  } catch {
+    return { ...(await fetchYahooNews(normalized)), fallbackReason: "primary_provider_returned_no_articles" };
+  }
 }
 
 export default async function handler(req, res) {
