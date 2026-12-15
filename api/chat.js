@@ -65,7 +65,7 @@ export default async function handler(req, res) {
     const asksMarketNews = /(חדשות|עדכונים).{0,30}(שוק|בורסה|מניות)|שוק ההון|market news/i.test(latestUserText);
     const asksCompanyAnalysis = /(נתח|ניתוח|בדוק|סקור|סקירה|השוואה|פונדמנטלי|valuation|analy[sz]e|fundamental|היסטור|מגמה|תשואה|ביצועים|גרף|historical|performance|trend|return)/i.test(latestUserText);
     const asksStockQuote = /(מנ(?:יה|ייה|יית|יות)|סימול|ticker|stock|quote|מחיר|שער)/i.test(latestUserText);
-    const asksTaseMarket = /(TASE|בורס(?:ת\s+)?תל\s+אביב|הבורסה\s+בתל\s+אביב|שוק\s+ההון\s+הישראלי|מניות\s+ישראליות|מדד(?:י)?\s*(?:ת״א|תא)|ת״א\s*-?\s*(?:35|90|125)|TA-?\s*(?:35|90|125))/i.test(latestUserText);
+    const asksTaseMarket = /(TASE|בורס(?:ת\s+)?תל\s+אביב|בורסת\s+ישראל|הבורסה\s+בתל\s+אביב|שוק\s+ההון\s+הישראלי|מניות\s+(?:ישראליות|בישראל)|מדד(?:י)?\s*(?:ת״א|תא)|ת״א\s*-?\s*(?:35|90|125)|TA-?\s*(?:35|90|125))/i.test(latestUserText);
     const asksStockComparison = /(השוו|השוואה|השווה|השוואת|compare|comparison|versus|\bvs\b)/i.test(latestUserText);
     const comparisonStopWords = new Set([
       "COMPARE", "COMPARISON", "VERSUS", "VS", "AND", "BETWEEN", "STOCK", "STOCKS",
