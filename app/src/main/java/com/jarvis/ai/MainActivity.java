@@ -246,11 +246,12 @@ public class MainActivity extends Activity {
     private void speakAnswer(String answer) {
         if (!voiceEnabled || answer == null || answer.trim().isEmpty()) return;
         String cleanText = answer
-            .replaceAll("```[\\\\s\\\\S]*?```", " ")
-            .replaceAll("(?m)^\\\\s{0,3}#{1,6}\\\\s*", "")
-            .replaceAll("[*_~`]", "")
-            .replaceAll("\\\\[(.*?)\\\\]\\\\((https?://[^)]+)\\\\)", "$1")
-            .replaceAll("https?://\\\\S+", "")
+            .replaceAll("\\x60{3}[\\s\\S]*?\\x60{3}", " ")
+            .replaceAll("(?m)^\\s{0,3}#{1,6}\\s*", "")
+            .replaceAll("[*_~]", "")
+            .replace((char) 96, ' ')
+            .replaceAll("\\[(.*?)\\]\\((https?://[^)]+)\\)", "$1")
+            .replaceAll("https?://\\S+", "")
             .replaceAll("[<>]", " ")
             .trim();
         if (cleanText.isEmpty()) return;
