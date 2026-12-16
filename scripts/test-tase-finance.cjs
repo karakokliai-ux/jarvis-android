@@ -80,7 +80,36 @@ async function main() {
       error => error.message === "Invalid TASE index ID"
     );
 
-    console.log("GRAVIS TASE Data Hub integration tests passed.");
+    global.fetch = async url => {
+      const parsed = new URL(url);
+      assert.match(parsed.hostname, /yahoo\.com$/);
+      const now = Math.floor(Date.now() / 1000);
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          chart: {
+            result: [{
+              meta: { currency: "USD", fullExchangeName: "NASDAQ", regularMarketPrice: 110, chartPreviousClose: 100 },
+              timestamp: [now - 172800, now - 86400, now],
+              indicators: { quote: [{ open: [99, 101, 106], high: [101, 106, 111], low: [98, 100, 105], close: [100, 105, 110], volume: [1000, 1200, 1400] }] }
+            }]
+          }
+        })
+      };
+    };
+    const comparison = await finance.compareYahooStocks(["AAPL", "AAPL", "MSFT"], "1mo");
+    assert.equal(comparison.type, "equity-comparison");
+    assert.equal(comparison.comparisons.length, 2, "duplicate tickers must be de-duplicated");
+    assert.equal(comparison.comparisons[0].available, true);
+    assert.ok(Math.abs(comparison.comparisons[0].periodReturnPercent - 10) < 1e-9, "period return should be approximately 10 percent");
+    assert.equal(comparison.dataQuality, "unofficial_historical_market_data");
+    await assert.rejects(
+      () => finance.compareYahooStocks(["AAPL", "not a ticker"], "1mo"),
+      error => error.message === "At least two valid ticker symbols are required"
+    );
+
+    console.log("GRAVIS TASE Data Hub and equity comparison tests passed.");
   } finally {
     global.fetch = originalFetch;
     if (originalKey === undefined) delete process.env.TASE_API_KEY;
