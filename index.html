@@ -2170,7 +2170,7 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
     const value=Number(item.periodReturnPercent);
     ret.textContent='תשואה בתקופה: '+(value>0?'+':'')+value.toFixed(2)+'% · סגירה אחרונה: '+(item.latestClose??'—')+' '+(item.currency||'');
     const risk=document.createElement('small');
-    risk.textContent='ירידה מרבית מהשיא: '+(Number.isFinite(Number(item.maxDrawdownPercent))?Number(item.maxDrawdownPercent).toFixed(2)+'%':'לא זמין')+' · תנודתיות שנתית משוערת: '+(Number.isFinite(Number(item.annualizedVolatilityPercent))?Number(item.annualizedVolatilityPercent).toFixed(2)+'%':'לא זמין')+' · מגמה טכנית: '+(item.technicalTrend||'לא זמינה');
+    risk.textContent='ירידה מרבית מהשיא: '+(item.maxDrawdownPercent!==null&&item.maxDrawdownPercent!==undefined&&Number.isFinite(Number(item.maxDrawdownPercent))?Number(item.maxDrawdownPercent).toFixed(2)+'%':'לא זמין')+' · תנודתיות שנתית משוערת: '+(item.annualizedVolatilityPercent!==null&&item.annualizedVolatilityPercent!==undefined&&Number.isFinite(Number(item.annualizedVolatilityPercent))?Number(item.annualizedVolatilityPercent).toFixed(2)+'%':'לא זמין')+' · מגמה טכנית: '+(item.technicalTrend||'לא זמינה');
     const source=document.createElement('small');source.textContent='מקור: '+(item.provider||'לא צוין')+' · '+(item.dataQuality||'איכות נתונים לא צוינה')+' · '+(item.observations||0)+' נקודות';
     row.append(title,ret,risk,source);table.appendChild(row);
    });
