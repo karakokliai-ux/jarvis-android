@@ -106,7 +106,7 @@ async function main() {
     assert.equal(comparison.dataQuality, "unofficial_historical_market_data");
     await assert.rejects(
       () => finance.compareYahooStocks(["AAPL", "not a ticker"], "1mo"),
-      error => error.message === "At least two valid ticker symbols are required"
+      error => error.message === "Invalid ticker symbol"
     );
     await assert.rejects(
       () => finance.compareYahooStocks(["AAPL", "not a ticker", "MSFT"], "1mo"),
