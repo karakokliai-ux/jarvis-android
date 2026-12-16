@@ -29,6 +29,9 @@
     },
     "api/tase.js": {
       "maxDuration": 20
+    },
+    "api/news-intelligence.js": {
+      "maxDuration": 40
     }
   }
 }
