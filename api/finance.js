@@ -415,9 +415,13 @@ export async function fetchFinnhubNews(category = "general") {
 
 // Compare up to five listed equities using the same provider and observation window.
 export async function compareYahooStocks(symbols, range = "1y") {
-  const normalized = [...new Set((Array.isArray(symbols) ? symbols : [])
+  const requested = (Array.isArray(symbols) ? symbols : [])
     .map(value => String(value || "").trim().toUpperCase())
-    .filter(value => validFinnhubSymbol(value)))].slice(0, 5);
+    .filter(Boolean);
+  if (requested.length > 5) throw new Error("No more than five ticker symbols can be compared");
+  if (requested.length < 2) throw new Error("At least two valid ticker symbols are required");
+  if (requested.some(symbol => !validFinnhubSymbol(symbol))) throw new Error("Invalid ticker symbol");
+  const normalized = [...new Set(requested)];
   if (normalized.length < 2) throw new Error("At least two valid ticker symbols are required");
   const settled = await Promise.allSettled(normalized.map(symbol => fetchYahooHistory(symbol, range)));
   const comparisons = settled.map((item, index) => {
@@ -660,7 +664,7 @@ export default async function handler(req, res) {
         code: "FINNHUB_NOT_CONFIGURED"
       });
     }
-    if (error.message === "Invalid ticker symbol" || error.message === "Unsupported news category" || error.message === "Unsupported history range" || error.message === "At least two valid ticker symbols are required") {
+    if (error.message === "Invalid ticker symbol" || error.message === "Unsupported news category" || error.message === "Unsupported history range" || error.message === "At least two valid ticker symbols are required" || error.message === "No more than five ticker symbols can be compared") {
       return res.status(400).json({ error: error.message });
     }
     console.error("GRAVIS finance API error:", error.code || error.name || "UnknownError", error.status || "");

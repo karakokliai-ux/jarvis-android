@@ -106,8 +106,41 @@ async function main() {
     assert.equal(comparison.dataQuality, "unofficial_historical_market_data");
     await assert.rejects(
       () => finance.compareYahooStocks(["AAPL", "not a ticker"], "1mo"),
+      error => error.message === "Invalid ticker symbol"
+    );
+    await assert.rejects(
+      () => finance.compareYahooStocks(["AAPL", "not a ticker", "MSFT"], "1mo"),
+      error => error.message === "Invalid ticker symbol"
+    );
+    await assert.rejects(
+      () => finance.compareYahooStocks(["AAPL", "MSFT", "NVDA", "AMZN", "META", "GOOGL"], "1mo"),
+      error => error.message === "No more than five ticker symbols can be compared"
+    );
+    await assert.rejects(
+      () => finance.compareYahooStocks(["AAPL", "AAPL"], "1mo"),
       error => error.message === "At least two valid ticker symbols are required"
     );
+
+    let comparisonStatus = 0;
+    let comparisonPayload = null;
+    const responseStub = {
+      setHeader() { return this; },
+      status(code) { comparisonStatus = code; return this; },
+      json(payload) { comparisonPayload = payload; return payload; }
+    };
+    await finance.default({
+      method: "GET",
+      query: { type: "compare", symbols: "AAPL,MSFT,NVDA,AMZN,META,GOOGL", range: "1mo" }
+    }, responseStub);
+    assert.equal(comparisonStatus, 400, "oversized comparison input should be a client error");
+    assert.equal(comparisonPayload.error, "No more than five ticker symbols can be compared");
+
+    const htmlPath = path.join(__dirname, "..", "index.html");
+    const html = fs.readFileSync(htmlPath, "utf8");
+    assert.match(html, /id="market-compare-symbols"/, "finance screen should expose comparison symbol input");
+    assert.match(html, /id="market-compare"/, "finance screen should expose comparison action");
+    assert.match(html, /type:'compare'/, "finance screen should call the equity comparison endpoint");
+    assert.match(html, /השווה מניות/, "comparison control should be labeled in Hebrew");
 
     console.log("GRAVIS TASE Data Hub and equity comparison tests passed.");
   } finally {
