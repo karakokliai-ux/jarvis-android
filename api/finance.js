@@ -664,7 +664,7 @@ export default async function handler(req, res) {
         code: "FINNHUB_NOT_CONFIGURED"
       });
     }
-    if (error.message === "Invalid ticker symbol" || error.message === "Unsupported news category" || error.message === "Unsupported history range" || error.message === "At least two valid ticker symbols are required") {
+    if (error.message === "Invalid ticker symbol" || error.message === "Unsupported news category" || error.message === "Unsupported history range" || error.message === "At least two valid ticker symbols are required" || error.message === "No more than five ticker symbols can be compared") {
       return res.status(400).json({ error: error.message });
     }
     console.error("GRAVIS finance API error:", error.code || error.name || "UnknownError", error.status || "");
