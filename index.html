@@ -473,6 +473,7 @@ footer{margin-top:28px;color:#6896a8}
       <p>חיפוש חברות וסימולים, ציטוטים, היסטוריית מחירים וחדשות. המערכת מנסה מקורות ציבוריים ללא מפתח; נתוני Yahoo אינם רשמיים ועלולים להיות מושהים. Finnhub משמש כשזמין.</p>
       <div class="input-row"><input id="market-symbol" placeholder="שם חברה או סימול, למשל Apple או AAPL"><button type="button" id="market-quote">חפש חברה / בדוק מניה</button></div>
       <div class="input-row"><select id="market-history-range" aria-label="תקופת היסטוריה"><option value="1mo">חודש</option><option value="3mo">3 חודשים</option><option value="6mo">6 חודשים</option><option value="1y" selected>שנה</option><option value="2y">שנתיים</option><option value="5y">5 שנים</option></select><button type="button" id="market-history">נתח היסטוריית מחיר</button></div>
+      <div class="input-row"><input id="market-compare-symbols" placeholder="השווה מניות: AAPL, MSFT, NVDA"><button type="button" id="market-compare">השווה מניות</button></div>
       <div class="cc-actions"><button type="button" id="market-news">טען חדשות שוק</button></div>
       <div id="global-market-status" class="cc-note">ממתין לחיבור ספק נתוני שוק.</div>
       <div id="global-market-results" class="cc-list"></div>
@@ -2145,6 +2146,41 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
    status.textContent='היסטוריית מחיר ומדדים טכניים התקבלו. הממוצעים, RSI והתנודתיות הם חישובים תיאוריים מנתוני הספק — אינם תחזית ואינם המלצת השקעה. שינוי התקופה משפיע על טווח הנתונים; ממוצע 200 זמין רק כשיש מספיק תצפיות.';
   }catch(error){status.textContent=error.message;}
   finally{historyButton.disabled=false;}
+ });
+
+ const compareButton=document.getElementById('market-compare');
+ const compareInput=document.getElementById('market-compare-symbols');
+ if(compareButton)compareButton.addEventListener('click',async()=>{
+  const symbols=(compareInput?.value||'').split(',').map(value=>value.trim().toUpperCase()).filter(Boolean);
+  if(symbols.length<2){status.textContent='הזן לפחות שני סימולים, מופרדים בפסיקים.';return;}
+  if(symbols.length>5){status.textContent='אפשר להשוות עד חמש מניות בכל פעם.';return;}
+  compareButton.disabled=true;status.textContent='משווה נתונים היסטוריים עבור '+symbols.join(', ')+'...';results.replaceChildren();
+  try{
+   const data=await request({type:'compare',symbols:symbols.join(','),range:historyRange?.value||'1y'});
+   const available=(data.comparisons||[]).filter(item=>item.available);
+   const unavailable=(data.comparisons||[]).filter(item=>!item.available);
+   if(!available.length)throw new Error('לא התקבלו נתונים היסטוריים להשוואה.');
+   const card=document.createElement('div');card.className='cc-item';
+   const heading=document.createElement('strong');heading.textContent='השוואת מניות · '+data.range+' · '+data.provider;
+   const table=document.createElement('div');table.className='cc-list';
+   available.forEach(item=>{
+    const row=document.createElement('div');row.className='cc-item';
+    const title=document.createElement('strong');title.textContent=item.symbol+' · '+(item.exchange||'בורסה לא צוינה');
+    const ret=document.createElement('span');
+    const value=Number(item.periodReturnPercent);
+    ret.textContent='תשואה בתקופה: '+(value>0?'+':'')+value.toFixed(2)+'% · סגירה אחרונה: '+(item.latestClose??'—')+' '+(item.currency||'');
+    const risk=document.createElement('small');
+    risk.textContent='ירידה מרבית מהשיא: '+(Number.isFinite(Number(item.maxDrawdownPercent))?Number(item.maxDrawdownPercent).toFixed(2)+'%':'לא זמין')+' · תנודתיות שנתית משוערת: '+(Number.isFinite(Number(item.annualizedVolatilityPercent))?Number(item.annualizedVolatilityPercent).toFixed(2)+'%':'לא זמין')+' · מגמה טכנית: '+(item.technicalTrend||'לא זמינה');
+    const source=document.createElement('small');source.textContent='מקור: '+(item.provider||'לא צוין')+' · '+(item.dataQuality||'איכות נתונים לא צוינה')+' · '+(item.observations||0)+' נקודות';
+    row.append(title,ret,risk,source);table.appendChild(row);
+   });
+   if(unavailable.length){const warning=document.createElement('small');warning.textContent='לא התקבלו נתונים עבור: '+unavailable.map(item=>item.symbol).join(', ');table.appendChild(warning);}
+   const method=document.createElement('small');method.textContent=data.methodology||'חישוב תיאורי מנתוני סגירה היסטוריים; אינו תחזית או המלצת השקעה.';
+   const retrieved=document.createElement('small');retrieved.textContent='נשלף: '+new Date(data.retrievedAt).toLocaleString('he-IL');
+   card.append(heading,table,method,retrieved);results.appendChild(card);
+   status.textContent='ההשוואה הושלמה. נתוני Yahoo אינם רשמיים ועלולים להיות מושהים. השוואת תשואות אינה מנבאת ביצועים עתידיים.';
+  }catch(error){status.textContent=error.message;}
+  finally{compareButton.disabled=false;}
  });
 
  newsButton.addEventListener('click',async()=>{
