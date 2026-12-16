@@ -108,6 +108,18 @@ async function main() {
       () => finance.compareYahooStocks(["AAPL", "not a ticker"], "1mo"),
       error => error.message === "At least two valid ticker symbols are required"
     );
+    await assert.rejects(
+      () => finance.compareYahooStocks(["AAPL", "not a ticker", "MSFT"], "1mo"),
+      error => error.message === "Invalid ticker symbol"
+    );
+    await assert.rejects(
+      () => finance.compareYahooStocks(["AAPL", "MSFT", "NVDA", "AMZN", "META", "GOOGL"], "1mo"),
+      error => error.message === "No more than five ticker symbols can be compared"
+    );
+    await assert.rejects(
+      () => finance.compareYahooStocks(["AAPL", "AAPL"], "1mo"),
+      error => error.message === "At least two valid ticker symbols are required"
+    );
 
     const htmlPath = path.join(__dirname, "..", "index.html");
     const html = fs.readFileSync(htmlPath, "utf8");
