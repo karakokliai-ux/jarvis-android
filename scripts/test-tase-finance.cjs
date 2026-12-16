@@ -109,6 +109,13 @@ async function main() {
       error => error.message === "At least two valid ticker symbols are required"
     );
 
+    const htmlPath = path.join(__dirname, "..", "index.html");
+    const html = fs.readFileSync(htmlPath, "utf8");
+    assert.match(html, /id="market-compare-symbols"/, "finance screen should expose comparison symbol input");
+    assert.match(html, /id="market-compare"/, "finance screen should expose comparison action");
+    assert.match(html, /type:'compare'/, "finance screen should call the equity comparison endpoint");
+    assert.match(html, /השווה מניות/, "comparison control should be labeled in Hebrew");
+
     console.log("GRAVIS TASE Data Hub and equity comparison tests passed.");
   } finally {
     global.fetch = originalFetch;
