@@ -121,6 +121,20 @@ async function main() {
       error => error.message === "At least two valid ticker symbols are required"
     );
 
+    let comparisonStatus = 0;
+    let comparisonPayload = null;
+    const responseStub = {
+      setHeader() { return this; },
+      status(code) { comparisonStatus = code; return this; },
+      json(payload) { comparisonPayload = payload; return payload; }
+    };
+    await finance.default({
+      method: "GET",
+      query: { type: "compare", symbols: "AAPL,MSFT,NVDA,AMZN,META,GOOGL", range: "1mo" }
+    }, responseStub);
+    assert.equal(comparisonStatus, 400, "oversized comparison input should be a client error");
+    assert.equal(comparisonPayload.error, "No more than five ticker symbols can be compared");
+
     const htmlPath = path.join(__dirname, "..", "index.html");
     const html = fs.readFileSync(htmlPath, "utf8");
     assert.match(html, /id="market-compare-symbols"/, "finance screen should expose comparison symbol input");
