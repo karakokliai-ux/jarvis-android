@@ -478,7 +478,16 @@ footer{margin-top:28px;color:#6896a8}
       <div id="global-market-status" class="cc-note">ממתין לחיבור ספק נתוני שוק.</div>
       <div id="global-market-results" class="cc-list"></div>
      </div>
-     <div class="cc-tile cc-wide" id="market-watchlist-panel">
+     <div class="cc-tile cc-wide" id="global-news-intelligence-panel">
+       <strong>GLOBAL NEWS INTELLIGENCE // WORLD SCAN</strong>
+       <p>סריקה לפי דרישה של חדשות שוק עולמיות, מטבעות, קריפטו ומיזוגים. GRAVIS יסמן אירועים, השפעה אפשרית, נכסים קשורים ורמת ביטחון. אין כאן מסחר אוטומטי.</p>
+       <div class="cc-actions"><button type="button" id="global-news-refresh">סרוק חדשות ונתח עכשיו</button></div>
+       <div id="global-news-status" class="cc-note">ממתין לסריקה. הסריקה מופעלת ידנית בלבד ואינה רצה ברקע.</div>
+       <div id="global-news-regime" class="cc-item" hidden></div>
+       <div id="global-news-results" class="cc-list"></div>
+       <div class="cc-note">המערכת אינה מבצעת קנייה או מכירה. ניתוח AI יופעל רק לאחר הגדרה מפורשת של הרשאת ספק; אין הפעלה אוטומטית או חיוב מאושר מראש. כותרת חדשות לבדה אינה בסיס להחלטת השקעה.</div>
+      </div>
+      <div class="cc-tile cc-wide" id="market-watchlist-panel">
       <strong>US EQUITIES // UNIVERSAL WATCHLIST</strong>
       <p>הוסף כל מניה אמריקאית לפי סימול. לכל מניה אפשר להגדיר מחיר יעד והתראה מעל או מתחת למחיר. הנתונים נבדקים כל 5 דקות כשה-GRAVIS פתוח. באפליקציית Android אפשר להפעיל ניטור ברקע, בבדיקות תקופתיות של כ-15 דקות או יותר, בכפוף למערכת ולהרשאת התראות. הרשימה נשמרת במכשיר.</p>
       <div class="input-row">
@@ -2495,5 +2504,66 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
  setInterval(refreshAll,POLL_MS);
 })();
 </script>
+
+<script>
+(function(){
+ const button=document.getElementById('global-news-refresh');
+ const status=document.getElementById('global-news-status');
+ const regime=document.getElementById('global-news-regime');
+ const results=document.getElementById('global-news-results');
+ if(!button||!status||!regime||!results)return;
+ function addCard(titleText,detailText,url){
+  const card=document.createElement('div');card.className='cc-item';
+  const title=document.createElement(url?'a':'strong');title.textContent=titleText||'אירוע ללא כותרת';
+  if(url){title.href=url;title.target='_blank';title.rel='noopener noreferrer';}
+  const detail=document.createElement('span');detail.textContent=detailText||'';
+  card.append(title,detail);results.appendChild(card);
+ }
+ button.addEventListener('click',async()=>{
+  button.disabled=true;status.textContent='אוסף כתבות ממקורות זמינים ומנתח את תמונת השוק...';
+  results.replaceChildren();regime.hidden=true;regime.replaceChildren();
+  try{
+   const response=await fetch('/api/news-intelligence',{method:'GET',cache:'no-store'});
+   const data=await response.json().catch(()=>({}));
+   if(!response.ok)throw new Error(data.error||'לא ניתן לאסוף חדשות כרגע.');
+   const analysis=data.analysis||{};
+   if(analysis.market_regime){
+    regime.hidden=false;
+    const heading=document.createElement('strong');heading.textContent='תמונת מצב עולמית';
+    const detail=document.createElement('span');detail.textContent=analysis.market_regime;
+    regime.append(heading,detail);
+   }
+   (Array.isArray(analysis.top_events)?analysis.top_events:[]).forEach(event=>{
+    const details=['השפעה אפשרית: '+(event.impact||'לא ברורה'),
+     'נכסים קשורים: '+(Array.isArray(event.affected_assets)?event.affected_assets.join(', '):'לא צוינו'),
+     'טווח: '+(event.time_horizon||'לא צוין'),'ביטחון: '+(event.confidence||'לא צוין'),
+     event.why_it_matters||'',event.what_to_verify?'מה צריך לאמת: '+event.what_to_verify:''].filter(Boolean).join(' · ');
+    addCard(event.headline,details,event.source_url);
+   });
+   (Array.isArray(analysis.watchlist_candidates)?analysis.watchlist_candidates:[]).forEach(candidate=>{
+    const urls=Array.isArray(candidate.evidence_urls)?candidate.evidence_urls:[];
+    addCard('מועמד למעקב: '+(candidate.symbol_or_name||'לא צוין'),
+     (candidate.reason||'')+' · סיכון: '+(candidate.risk||'לא צוין')+' · מקורות: '+urls.length,urls[0]||null);
+   });
+   if(!analysis.available&&analysis.reason)addCard('ניתוח AI לא הופעל',
+    analysis.reason==='AI_ANALYSIS_NOT_CONFIGURED'?'לא הוגדר ספק ניתוח מאושר. הכתבות והדירוג הראשוני עדיין זמינים.':'שירות הניתוח אינו זמין כרגע: '+analysis.reason,null);
+   const articles=Array.isArray(data.articles)?data.articles:[];
+   if(articles.length){
+    const heading=document.createElement('strong');heading.textContent='כתבות שנאספו ('+articles.length+')';results.appendChild(heading);
+    articles.slice(0,20).forEach(article=>{
+     const details=[article.source,article.category,article.ageHours===null?'זמן פרסום לא ידוע':'לפני '+article.ageHours+' שעות','עדיפות ראשונית '+article.heuristicPriority].join(' · ');
+     addCard(article.headline,details,article.url);
+    });
+   }
+   if(!results.children.length)addCard('לא התקבלו אירועים מסוכמים','הכתבות זמינות אך לא נמצאו אירועים בעלי ראיות מספקות.',null);
+   status.textContent='הושלמה סריקה של '+(data.articleCount||articles.length)+' כתבות · נשלף: '+new Date(data.retrievedAt).toLocaleString('he-IL')+
+    ' · מצב: '+(analysis.available?'ניתוח AI הושלם':'איסוף כתבות בלבד')+' · רענון מומלץ: '+(data.refreshRecommendedMinutes||15)+' דקות (ידני בלבד).';
+   if(analysis.overall_caveat)addCard('הסתייגות הניתוח',analysis.overall_caveat,null);
+  }catch(error){status.textContent=error.message;}
+  finally{button.disabled=false;}
+ });
+})();
+</script>
+
 </body>
 </html>
