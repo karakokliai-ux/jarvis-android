@@ -2546,7 +2546,7 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
      (candidate.reason||'')+' · סיכון: '+(candidate.risk||'לא צוין')+' · מקורות: '+urls.length,urls[0]||null);
    });
    if(!analysis.available&&analysis.reason)addCard('ניתוח AI לא הופעל',
-    analysis.reason==='AI_ANALYSIS_NOT_CONFIGURED'?'לא הוגדר ספק ניתוח מאושר. הכתבות והדירוג הראשוני עדיין זמינים.':'שירות הניתוח אינו זמין כרגע: '+analysis.reason,null);
+    (analysis.reason==='AI_ANALYSIS_NOT_CONFIGURED'||analysis.reason==='AI_ANALYSIS_NOT_ENABLED')?'ניתוח AI כבוי עד לאישור מפורש של שימוש בספק. הכתבות והדירוג הראשוני עדיין זמינים.':'שירות הניתוח אינו זמין כרגע: '+analysis.reason,null);
    const articles=Array.isArray(data.articles)?data.articles:[];
    if(articles.length){
     const heading=document.createElement('strong');heading.textContent='כתבות שנאספו ('+articles.length+')';results.appendChild(heading);
