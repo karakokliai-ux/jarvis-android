@@ -536,7 +536,7 @@ footer{margin-top:28px;color:#6896a8}
     <div class="cc-tile"><strong>VOICE OUTPUT</strong><p>הקראה מקומית זמינה כגיבוי. קול הענן של ElevenLabs דורש מפתח API מאומת ויתרת שימוש זמינה; מזהה קול אישי אינו חובה כי קיים קול ברירת מחדל.</p></div>
     <div class="cc-tile cc-wide">
      <strong>ELEVENLABS VOICE LIBRARY</strong>
-     <p>איתור קולות בחשבון המחובר. מפתח ה-API נשאר בשרת ואינו נשלח לדפדפן.</p>
+     <p>איתור קולות בחשבון המחובר. מפתח ה-API נשאר בשרת ואינו נשלח לדפדפן. חשוב: קול הענן כבוי כברירת מחדל כדי למנוע שימוש בקרדיטים; בחירת קול מהספרייה לא תשפיע על ההקראה עד להפעלת שירות הענן באישור מפורש. בינתיים ההקראה משתמשת בקול העברי שנבחר בסעיף קולות המכשיר.</p>
      <div class="voice-tools">
       <div class="input-row"><input id="voice-search" placeholder="חפש קול לפי שם, שפה או תיאור"><button id="voice-search-btn">חפש קולות</button></div>
       <div id="voice-discovery-status" class="cc-note">לחץ כדי לטעון קולות זמינים.</div>
@@ -972,12 +972,14 @@ async function speak(text){
    await audio.play();
    return;
   }else{
-   if(response.status===402){
+   const voiceError=await response.json().catch(()=>({}));
+   if(voiceError.code==='CLOUD_TTS_DISABLED'){
+    $('voiceStatus').textContent='קול המכשיר הפעיל · קול ענן כבוי';
+   }else if(response.status===402){
     // Cloud TTS is unavailable without paid credits. Continue to the owner's
     // selected Android Hebrew voice instead of leaving GRAVIS silent.
     $('voiceStatus').textContent='קול מקומי · שירות הענן דורש קרדיטים';
-   }
-   if(response.status!==402){
+   }else{
     $('voiceStatus').textContent=(response.status===401||response.status===403)
      ?'DEVICE VOICE · API PERMISSION'
      :'DEVICE VOICE · CLOUD UNAVAILABLE';
