@@ -68,7 +68,7 @@ public class WebShellActivity extends FragmentActivity {
                     // A slightly lower pitch and measured pace give the local fallback
                     // a calmer, less bright JARVIS-style delivery. The actual voice
                     // identity still depends on the Hebrew TTS voice installed on-device.
-                    textToSpeech.setPitch(0.88f);
+                    textToSpeech.setPitch(0.72f);
                     textToSpeech.setSpeechRate(0.94f);
                     selectedTtsVoiceName = getSharedPreferences("gravis", MODE_PRIVATE)
                         .getString("tts_voice_name", "");
@@ -297,6 +297,21 @@ public class WebShellActivity extends FragmentActivity {
             float safeVolume = Math.max(0f, Math.min(1f, volume));
             String safeText = text.length() > 3000 ? text.substring(0, 3000) : text;
             runOnUiThread(() -> speakNative(safeText, safeRate, safeVolume));
+            return true;
+        }
+
+        @JavascriptInterface
+        public boolean speakTextWithVoiceSettings(String text, float rate, float volume, float pitch) {
+            if (text == null || text.trim().isEmpty() ||
+                !textToSpeechReady || textToSpeech == null ||
+                Float.isNaN(rate) || Float.isInfinite(rate) ||
+                Float.isNaN(volume) || Float.isInfinite(volume) ||
+                Float.isNaN(pitch) || Float.isInfinite(pitch)) return false;
+            float safeRate = Math.max(0.75f, Math.min(1.25f, rate));
+            float safeVolume = Math.max(0f, Math.min(1f, volume));
+            float safePitch = Math.max(0.55f, Math.min(1f, pitch));
+            String safeText = text.length() > 3000 ? text.substring(0, 3000) : text;
+            runOnUiThread(() -> speakNative(safeText, safeRate, safeVolume, safePitch));
             return true;
         }
 
@@ -562,9 +577,14 @@ public class WebShellActivity extends FragmentActivity {
     }
 
     private void speakNative(String text, float rate, float volume) {
+        speakNative(text, rate, volume, 0.72f);
+    }
+
+    private void speakNative(String text, float rate, float volume, float pitch) {
         if (textToSpeechReady && textToSpeech != null) {
             applySelectedTtsVoice();
             textToSpeech.setSpeechRate(Math.max(0.75f, Math.min(1.25f, rate)));
+            textToSpeech.setPitch(Math.max(0.55f, Math.min(1f, pitch)));
             Bundle parameters = new Bundle();
             parameters.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME,
                 Math.max(0f, Math.min(1f, volume)));
