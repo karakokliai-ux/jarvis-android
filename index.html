@@ -562,6 +562,7 @@ footer{margin-top:28px;color:#6896a8}
       <div class="voice-tools">
        <label class="voice-setting">מהירות דיבור <span id="voice-speed-value">1.00×</span><input id="gravis-voice-speed" type="range" min="0.75" max="1.25" step="0.05" value="1"></label>
        <label class="voice-setting">עוצמת קול <span id="voice-volume-value">100%</span><input id="gravis-voice-volume" type="range" min="0" max="1" step="0.05" value="1"></label>
+       <label class="voice-setting">עומק הקול <span id="voice-pitch-value">72%</span><input id="gravis-voice-pitch" type="range" min="0.55" max="1" step="0.05" value="0.72"></label>
        <div class="cc-tile cc-wide" style="margin-top:10px">
         <strong>קולות עבריים שמותקנים בטלפון</strong>
         <div class="input-row">
@@ -991,6 +992,11 @@ async function speak(text){
  }
  const rate=Math.max(0.75,Math.min(1.25,Number(localStorage.getItem('gravis_voice_speed')||1)));
  const volume=Math.max(0,Math.min(1,Number(localStorage.getItem('gravis_voice_volume')||1)));
+ const pitch=Math.max(0.55,Math.min(1,Number(localStorage.getItem('gravis_voice_pitch')||0.72)));
+ if(window.AndroidGravis && typeof window.AndroidGravis.speakTextWithVoiceSettings==='function'){
+  const nativeSpoken=window.AndroidGravis.speakTextWithVoiceSettings(spokenText.slice(0,3000),rate,volume,pitch);
+  if(nativeSpoken)return;
+ }
  if(window.AndroidGravis && typeof window.AndroidGravis.speakTextWithSettings==='function'){
   const nativeSpoken=window.AndroidGravis.speakTextWithSettings(spokenText.slice(0,3000),rate,volume);
   if(nativeSpoken)return;
@@ -2047,19 +2053,27 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
 (function(){
  const speed=document.getElementById('gravis-voice-speed');
  const volume=document.getElementById('gravis-voice-volume');
+ const pitch=document.getElementById('gravis-voice-pitch');
  const speedValue=document.getElementById('voice-speed-value');
  const volumeValue=document.getElementById('voice-volume-value');
- if(!speed||!volume)return;
+ const pitchValue=document.getElementById('voice-pitch-value');
+ if(!speed||!volume||!pitch)return;
  const savedSpeed=Math.max(.75,Math.min(1.25,Number(localStorage.getItem('gravis_voice_speed')||1)));
  const savedVolume=Math.max(0,Math.min(1,Number(localStorage.getItem('gravis_voice_volume')||1)));
- speed.value=String(savedSpeed);volume.value=String(savedVolume);
+ const savedPitch=Math.max(.55,Math.min(1,Number(localStorage.getItem('gravis_voice_pitch')||.72)));
+ speed.value=String(savedSpeed);volume.value=String(savedVolume);pitch.value=String(savedPitch);
  function update(){
-  const rate=Number(speed.value),level=Number(volume.value);
+  const rate=Number(speed.value),level=Number(volume.value),depth=Number(pitch.value);
   speedValue.textContent=rate.toFixed(2)+'×';
   volumeValue.textContent=Math.round(level*100)+'%';
-  try{localStorage.setItem('gravis_voice_speed',String(rate));localStorage.setItem('gravis_voice_volume',String(level));}catch(e){}
+  pitchValue.textContent=Math.round(depth*100)+'%';
+  try{
+   localStorage.setItem('gravis_voice_speed',String(rate));
+   localStorage.setItem('gravis_voice_volume',String(level));
+   localStorage.setItem('gravis_voice_pitch',String(depth));
+  }catch(e){}
  }
- speed.addEventListener('input',update);volume.addEventListener('input',update);update();
+ speed.addEventListener('input',update);volume.addEventListener('input',update);pitch.addEventListener('input',update);update();
  const selectedName=localStorage.getItem('gravis_voice_name');
  const selectedId=localStorage.getItem('gravis_voice_id');
  if(selectedName&&selectedId){
@@ -2361,9 +2375,12 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
  preview.addEventListener('click',()=>{
   if(!selectVoice())return;
   const sample='שלום. אני גרביס. אני מוכן לפקודה שלך. אני בודק מידע, מצליב מקורות ומציג תשובות מדויקות.';
-  const spoken=window.AndroidGravis.speakTextWithSettings
-   ?window.AndroidGravis.speakTextWithSettings(sample,0.9,1)
-   :window.AndroidGravis.speakText(sample);
+  const pitch=Math.max(0.55,Math.min(1,Number(localStorage.getItem('gravis_voice_pitch')||0.72)));
+  const spoken=window.AndroidGravis.speakTextWithVoiceSettings
+   ?window.AndroidGravis.speakTextWithVoiceSettings(sample,0.9,1,pitch)
+   :window.AndroidGravis.speakTextWithSettings
+    ?window.AndroidGravis.speakTextWithSettings(sample,0.9,1)
+    :window.AndroidGravis.speakText(sample);
   status.textContent=spoken?'משמיע דוגמה של הקול שנבחר...':'לא ניתן להשמיע את הקול במכשיר.';
  });
 })();
