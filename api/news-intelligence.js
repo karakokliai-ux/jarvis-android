@@ -46,6 +46,10 @@ function fallbackPriority(article) {
 }
 
 async function analyzeWithModel(articles) {
+  // AI news analysis can consume provider quota or paid credits. Keep it off unless explicitly enabled by the owner.
+  if (process.env.GROQ_NEWS_ANALYSIS_ENABLED !== "true") {
+    return { available: false, reason: "AI_ANALYSIS_NOT_ENABLED" };
+  }
   const apiKey = process.env.GROQ_API_KEY;
   if (!apiKey) return { available: false, reason: "AI_ANALYSIS_NOT_CONFIGURED" };
   const prompt = [
