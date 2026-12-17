@@ -73,6 +73,7 @@ button{border:1px solid rgba(0,230,255,.6);color:var(--cyan);background:rgba(0,1
 button:disabled{opacity:.5;cursor:wait}
 button:active{background:rgba(0,220,255,.3)}
 .mic{width:100%;margin-top:12px;height:48px;font:12px Orbitron,sans-serif;letter-spacing:2px;background:linear-gradient(90deg,rgba(0,100,180,.2),rgba(0,220,255,.15));box-shadow:0 0 18px rgba(0,210,255,.12)}
+.voice-quick-link{margin-top:7px;height:42px;letter-spacing:.5px;font-family:Heebo,sans-serif;background:rgba(0,225,255,.07)}
 footer{text-align:center;margin-top:20px;color:#477b8c;font:9px Orbitron,sans-serif;letter-spacing:2px}
 @media(max-width:380px){.core-wrap{height:280px}.core{width:150px;height:150px}.orbit{width:230px;height:230px}.orbit.two{width:260px;height:260px}}
 
@@ -392,6 +393,7 @@ footer{margin-top:28px;color:#6896a8}
   <button id="send">שלח</button>
  </div>
  <button class="mic" id="mic">◉ ACTIVATE VOICE</button>
+   <button class="mic voice-quick-link" id="gravis-voice-settings-jump" type="button">⚙ הגדרות קול ושפה</button>
   <button class="mic" id="clear-chat" type="button">נקה היסטוריית שיחה במכשיר זה</button>
   <p class="cc-note">היסטוריית השיחה נשמרת מקומית כברירת מחדל; סנכרון בין מכשירים זמין רק לאחר התחברות והגדרת Supabase. בקשות מחקר מעמיק ומשימות מורכבות מנותבות אוטומטית למועצת שבעת הסוכנים; אפשר גם להפעיל אותה ידנית ממסך הסוכנים.</p>
 </section>
@@ -550,8 +552,9 @@ footer{margin-top:28px;color:#6896a8}
       </div>
       <div id="voice-list" class="voice-list"></div>
       <div id="voice-selected" class="cc-note"></div>
-      <div class="voice-tools">
-       <label class="voice-setting">מהירות דיבור <span id="voice-speed-value">1.00×</span><input id="gravis-voice-speed" type="range" min="0.75" max="1.25" step="0.05" value="1"></label>
+      <div class="voice-tools" id="gravis-voice-settings-controls">
+        <strong>הגדרות קול פעילות של GRAVIS</strong>
+        <label class="voice-setting">מהירות דיבור <span id="voice-speed-value">1.00×</span><input id="gravis-voice-speed" type="range" min="0.75" max="1.25" step="0.05" value="1"></label>
        <label class="voice-setting">עוצמת קול <span id="voice-volume-value">100%</span><input id="gravis-voice-volume" type="range" min="0" max="1" step="0.05" value="1"></label>
        <label class="voice-setting">עומק הקול <span id="voice-pitch-value">72%</span><input id="gravis-voice-pitch" type="range" min="0.55" max="1" step="0.05" value="0.72"></label>
        <div class="cc-tile cc-wide" style="margin-top:10px">
@@ -1226,6 +1229,13 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
 
 <script>
 (function(){
+ const voiceJump=document.getElementById('gravis-voice-settings-jump');
+ voiceJump?.addEventListener('click',()=>{
+  const voiceTab=document.querySelector('[data-cc-tab="android"]');
+  const target=document.getElementById('gravis-voice-settings-controls');
+  if(voiceTab)voiceTab.click();
+  if(target)target.scrollIntoView({behavior:'smooth',block:'center'});
+ });
  const tabs=document.querySelectorAll('[data-cc-tab]');
  tabs.forEach(btn=>btn.addEventListener('click',()=>{
   const target=document.getElementById('cc-'+btn.dataset.ccTab);
