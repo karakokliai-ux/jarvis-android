@@ -2215,7 +2215,7 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
   if(manual)newsButton.disabled=true;
   status.textContent='GRAVIS סורק חדשות עולמיות ומאחד מקורות...';
   try{
-   const data=await fetch('/api/intelligence',{method:'GET',cache:'no-store'}).then(async response=>{
+   const data=await fetch('/api/finance?type=intelligence',{method:'GET',cache:'no-store'}).then(async response=>{
     const payload=await response.json();
     if(!response.ok)throw new Error(payload.error||'ספק החדשות אינו זמין כרגע');
     return payload;
