@@ -172,8 +172,8 @@ public class MainActivity extends Activity {
                         localTts.setVoice(selectedVoice);
                     }
                     android.content.SharedPreferences voicePrefs = getSharedPreferences("gravis", MODE_PRIVATE);
-                    float savedSpeed = Math.max(0.70f, Math.min(1.20f, voicePrefs.getFloat("voice_speed", 0.92f)));
-                    float savedPitch = Math.max(0.55f, Math.min(1.20f, voicePrefs.getFloat("voice_pitch", 0.72f)));
+                    float savedSpeed = VoiceSettings.clampSpeed(voicePrefs.getFloat("voice_speed", VoiceSettings.DEFAULT_SPEED));
+                    float savedPitch = VoiceSettings.clampPitch(voicePrefs.getFloat("voice_pitch", VoiceSettings.DEFAULT_PITCH));
                     localTts.setSpeechRate(savedSpeed);
                     localTts.setPitch(savedPitch);
                     if (greetingPending && voiceEnabled) {
@@ -233,8 +233,8 @@ public class MainActivity extends Activity {
                 int result = localTts.setVoice(selected);
                 if (result == TextToSpeech.SUCCESS) {
                     android.content.SharedPreferences prefs = getSharedPreferences("gravis", MODE_PRIVATE);
-                    float speed = Math.max(0.70f, Math.min(1.20f, prefs.getFloat("voice_speed", 0.92f)));
-                    float pitch = Math.max(0.55f, Math.min(1.20f, prefs.getFloat("voice_pitch", 0.72f)));
+                    float speed = VoiceSettings.clampSpeed(prefs.getFloat("voice_speed", VoiceSettings.DEFAULT_SPEED));
+                    float pitch = VoiceSettings.clampPitch(prefs.getFloat("voice_pitch", VoiceSettings.DEFAULT_PITCH));
                     localTts.setSpeechRate(speed);
                     localTts.setPitch(pitch);
                     prefs.edit().putString("voice_name", selected.getName()).apply();
@@ -282,8 +282,8 @@ public class MainActivity extends Activity {
         }
 
         android.content.SharedPreferences prefs = getSharedPreferences("gravis", MODE_PRIVATE);
-        float initialSpeed = Math.max(0.70f, Math.min(1.20f, prefs.getFloat("voice_speed", 0.92f)));
-        float initialPitch = Math.max(0.55f, Math.min(1.20f, prefs.getFloat("voice_pitch", 0.72f)));
+        float initialSpeed = VoiceSettings.clampSpeed(prefs.getFloat("voice_speed", VoiceSettings.DEFAULT_SPEED));
+        float initialPitch = VoiceSettings.clampPitch(prefs.getFloat("voice_pitch", VoiceSettings.DEFAULT_PITCH));
 
         LinearLayout panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
