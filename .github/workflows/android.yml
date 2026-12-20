@@ -10,6 +10,7 @@ on:
       - main
       - security/action-bound-approval
       - security/show-sms-content-before-approval
+      - gravis/native-voice-controls
 
 permissions:
   contents: write
