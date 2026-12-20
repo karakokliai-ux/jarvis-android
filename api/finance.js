@@ -1,4 +1,5 @@
 import { enforceRateLimit } from "../lib/rateLimit.js";
+import { mergeGlobalNews } from "../lib/globalNews.js";
 
 const BASE_URL = "https://finnhub.io/api/v1";
 const NEWS_CATEGORIES = new Set(["general", "forex", "crypto", "merger"]);
@@ -600,6 +601,16 @@ export default async function handler(req, res) {
 
   try {
     const type = req.query?.type || "news";
+    if (type === "intelligence") {
+      const categories = ["general", "forex", "merger", "crypto"];
+      const settled = await Promise.allSettled(categories.map(category => fetchFinnhubNews(category)));
+      const feeds = settled.map((result, index) => result.status === "fulfilled"
+        ? result.value
+        : { category: categories[index], provider: "unavailable", articles: [], error: result.reason?.code || result.reason?.message || "provider_unavailable" });
+      const intelligence = mergeGlobalNews(feeds);
+      const allFailed = feeds.every(feed => feed.error);
+      return res.status(allFailed ? 502 : intelligence.articles.length ? 200 : 503).json(intelligence);
+    }
     if (type === "tase") {
       const result = await fetchTaseMarketSnapshot(req.query?.q, req.query?.indexId, req.query?.lang || "he-IL");
       const available = Object.values(result.availability).some(Boolean);
