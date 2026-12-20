@@ -27,9 +27,6 @@
     "api/finance.js": {
       "maxDuration": 30
     },
-    "api/intelligence.js": {
-      "maxDuration": 30
-    },
     "api/tase.js": {
       "maxDuration": 20
     }
