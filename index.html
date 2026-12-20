@@ -476,8 +476,9 @@ footer{margin-top:28px;color:#6896a8}
       <div class="input-row"><input id="market-symbol" placeholder="שם חברה או סימול, למשל Apple או AAPL"><button type="button" id="market-quote">חפש חברה / בדוק מניה</button></div>
       <div class="input-row"><select id="market-history-range" aria-label="תקופת היסטוריה"><option value="1mo">חודש</option><option value="3mo">3 חודשים</option><option value="6mo">6 חודשים</option><option value="1y" selected>שנה</option><option value="2y">שנתיים</option><option value="5y">5 שנים</option></select><button type="button" id="market-history">נתח היסטוריית מחיר</button></div>
       <div class="input-row"><input id="market-compare-symbols" placeholder="השווה מניות: AAPL, MSFT, NVDA"><button type="button" id="market-compare">השווה מניות</button></div>
-      <div class="cc-actions"><button type="button" id="market-news">טען חדשות שוק</button></div>
-      <div id="global-market-status" class="cc-note">ממתין לחיבור ספק נתוני שוק.</div>
+      <div class="cc-actions"><button type="button" id="market-news">רענן מודיעין חדשות</button></div>
+      <div class="cc-note">ניטור חדשות עולמי אוטומטי כל 5 דקות כשהממשק פתוח. האיסוף נעצר כשהכרטיסייה ברקע ומתחדש בחזרה.</div>
+      <div id="global-market-status" class="cc-note">ממתין לסריקת החדשות הראשונה.</div>
       <div id="global-market-results" class="cc-list"></div>
      </div>
      <div class="cc-tile cc-wide" id="market-watchlist-panel">
@@ -2207,21 +2208,46 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
   finally{compareButton.disabled=false;}
  });
 
- newsButton.addEventListener('click',async()=>{
-  newsButton.disabled=true;status.textContent='טוען חדשות שוק ממקורות זמינים...';results.replaceChildren();
+ let intelligenceRefreshInFlight=false;
+ async function refreshGlobalIntelligence(manual=false){
+  if(intelligenceRefreshInFlight||document.hidden)return;
+  intelligenceRefreshInFlight=true;
+  if(manual)newsButton.disabled=true;
+  status.textContent='GRAVIS סורק חדשות עולמיות ומאחד מקורות...';
   try{
-   const data=await request({type:'news',category:'general'});
-   if(!Array.isArray(data.articles)||!data.articles.length){status.textContent='לא נמצאו כתבות זמינות כרגע.';return;}
+   const data=await fetch('/api/intelligence',{method:'GET',cache:'no-store'}).then(async response=>{
+    const payload=await response.json();
+    if(!response.ok)throw new Error(payload.error||'ספק החדשות אינו זמין כרגע');
+    return payload;
+   });
+   results.replaceChildren();
+   if(!Array.isArray(data.articles)||!data.articles.length){
+    status.textContent='הסריקה הסתיימה, אך לא התקבלו כתבות זמינות. '+(data.errors?.length?'חלק מהמקורות אינם זמינים.':'');
+    return;
+   }
    data.articles.forEach(article=>{
     const item=document.createElement('div');item.className='cc-item';
+    const body=document.createElement('div');body.style.display='grid';body.style.gap='4px';body.style.minWidth='0';
     const link=document.createElement('a');link.href=article.url;link.target='_blank';link.rel='noopener noreferrer';link.textContent=article.headline;
-    const meta=document.createElement('small');meta.textContent=[article.source,article.publishedAt?new Date(article.publishedAt*1000).toLocaleString('he-IL'):null].filter(Boolean).join(' · ');
-    item.append(link,meta);results.appendChild(item);
+    const meta=document.createElement('small');
+    meta.textContent=[article.source,article.feedCategory,article.publishedAt?new Date(article.publishedAt*1000).toLocaleString('he-IL'):null].filter(Boolean).join(' · ');
+    body.append(link,meta);
+    if(article.summary){const summary=document.createElement('small');summary.textContent=article.summary.slice(0,360);body.appendChild(summary);}
+    item.appendChild(body);results.appendChild(item);
    });
-   status.textContent='מקור: '+(data.provider||'לא צוין')+' · איכות: '+(data.dataQuality||'לא צוינה')+' · '+data.articles.length+' כתבות · נשלף: '+new Date(data.retrievedAt).toLocaleString('he-IL');
-  }catch(error){status.textContent=error.message;}
-  finally{newsButton.disabled=false;}
- });
+   const partial=data.errors?.length?' · מקורות שלא ענו: '+data.errors.map(item=>item.category).join(', '):'';
+   status.textContent='ניטור פעיל · '+data.articleCount+' כתבות · '+(data.categories||[]).join(', ')+' · '+(data.provider||'מקור לא צוין')+' · נשלף: '+new Date(data.retrievedAt).toLocaleString('he-IL')+partial+' · נאסף בלבד, עדיין לא נותח על ידי AI.';
+  }catch(error){
+   status.textContent='סריקת החדשות נכשלה: '+error.message+' · ניסיון נוסף בעוד 5 דקות.';
+  }finally{
+   intelligenceRefreshInFlight=false;
+   newsButton.disabled=false;
+  }
+ }
+ newsButton.addEventListener('click',()=>refreshGlobalIntelligence(true));
+ const intelligenceTimer=setInterval(()=>{if(!document.hidden)refreshGlobalIntelligence(false);},300000);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshGlobalIntelligence(false);});
+ if(!document.hidden)setTimeout(()=>refreshGlobalIntelligence(false),1200);
 })();;
 </script>
 
