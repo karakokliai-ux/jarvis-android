@@ -232,8 +232,12 @@ public class MainActivity extends Activity {
                 Voice selected = hebrewVoices.get(which);
                 int result = localTts.setVoice(selected);
                 if (result == TextToSpeech.SUCCESS) {
-                    getSharedPreferences("gravis", MODE_PRIVATE).edit()
-                        .putString("voice_name", selected.getName()).apply();
+                    android.content.SharedPreferences prefs = getSharedPreferences("gravis", MODE_PRIVATE);
+                    float speed = Math.max(0.70f, Math.min(1.20f, prefs.getFloat("voice_speed", 0.92f)));
+                    float pitch = Math.max(0.55f, Math.min(1.20f, prefs.getFloat("voice_pitch", 0.72f)));
+                    localTts.setSpeechRate(speed);
+                    localTts.setPitch(pitch);
+                    prefs.edit().putString("voice_name", selected.getName()).apply();
                     speakAnswer("שלום. זה הקול שבחרת עבור GRAVIS. איך אוכל לעזור לך היום?");
                     Toast.makeText(this, "הקול נשמר במכשיר", Toast.LENGTH_SHORT).show();
                 } else {
