@@ -361,6 +361,94 @@ footer{margin-top:28px;color:#6896a8}
  .panel.chat{padding:10px}
 }
 
+
+/* CLASSIC GRAVIS VISUAL RESTORE — presentation only; no HTML or JS behavior changes */
+:root{
+  --panel:rgba(4,24,43,.72);
+  --line:rgba(0,225,255,.25);
+}
+body{
+  background:radial-gradient(ellipse at 50% 42%,color-mix(in srgb,var(--cyan) 12%,#07304b) 0%,color-mix(in srgb,var(--blue) 12%,#061526) 35%,#020711 78%);
+}
+body::before{
+  background-image:linear-gradient(color-mix(in srgb,var(--cyan) 13%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--cyan) 13%,transparent) 1px,transparent 1px);
+}
+.core{
+  width:174px;height:174px;
+  box-shadow:0 0 22px var(--cyan),0 0 65px color-mix(in srgb,var(--cyan) 65%,transparent),inset 0 0 28px var(--cyan);
+}
+.core-inner{width:80px;height:80px}
+.core-wrap{height:310px;min-height:0;margin:0}
+.orbit{width:265px;height:265px}
+.orbit.two{width:300px;height:300px}
+.center-label{bottom:13px;font-size:11px;letter-spacing:3px}
+.app{display:flex;flex-direction:column}
+.app>header{order:0}
+.app>.clock{order:1}
+.app>.core-wrap{order:2}
+.app>.command-center{order:3;margin:18px 0;gap:12px}
+.app>.metrics{order:4}
+.app>section.panel:not(.chat){order:5}
+.app>section.panel.chat{order:6;margin-top:15px}
+.app>footer{order:7}
+.panel{
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:12px;
+  padding:14px;
+  box-shadow:0 0 22px rgba(0,180,255,.07);
+  backdrop-filter:blur(10px);
+}
+.panel-title{font:10px Orbitron,sans-serif;color:#64cfe3;letter-spacing:2px;margin-bottom:13px}
+.command-center>.panel{padding:14px}
+.cc-nav{display:flex;flex-wrap:nowrap;gap:8px;overflow-x:auto;padding:2px 0 8px}
+.cc-nav button{white-space:nowrap;min-height:40px;padding:0 15px;font-size:12px;border-radius:8px}
+.cc-nav button.active{background:rgba(0,225,255,.28);box-shadow:0 0 16px rgba(0,225,255,.2)}
+.cc-view{display:none;visibility:visible;opacity:1;margin-top:0}
+.cc-view.active{display:block}
+.cc-grid{gap:10px}
+.cc-tile,.market-card{
+  background:rgba(0,150,220,.07);
+  border:1px solid rgba(0,210,255,.17);
+  border-radius:10px;
+  padding:12px;
+  box-shadow:none;
+}
+.cc-tile strong{font:11px Orbitron,sans-serif;letter-spacing:1px}
+.cc-tile p{font-size:12px;line-height:1.6}
+.messages{height:220px;min-height:0;padding:4px 0 12px;background:transparent;border:0;border-radius:0}
+.message{max-width:88%;padding:9px 12px;border-radius:10px;font-size:13px}
+input,textarea{border-radius:8px;background:rgba(0,10,25,.8);border-color:var(--line)}
+button{border-radius:8px;transition:none}
+button:hover{filter:none;box-shadow:none}
+button:active{transform:none;background:rgba(0,220,255,.3)}
+.mic{height:48px;border-radius:8px;letter-spacing:2px}
+.gravis-layout-toggle{border-radius:8px}
+@media(max-width:600px){
+  .app{padding: max(12px,env(safe-area-inset-top)) 12px calc(18px + env(safe-area-inset-bottom))}
+  .core-wrap{height:230px;min-height:210px;overflow:hidden}
+  .core{width:132px;height:132px}
+  .core-inner{width:66px;height:66px;font-size:19px}
+  .core::before{inset:-12px}.core::after{inset:-22px}
+  .orbit{width:205px;height:205px}.orbit.two{width:230px;height:230px}
+  .center-label{bottom:7px;font-size:9px;letter-spacing:2px}
+  .command-center{margin:18px 0;gap:12px}
+  .command-center>.panel{padding:13px}
+  .command-center .cc-nav{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:8px;margin:0;padding:2px 0 8px}
+  .command-center .cc-nav button{flex:0 0 auto;min-width:max-content;min-height:40px;padding:0 11px;font-size:11px}
+  .command-center .cc-view{margin-top:0}
+  .command-center .cc-view .cc-tile{padding:12px}
+  .messages{height:220px;min-height:150px;padding:4px 0 12px}
+  .panel{padding:13px;border-radius:12px}
+  .cc-grid{grid-template-columns:1fr}
+  .cc-wide{grid-column:auto}
+}
+@media(max-width:380px){
+  .core-wrap{height:280px}
+  .core{width:150px;height:150px}
+  .orbit{width:230px;height:230px}.orbit.two{width:260px;height:260px}
+}
+
 </style>
 </head>
 
