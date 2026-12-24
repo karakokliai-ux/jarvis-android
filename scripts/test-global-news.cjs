@@ -7,6 +7,12 @@ async function main() {
   const moduleUrl = "data:text/javascript;base64," + Buffer.from(source).toString("base64");
   const { mergeGlobalNews } = await import(moduleUrl);
 
+  const ui = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+  assert.match(ui, /id="market-news-ai"/, "The news dashboard must expose an explicit AI-analysis control");
+  assert.match(ui, /window\.confirm\(/, "AI analysis must require per-request user confirmation");
+  assert.match(ui, /fetch\(\x27\/api\/chat\x27/, "AI analysis must use the existing server-side chat endpoint");
+  assert.match(ui, /ניתוח AI מופעל רק בלחיצה ובאישור בכל פעם/, "The UI must disclose that AI analysis is opt-in");
+
   const result = mergeGlobalNews([
     {
       category: "general",
