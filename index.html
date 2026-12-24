@@ -372,10 +372,12 @@ body.gravis-layout-mode .gravis-resize{display:block}
       <div class="input-row"><input id="market-symbol" placeholder="שם חברה או סימול, למשל Apple או AAPL"><button type="button" id="market-quote">חפש חברה / בדוק מניה</button></div>
       <div class="input-row"><select id="market-history-range" aria-label="תקופת היסטוריה"><option value="1mo">חודש</option><option value="3mo">3 חודשים</option><option value="6mo">6 חודשים</option><option value="1y" selected>שנה</option><option value="2y">שנתיים</option><option value="5y">5 שנים</option></select><button type="button" id="market-history">נתח היסטוריית מחיר</button></div>
       <div class="input-row"><input id="market-compare-symbols" placeholder="השווה מניות: AAPL, MSFT, NVDA"><button type="button" id="market-compare">השווה מניות</button></div>
-      <div class="cc-actions"><button type="button" id="market-news">רענן מודיעין חדשות</button></div>
+      <div class="cc-actions"><button type="button" id="market-news">רענן מודיעין חדשות</button><button type="button" id="market-news-ai">נתח חדשות באמצעות AI</button></div>
       <div class="cc-note">ניטור חדשות עולמי אוטומטי כל 5 דקות כשהממשק פתוח. האיסוף נעצר כשהכרטיסייה ברקע ומתחדש בחזרה.</div>
+      <div class="cc-note">ניתוח AI מופעל רק בלחיצה ובאישור בכל פעם; הוא עשוי לצרוך מכסת API או להיות כרוך בחיוב לפי חשבון Groq.</div>
       <div id="global-market-status" class="cc-note">ממתין לסריקת החדשות הראשונה.</div>
       <div id="global-market-results" class="cc-list"></div>
+      <div id="global-market-analysis" class="cc-list"></div>
      </div>
      <div class="cc-tile cc-wide" id="market-watchlist-panel">
       <strong>US EQUITIES // UNIVERSAL WATCHLIST</strong>
@@ -1983,12 +1985,14 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
 (function(){
  const quoteButton=document.getElementById('market-quote');
  const newsButton=document.getElementById('market-news');
+ const analysisButton=document.getElementById('market-news-ai');
+ const analysisResults=document.getElementById('global-market-analysis');
  const historyButton=document.getElementById('market-history');
  const historyRange=document.getElementById('market-history-range');
  const symbolInput=document.getElementById('market-symbol');
  const status=document.getElementById('global-market-status');
  const results=document.getElementById('global-market-results');
- if(!quoteButton||!newsButton||!status||!results)return;
+ if(!quoteButton||!newsButton||!analysisButton||!analysisResults||!status||!results)return;
 
  async function request(params){
   const response=await fetch('/api/finance?'+new URLSearchParams(params).toString(),{method:'GET',cache:'no-store'});
@@ -2105,6 +2109,7 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
  });
 
  let intelligenceRefreshInFlight=false;
+ let latestGlobalIntelligence=null;
  async function refreshGlobalIntelligence(manual=false){
   if(intelligenceRefreshInFlight||document.hidden)return;
   intelligenceRefreshInFlight=true;
@@ -2116,6 +2121,7 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
     if(!response.ok)throw new Error(payload.error||'ספק החדשות אינו זמין כרגע');
     return payload;
    });
+   latestGlobalIntelligence=data;
    results.replaceChildren();
    if(!Array.isArray(data.articles)||!data.articles.length){
     status.textContent='הסריקה הסתיימה, אך לא התקבלו כתבות זמינות. '+(data.errors?.length?'חלק מהמקורות אינם זמינים.':'');
@@ -2141,6 +2147,46 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
   }
  }
  newsButton.addEventListener('click',()=>refreshGlobalIntelligence(true));
+ analysisButton.addEventListener('click',async()=>{
+  const articles=latestGlobalIntelligence?.articles;
+  if(!Array.isArray(articles)||!articles.length){status.textContent='אין עדיין כתבות לניתוח. המתן לסריקה הראשונה או רענן את החדשות.';return;}
+  const approved=window.confirm('ניתוח AI ישלח כותרות, תקצירים וקישורים ציבוריים ל-Groq. הפעולה עשויה לצרוך מכסת API או להיות כרוכה בחיוב לפי תנאי החשבון. להמשיך?');
+  if(!approved)return;
+  analysisButton.disabled=true;
+  analysisResults.replaceChildren();
+  status.textContent='מכין ניתוח AI של החדשות הציבוריות...';
+  try{
+   const byCategory=new Map();
+   for(const article of articles){
+    const category=String(article.feedCategory||article.category||'general');
+    const group=byCategory.get(category)||[];
+    if(group.length<3){group.push(article);byCategory.set(category,group);}
+   }
+   const selected=[...byCategory.values()].flat().sort((a,b)=>(b.publishedAt||0)-(a.publishedAt||0)).slice(0,12);
+   const evidence=selected.map((article,index)=>({
+    number:index+1,
+    headline:String(article.headline||'').slice(0,240),
+    source:String(article.source||'').slice(0,80),
+    category:String(article.feedCategory||article.category||'').slice(0,40),
+    publishedAt:article.publishedAt?new Date(article.publishedAt*1000).toISOString():null,
+    summary:String(article.summary||'').slice(0,120),
+    url:String(article.url||'').slice(0,300)
+   }));
+   const prompt='נתח את החדשות העולמיות האחרונות בשוק ההון על בסיס הכותרות והמקורות הציבוריים המצורפים. התייחס אליהן כרמזים לא מאומתים: חפש ואמת אירועים מהותיים באמצעות browser_search לפני מסקנות. הצג בעברית: (1) אירועים מאומתים ומה השתנה, (2) השפעה אפשרית על סקטורים וחברות ציבוריות, (3) מניות למעקב בלבד ולא הוראת קנייה, (4) סיכונים ותרחיש נגדי, (5) מה עדיין חסר לאימות. הפרד עובדה, הערכה והשערה; ציין תאריכים ומקורות רק אם אומתו בחיפוש. אל תמציא מחירים, תשואות או קישורים ואל תמליץ על עסקה על סמך כותרת בלבד.\n\nכתבות שנאספו כעת:\n'+JSON.stringify(evidence);
+   const response=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:[{role:'user',content:prompt}]})});
+   const payload=await response.json();
+   if(!response.ok)throw new Error(payload.error||'שירות הניתוח אינו זמין כרגע');
+   const answer=payload?.choices?.[0]?.message?.content;
+   if(typeof answer!=='string'||!answer.trim())throw new Error('לא התקבלה תשובת ניתוח תקינה');
+   const card=document.createElement('div');card.className='cc-tile cc-wide';
+   const heading=document.createElement('strong');heading.textContent='GRAVIS // ניתוח AI של חדשות השוק';
+   const body=document.createElement('p');body.style.whiteSpace='pre-wrap';body.textContent=answer.trim();
+   const meta=document.createElement('small');meta.textContent='נבדק: '+new Date().toLocaleString('he-IL')+' · מודל: '+(payload.gravis_routing?.model||'Groq')+' · בדיקת עקביות: '+(payload.gravis_review?.status||'לא זמינה')+' · ניתוח לפי דרישה בלבד.';
+   card.append(heading,body,meta);analysisResults.appendChild(card);
+   status.textContent='ניתוח החדשות הושלם. בדיקת העקביות האוטומטית אינה אימות עצמאי; בדוק את המקורות לפני החלטת השקעה.';
+  }catch(error){status.textContent='ניתוח AI נכשל: '+error.message;}
+  finally{analysisButton.disabled=false;}
+ });
  const intelligenceTimer=setInterval(()=>{if(!document.hidden)refreshGlobalIntelligence(false);},300000);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshGlobalIntelligence(false);});
  if(!document.hidden)setTimeout(()=>refreshGlobalIntelligence(false),1200);
