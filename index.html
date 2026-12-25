@@ -849,6 +849,12 @@ async function speak(text){
   const voiceId=localStorage.getItem('gravis_voice_id')||'';
   const rate=Math.max(0.75,Math.min(1.25,Number(localStorage.getItem('gravis_voice_speed')||1)));
   const volume=Math.max(0,Math.min(1,Number(localStorage.getItem('gravis_voice_volume')||1)));
+  // Prefer the selected device voice in the Android shell; avoid cloud TTS credits.
+  if(window.AndroidGravis && typeof window.AndroidGravis.speakTextWithVoiceSettings==='function'){
+   const pitch=Math.max(0.55,Math.min(1,Number(localStorage.getItem('gravis_voice_pitch')||0.72)));
+   const spoken=window.AndroidGravis.speakTextWithVoiceSettings(spokenText.slice(0,3000),rate,volume,pitch);
+   if(spoken){$('voiceStatus').textContent='קול מקומי · Android';return;}
+  }
   const response=await fetch('/api/tts',{
    method:'POST',
    headers:{'Content-Type':'application/json'},
