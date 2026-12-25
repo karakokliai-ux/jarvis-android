@@ -1,6 +1,8 @@
 import { enforceRateLimit } from "../lib/rateLimit.js";
+import { handleVoiceDiscovery } from "../lib/voiceDiscovery.js";
 
 export default async function handler(req, res) {
+  if (req.query?.mode === "voices") return handleVoiceDiscovery(req, res);
   res.setHeader("Cache-Control", "no-store");
   const apiKey = process.env.ELEVENLABS_API_KEY;
   if (!apiKey) return res.status(503).json({ error: "ElevenLabs API key is not configured" });

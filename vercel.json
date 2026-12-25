@@ -15,9 +15,6 @@
     "api/market.js": {
       "maxDuration": 20
     },
-    "api/voices.js": {
-      "maxDuration": 20
-    },
     "api/auth.js": {
       "maxDuration": 20
     },
@@ -29,6 +26,15 @@
     },
     "api/tase.js": {
       "maxDuration": 20
+    },
+    "api/news-intelligence.js": {
+      "maxDuration": 40
     }
-  }
+  },
+  "rewrites": [
+    {
+      "source": "/api/voices",
+      "destination": "/api/voice-library?mode=voices"
+    }
+  ]
 }
