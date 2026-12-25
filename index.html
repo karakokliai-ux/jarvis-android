@@ -73,6 +73,7 @@ button{border:1px solid rgba(0,230,255,.6);color:var(--cyan);background:rgba(0,1
 button:disabled{opacity:.5;cursor:wait}
 button:active{background:rgba(0,220,255,.3)}
 .mic{width:100%;margin-top:12px;height:48px;font:12px Orbitron,sans-serif;letter-spacing:2px;background:linear-gradient(90deg,rgba(0,100,180,.2),rgba(0,220,255,.15));box-shadow:0 0 18px rgba(0,210,255,.12)}
+.voice-quick-link{margin-top:7px;height:42px;letter-spacing:.5px;font-family:Heebo,sans-serif;background:rgba(0,225,255,.07)}
 footer{text-align:center;margin-top:20px;color:#477b8c;font:9px Orbitron,sans-serif;letter-spacing:2px}
 @media(max-width:380px){.core-wrap{height:280px}.core{width:150px;height:150px}.orbit{width:230px;height:230px}.orbit.two{width:260px;height:260px}}
 
@@ -257,110 +258,6 @@ body.gravis-layout-mode .gravis-resize{display:block}
 @media(max-width:420px){.theme-palette{grid-template-columns:repeat(2,minmax(0,1fr))}.header-actions{gap:6px}.theme-open{font-size:10px;padding:6px 8px}}
 
 
-/* GRAVIS // HOLOGRAPHIC COMMAND INTERFACE — default visual redesign */
-:root{
- --bg:#020711;--panel:rgba(5,20,38,.86);--line:color-mix(in srgb,var(--cyan) 36%,transparent);
- --accent-glow:color-mix(in srgb,var(--cyan) 48%,transparent);
-}
-body{
- background:
-  radial-gradient(ellipse at 50% 28%,color-mix(in srgb,var(--cyan) 13%,transparent),transparent 36%),
-  radial-gradient(ellipse at 12% 80%,rgba(0,75,155,.18),transparent 38%),
-  linear-gradient(145deg,#020711 0%,#061426 48%,#020711 100%);
-}
-body::before{opacity:.24;background-size:28px 28px;mask-image:radial-gradient(ellipse at center,black 0%,transparent 82%)}
-.scanlines{opacity:.045}
-.app{width:min(100%,1120px);padding:22px clamp(14px,3.5vw,42px) 42px}
-header{padding:10px 0 18px;border-bottom:1px solid color-mix(in srgb,var(--cyan) 32%,transparent);box-shadow:0 12px 34px -28px var(--cyan)}
-.brand{font-size:28px;letter-spacing:6px;text-shadow:0 0 24px var(--cyan)}
-.brand small{font-size:9px;letter-spacing:4px}
-.status{padding:8px 12px;border:1px solid rgba(65,255,190,.2);border-radius:30px;background:rgba(30,255,170,.045)}
-.clock{margin-top:18px;font-size:11px;letter-spacing:4px;color:#9bd7e5}
-.core-wrap{height:390px;margin:2px 0 12px;perspective:900px;isolation:isolate}
-.core-wrap::before{content:"";position:absolute;width:min(78vw,520px);height:min(78vw,520px);border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--cyan) 11%,transparent),transparent 66%);filter:blur(8px);z-index:-1}
-.core{width:204px;height:204px;background:radial-gradient(circle at 50% 48%,#efffff 0 2%,color-mix(in srgb,var(--cyan) 90%,white) 4%,#12bde0 11%,#07517d 25%,#061d39 47%,#020b19 69%);box-shadow:0 0 18px var(--cyan),0 0 52px var(--accent-glow),0 0 120px color-mix(in srgb,var(--blue) 32%,transparent),inset 0 0 36px var(--cyan);animation:pulse 4.2s ease-in-out infinite}
-.core::before{inset:-24px;border-width:1px;border-top:2px solid var(--cyan);border-bottom:2px solid var(--blue);box-shadow:0 0 20px var(--accent-glow)}
-.core::after{inset:-46px;border:1px dashed color-mix(in srgb,var(--cyan) 76%,transparent);box-shadow:0 0 25px color-mix(in srgb,var(--blue) 25%,transparent)}
-.core-inner{width:96px;height:96px;font-size:27px;letter-spacing:2px;background:radial-gradient(circle,rgba(255,255,255,.15),transparent 72%);box-shadow:0 0 32px var(--cyan),inset 0 0 24px var(--cyan)}
-.orbit{width:320px;height:320px;border-color:color-mix(in srgb,var(--cyan) 48%,transparent);box-shadow:0 0 28px color-mix(in srgb,var(--cyan) 16%,transparent)}
-.orbit.two{width:360px;height:360px;border-color:color-mix(in srgb,var(--blue) 55%,transparent)}
-.center-label{bottom:4px;font-size:10px;letter-spacing:4px}
-.command-center{gap:16px;margin:14px 0}
-.panel{border-radius:16px;padding:18px;background:linear-gradient(145deg,rgba(8,31,53,.91),rgba(3,13,27,.88));border-color:color-mix(in srgb,var(--cyan) 29%,transparent);box-shadow:0 12px 40px rgba(0,0,0,.22),inset 0 1px 0 rgba(190,245,255,.055),0 0 28px -20px var(--cyan);backdrop-filter:blur(16px)}
-.panel-title{font-size:10px;letter-spacing:2.5px;color:color-mix(in srgb,var(--cyan) 78%,white)}
-.cc-nav{gap:7px;padding:5px 0 12px}
-.cc-nav button{border-radius:10px;min-height:43px;background:rgba(0,140,200,.075);border-color:rgba(0,210,255,.18);transition:background .2s,border-color .2s,box-shadow .2s}
-.cc-nav button.active{background:linear-gradient(120deg,color-mix(in srgb,var(--cyan) 22%,transparent),rgba(0,90,180,.18));border-color:var(--cyan);box-shadow:inset 0 0 18px color-mix(in srgb,var(--cyan) 9%,transparent),0 0 18px -8px var(--cyan)}
-.cc-tile,.market-card{border-radius:13px;padding:15px;background:linear-gradient(145deg,rgba(0,165,220,.09),rgba(0,40,80,.12));border-color:rgba(0,215,255,.2);box-shadow:inset 0 1px 0 rgba(200,250,255,.045)}
-.cc-tile strong{font-size:10px;letter-spacing:1.5px}
-.cc-tile p{font-size:13px;line-height:1.7}
-.chat{margin-top:16px}
-.messages{height:clamp(220px,34vh,390px);padding:12px;background:rgba(0,8,20,.36);border:1px solid rgba(0,210,255,.12);border-radius:12px}
-.message{font-size:14px;border-radius:13px;padding:11px 14px}
-.message.ai{background:linear-gradient(120deg,rgba(0,185,225,.13),rgba(0,80,135,.1));border-color:rgba(0,225,255,.24)}
-.message.user{background:linear-gradient(120deg,rgba(0,90,180,.28),rgba(0,50,100,.2));border-color:rgba(0,150,255,.3)}
-input,textarea{border-radius:11px;background:rgba(0,8,20,.72);border-color:rgba(0,215,255,.25)}
-button{border-radius:10px;transition:filter .18s,box-shadow .18s,transform .18s}
-button:hover{filter:brightness(1.2);box-shadow:0 0 17px -7px var(--cyan)}
-button:active{transform:translateY(1px)}
-.mic{height:52px;border-radius:12px;letter-spacing:3px;background:linear-gradient(100deg,rgba(0,95,170,.2),color-mix(in srgb,var(--cyan) 15%,transparent),rgba(0,95,170,.2));border-color:color-mix(in srgb,var(--cyan) 48%,transparent)}
-.theme-open{border-radius:10px}
-footer{margin-top:28px;color:#6896a8}
-@media(max-width:600px){
- .app{padding-left:13px;padding-right:13px}
- header{padding-bottom:13px}
- .brand{font-size:20px;letter-spacing:3px}
- .core-wrap{height:270px;min-height:250px;margin-top:4px}
- .core{width:154px;height:154px}
- .core-inner{width:76px;height:76px;font-size:22px}
- .core::before{inset:-18px}.core::after{inset:-32px}
- .orbit{width:245px;height:245px}.orbit.two{width:275px;height:275px}
- .center-label{bottom:5px;font-size:9px;letter-spacing:2.5px}
- .panel{padding:13px;border-radius:14px}
- .cc-nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
- .cc-nav button{min-height:44px;border-radius:10px}
- .messages{height:min(40svh,340px);min-height:190px;padding:9px}
- .cc-tile{padding:13px}
-}
-@media(max-width:360px){
- .core-wrap{height:235px;min-height:225px}
- .core{width:136px;height:136px}
- .orbit{width:215px;height:215px}.orbit.two{width:240px;height:240px}
-}
-@media(prefers-reduced-motion:reduce){
- .core,.core::before,.core::after{animation:none!important}
- *{scroll-behavior:auto!important;transition:none!important}
-}
-
-
-/* GRAVIS compact workspace: one module at a time, no endless page */
-.command-center{margin:10px 0 18px;gap:8px}
-.command-center>.panel{padding:10px}
-.command-center .cc-view{display:none;visibility:visible;opacity:1;margin-top:10px;scroll-margin-top:12px}
-.command-center .cc-view.active{display:block}
-.command-center .cc-nav{display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;overscroll-behavior-x:contain;padding:5px 1px 8px;scrollbar-width:thin}
-.command-center .cc-nav button{flex:0 0 auto;min-width:max-content;min-height:36px;padding:7px 11px;font-size:11px}
-.command-center .cc-nav button.active{outline:1px solid var(--cyan);background:rgba(0,225,255,.24)}
-.command-center .cc-view .cc-grid{gap:8px}
-.command-center .cc-view .cc-tile{padding:10px}
-.command-center .cc-view .cc-note{margin-top:7px}
-.panel.chat{margin:8px 0 12px;scroll-margin-top:10px}
-.core-wrap{height:clamp(170px,25vh,260px);margin:0}
-.core{width:clamp(112px,25vw,164px);height:clamp(112px,25vw,164px)}
-.core-inner{width:64px;height:64px}
-.clock{margin-top:9px}
-.voice-list{max-height:38vh;overflow:auto}
-@media(max-width:600px){
- .command-center .cc-nav{margin:0 -2px}
- .command-center .cc-nav button{font-size:10px;padding:7px 9px;min-height:38px}
- .command-center .cc-view{margin-top:8px}
- .core-wrap{height:190px;min-height:180px}
- .core{width:118px;height:118px}
- .orbit{width:185px;height:185px}.orbit.two{width:205px;height:205px}
- .messages{height:min(30svh,250px);min-height:150px}
- .panel.chat{padding:10px}
-}
-
 </style>
 </head>
 
@@ -392,6 +289,7 @@ footer{margin-top:28px;color:#6896a8}
   <button id="send">שלח</button>
  </div>
  <button class="mic" id="mic">◉ ACTIVATE VOICE</button>
+   <button class="mic voice-quick-link" id="gravis-voice-settings-jump" type="button">⚙ הגדרות קול ושפה</button>
   <button class="mic" id="clear-chat" type="button">נקה היסטוריית שיחה במכשיר זה</button>
   <p class="cc-note">היסטוריית השיחה נשמרת מקומית כברירת מחדל; סנכרון בין מכשירים זמין רק לאחר התחברות והגדרת Supabase. בקשות מחקר מעמיק ומשימות מורכבות מנותבות אוטומטית למועצת שבעת הסוכנים; אפשר גם להפעיל אותה ידנית ממסך הסוכנים.</p>
 </section>
@@ -474,9 +372,12 @@ footer{margin-top:28px;color:#6896a8}
       <div class="input-row"><input id="market-symbol" placeholder="שם חברה או סימול, למשל Apple או AAPL"><button type="button" id="market-quote">חפש חברה / בדוק מניה</button></div>
       <div class="input-row"><select id="market-history-range" aria-label="תקופת היסטוריה"><option value="1mo">חודש</option><option value="3mo">3 חודשים</option><option value="6mo">6 חודשים</option><option value="1y" selected>שנה</option><option value="2y">שנתיים</option><option value="5y">5 שנים</option></select><button type="button" id="market-history">נתח היסטוריית מחיר</button></div>
       <div class="input-row"><input id="market-compare-symbols" placeholder="השווה מניות: AAPL, MSFT, NVDA"><button type="button" id="market-compare">השווה מניות</button></div>
-      <div class="cc-actions"><button type="button" id="market-news">טען חדשות שוק</button></div>
-      <div id="global-market-status" class="cc-note">ממתין לחיבור ספק נתוני שוק.</div>
+      <div class="cc-actions"><button type="button" id="market-news">רענן מודיעין חדשות</button><button type="button" id="market-news-ai">נתח חדשות באמצעות AI</button></div>
+      <div class="cc-note">ניטור חדשות עולמי אוטומטי כל 5 דקות כשהממשק פתוח. האיסוף נעצר כשהכרטיסייה ברקע ומתחדש בחזרה.</div>
+      <div class="cc-note">ניתוח AI מופעל רק בלחיצה ובאישור בכל פעם; הוא עשוי לצרוך מכסת API או להיות כרוך בחיוב לפי חשבון Groq.</div>
+      <div id="global-market-status" class="cc-note">ממתין לסריקת החדשות הראשונה.</div>
       <div id="global-market-results" class="cc-list"></div>
+      <div id="global-market-analysis" class="cc-list"></div>
      </div>
      <div class="cc-tile cc-wide" id="market-watchlist-panel">
       <strong>US EQUITIES // UNIVERSAL WATCHLIST</strong>
@@ -550,8 +451,9 @@ footer{margin-top:28px;color:#6896a8}
       </div>
       <div id="voice-list" class="voice-list"></div>
       <div id="voice-selected" class="cc-note"></div>
-      <div class="voice-tools">
-       <label class="voice-setting">מהירות דיבור <span id="voice-speed-value">1.00×</span><input id="gravis-voice-speed" type="range" min="0.75" max="1.25" step="0.05" value="1"></label>
+      <div class="voice-tools" id="gravis-voice-settings-controls">
+        <strong>הגדרות קול פעילות של GRAVIS</strong>
+        <label class="voice-setting">מהירות דיבור <span id="voice-speed-value">1.00×</span><input id="gravis-voice-speed" type="range" min="0.75" max="1.25" step="0.05" value="1"></label>
        <label class="voice-setting">עוצמת קול <span id="voice-volume-value">100%</span><input id="gravis-voice-volume" type="range" min="0" max="1" step="0.05" value="1"></label>
        <label class="voice-setting">עומק הקול <span id="voice-pitch-value">72%</span><input id="gravis-voice-pitch" type="range" min="0.55" max="1" step="0.05" value="0.72"></label>
        <div class="cc-tile cc-wide" style="margin-top:10px">
@@ -947,6 +849,12 @@ async function speak(text){
   const voiceId=localStorage.getItem('gravis_voice_id')||'';
   const rate=Math.max(0.75,Math.min(1.25,Number(localStorage.getItem('gravis_voice_speed')||1)));
   const volume=Math.max(0,Math.min(1,Number(localStorage.getItem('gravis_voice_volume')||1)));
+  // Prefer the selected device voice in the Android shell; avoid cloud TTS credits.
+  if(window.AndroidGravis && typeof window.AndroidGravis.speakTextWithVoiceSettings==='function'){
+   const pitch=Math.max(0.55,Math.min(1,Number(localStorage.getItem('gravis_voice_pitch')||0.72)));
+   const spoken=window.AndroidGravis.speakTextWithVoiceSettings(spokenText.slice(0,3000),rate,volume,pitch);
+   if(spoken){$('voiceStatus').textContent='קול מקומי · Android';return;}
+  }
   const response=await fetch('/api/tts',{
    method:'POST',
    headers:{'Content-Type':'application/json'},
@@ -1226,6 +1134,13 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
 
 <script>
 (function(){
+ const voiceJump=document.getElementById('gravis-voice-settings-jump');
+ voiceJump?.addEventListener('click',()=>{
+  const voiceTab=document.querySelector('[data-cc-tab="android"]');
+  const target=document.getElementById('gravis-voice-settings-controls');
+  if(voiceTab)voiceTab.click();
+  if(target)target.scrollIntoView({behavior:'smooth',block:'center'});
+ });
  const tabs=document.querySelectorAll('[data-cc-tab]');
  tabs.forEach(btn=>btn.addEventListener('click',()=>{
   const target=document.getElementById('cc-'+btn.dataset.ccTab);
@@ -2076,12 +1991,14 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
 (function(){
  const quoteButton=document.getElementById('market-quote');
  const newsButton=document.getElementById('market-news');
+ const analysisButton=document.getElementById('market-news-ai');
+ const analysisResults=document.getElementById('global-market-analysis');
  const historyButton=document.getElementById('market-history');
  const historyRange=document.getElementById('market-history-range');
  const symbolInput=document.getElementById('market-symbol');
  const status=document.getElementById('global-market-status');
  const results=document.getElementById('global-market-results');
- if(!quoteButton||!newsButton||!status||!results)return;
+ if(!quoteButton||!newsButton||!analysisButton||!analysisResults||!status||!results)return;
 
  async function request(params){
   const response=await fetch('/api/finance?'+new URLSearchParams(params).toString(),{method:'GET',cache:'no-store'});
@@ -2197,21 +2114,88 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
   finally{compareButton.disabled=false;}
  });
 
- newsButton.addEventListener('click',async()=>{
-  newsButton.disabled=true;status.textContent='טוען חדשות שוק ממקורות זמינים...';results.replaceChildren();
+ let intelligenceRefreshInFlight=false;
+ let latestGlobalIntelligence=null;
+ async function refreshGlobalIntelligence(manual=false){
+  if(intelligenceRefreshInFlight||document.hidden)return;
+  intelligenceRefreshInFlight=true;
+  if(manual)newsButton.disabled=true;
+  status.textContent='GRAVIS סורק חדשות עולמיות ומאחד מקורות...';
   try{
-   const data=await request({type:'news',category:'general'});
-   if(!Array.isArray(data.articles)||!data.articles.length){status.textContent='לא נמצאו כתבות זמינות כרגע.';return;}
+   const data=await fetch('/api/finance?type=intelligence',{method:'GET',cache:'no-store'}).then(async response=>{
+    const payload=await response.json();
+    if(!response.ok)throw new Error(payload.error||'ספק החדשות אינו זמין כרגע');
+    return payload;
+   });
+   latestGlobalIntelligence=data;
+   results.replaceChildren();
+   if(!Array.isArray(data.articles)||!data.articles.length){
+    status.textContent='הסריקה הסתיימה, אך לא התקבלו כתבות זמינות. '+(data.errors?.length?'חלק מהמקורות אינם זמינים.':'');
+    return;
+   }
    data.articles.forEach(article=>{
     const item=document.createElement('div');item.className='cc-item';
+    const body=document.createElement('div');body.style.display='grid';body.style.gap='4px';body.style.minWidth='0';
     const link=document.createElement('a');link.href=article.url;link.target='_blank';link.rel='noopener noreferrer';link.textContent=article.headline;
-    const meta=document.createElement('small');meta.textContent=[article.source,article.publishedAt?new Date(article.publishedAt*1000).toLocaleString('he-IL'):null].filter(Boolean).join(' · ');
-    item.append(link,meta);results.appendChild(item);
+    const meta=document.createElement('small');
+    meta.textContent=[article.source,article.feedCategory,article.publishedAt?new Date(article.publishedAt*1000).toLocaleString('he-IL'):null].filter(Boolean).join(' · ');
+    body.append(link,meta);
+    if(article.summary){const summary=document.createElement('small');summary.textContent=article.summary.slice(0,360);body.appendChild(summary);}
+    item.appendChild(body);results.appendChild(item);
    });
-   status.textContent='מקור: '+(data.provider||'לא צוין')+' · איכות: '+(data.dataQuality||'לא צוינה')+' · '+data.articles.length+' כתבות · נשלף: '+new Date(data.retrievedAt).toLocaleString('he-IL');
-  }catch(error){status.textContent=error.message;}
-  finally{newsButton.disabled=false;}
+   const partial=data.errors?.length?' · מקורות שלא ענו: '+data.errors.map(item=>item.category).join(', '):'';
+   status.textContent='ניטור פעיל · '+data.articleCount+' כתבות · '+(data.categories||[]).join(', ')+' · '+(data.provider||'מקור לא צוין')+' · נשלף: '+new Date(data.retrievedAt).toLocaleString('he-IL')+partial+' · נאסף בלבד, עדיין לא נותח על ידי AI.';
+  }catch(error){
+   status.textContent='סריקת החדשות נכשלה: '+error.message+' · ניסיון נוסף בעוד 5 דקות.';
+  }finally{
+   intelligenceRefreshInFlight=false;
+   newsButton.disabled=false;
+  }
+ }
+ newsButton.addEventListener('click',()=>refreshGlobalIntelligence(true));
+ analysisButton.addEventListener('click',async()=>{
+  const articles=latestGlobalIntelligence?.articles;
+  if(!Array.isArray(articles)||!articles.length){status.textContent='אין עדיין כתבות לניתוח. המתן לסריקה הראשונה או רענן את החדשות.';return;}
+  const approved=window.confirm('ניתוח AI ישלח כותרות, תקצירים וקישורים ציבוריים ל-Groq. הפעולה עשויה לצרוך מכסת API או להיות כרוכה בחיוב לפי תנאי החשבון. להמשיך?');
+  if(!approved)return;
+  analysisButton.disabled=true;
+  analysisResults.replaceChildren();
+  status.textContent='מכין ניתוח AI של החדשות הציבוריות...';
+  try{
+   const byCategory=new Map();
+   for(const article of articles){
+    const category=String(article.feedCategory||article.category||'general');
+    const group=byCategory.get(category)||[];
+    if(group.length<3){group.push(article);byCategory.set(category,group);}
+   }
+   const selected=[...byCategory.values()].flat().sort((a,b)=>(b.publishedAt||0)-(a.publishedAt||0)).slice(0,12);
+   const evidence=selected.map((article,index)=>({
+    number:index+1,
+    headline:String(article.headline||'').slice(0,240),
+    source:String(article.source||'').slice(0,80),
+    category:String(article.feedCategory||article.category||'').slice(0,40),
+    publishedAt:article.publishedAt?new Date(article.publishedAt*1000).toISOString():null,
+    summary:String(article.summary||'').slice(0,120),
+    url:String(article.url||'').slice(0,300)
+   }));
+   const prompt='נתח את החדשות העולמיות האחרונות בשוק ההון על בסיס הכותרות והמקורות הציבוריים המצורפים. התייחס אליהן כרמזים לא מאומתים: חפש ואמת אירועים מהותיים באמצעות browser_search לפני מסקנות. הצג בעברית: (1) אירועים מאומתים ומה השתנה, (2) השפעה אפשרית על סקטורים וחברות ציבוריות, (3) מניות למעקב בלבד ולא הוראת קנייה, (4) סיכונים ותרחיש נגדי, (5) מה עדיין חסר לאימות. הפרד עובדה, הערכה והשערה; ציין תאריכים ומקורות רק אם אומתו בחיפוש. אל תמציא מחירים, תשואות או קישורים ואל תמליץ על עסקה על סמך כותרת בלבד.\n\nכתבות שנאספו כעת:\n'+JSON.stringify(evidence);
+   const response=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:[{role:'user',content:prompt}]})});
+   const payload=await response.json();
+   if(!response.ok)throw new Error(payload.error||'שירות הניתוח אינו זמין כרגע');
+   const answer=payload?.choices?.[0]?.message?.content;
+   if(typeof answer!=='string'||!answer.trim())throw new Error('לא התקבלה תשובת ניתוח תקינה');
+   const card=document.createElement('div');card.className='cc-tile cc-wide';
+   const heading=document.createElement('strong');heading.textContent='GRAVIS // ניתוח AI של חדשות השוק';
+   const body=document.createElement('p');body.style.whiteSpace='pre-wrap';body.textContent=answer.trim();
+   const meta=document.createElement('small');meta.textContent='נבדק: '+new Date().toLocaleString('he-IL')+' · מודל: '+(payload.gravis_routing?.model||'Groq')+' · בדיקת עקביות: '+(payload.gravis_review?.status||'לא זמינה')+' · ניתוח לפי דרישה בלבד.';
+   card.append(heading,body,meta);analysisResults.appendChild(card);
+   status.textContent='ניתוח החדשות הושלם. בדיקת העקביות האוטומטית אינה אימות עצמאי; בדוק את המקורות לפני החלטת השקעה.';
+  }catch(error){status.textContent='ניתוח AI נכשל: '+error.message;}
+  finally{analysisButton.disabled=false;}
  });
+ const intelligenceTimer=setInterval(()=>{if(!document.hidden)refreshGlobalIntelligence(false);},300000);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshGlobalIntelligence(false);});
+ if(!document.hidden)setTimeout(()=>refreshGlobalIntelligence(false),1200);
 })();;
 </script>
 

@@ -6,7 +6,9 @@ async function main() {
   const financePath = path.join(__dirname, "..", "api", "finance.js");
   const source = fs.readFileSync(financePath, "utf8")
     .replace(/^import\s+\{\s*enforceRateLimit\s*\}\s+from\s+["']\.\.\/lib\/rateLimit\.js["'];\s*/m,
-      "const enforceRateLimit = () => true;\n");
+      "const enforceRateLimit = () => true;\n")
+    .replace(/^import\s+\{\s*mergeGlobalNews\s*\}\s+from\s+["']\.\.\/lib\/globalNews\.js["'];\s*/m,
+      "const mergeGlobalNews = () => ({ type: 'global-market-intelligence', articles: [] });\n");
   assert.ok(!source.startsWith("import "), "finance module import should be stubbed for isolated tests");
   const moduleUrl = "data:text/javascript;base64," + Buffer.from(source).toString("base64");
   const finance = await import(moduleUrl);

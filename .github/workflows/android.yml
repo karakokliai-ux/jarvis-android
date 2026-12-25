@@ -10,6 +10,7 @@ on:
       - main
       - security/action-bound-approval
       - security/show-sms-content-before-approval
+      - gravis/native-voice-controls
 
 permissions:
   contents: write
@@ -41,6 +42,9 @@ jobs:
 
       - name: Test official TASE Data Hub integration
         run: node scripts/test-tase-finance.cjs
+
+      - name: Test global market news aggregation
+        run: node scripts/test-global-news.cjs
 
       - name: Setup Java
         uses: actions/setup-java@v4

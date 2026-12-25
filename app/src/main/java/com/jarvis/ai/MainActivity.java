@@ -171,8 +171,11 @@ public class MainActivity extends Activity {
                         }
                         localTts.setVoice(selectedVoice);
                     }
-                    localTts.setSpeechRate(0.92f);
-                    localTts.setPitch(0.88f);
+                    android.content.SharedPreferences voicePrefs = getSharedPreferences("gravis", MODE_PRIVATE);
+                    float savedSpeed = VoiceSettings.clampSpeed(voicePrefs.getFloat("voice_speed", VoiceSettings.DEFAULT_SPEED));
+                    float savedPitch = VoiceSettings.clampPitch(voicePrefs.getFloat("voice_pitch", VoiceSettings.DEFAULT_PITCH));
+                    localTts.setSpeechRate(savedSpeed);
+                    localTts.setPitch(savedPitch);
                     if (greetingPending && voiceEnabled) {
                         greetingPending = false;
                         new Handler(Looper.getMainLooper()).postDelayed(() ->
@@ -229,8 +232,12 @@ public class MainActivity extends Activity {
                 Voice selected = hebrewVoices.get(which);
                 int result = localTts.setVoice(selected);
                 if (result == TextToSpeech.SUCCESS) {
-                    getSharedPreferences("gravis", MODE_PRIVATE).edit()
-                        .putString("voice_name", selected.getName()).apply();
+                    android.content.SharedPreferences prefs = getSharedPreferences("gravis", MODE_PRIVATE);
+                    float speed = VoiceSettings.clampSpeed(prefs.getFloat("voice_speed", VoiceSettings.DEFAULT_SPEED));
+                    float pitch = VoiceSettings.clampPitch(prefs.getFloat("voice_pitch", VoiceSettings.DEFAULT_PITCH));
+                    localTts.setSpeechRate(speed);
+                    localTts.setPitch(pitch);
+                    prefs.edit().putString("voice_name", selected.getName()).apply();
                     speakAnswer("שלום. זה הקול שבחרת עבור GRAVIS. איך אוכל לעזור לך היום?");
                     Toast.makeText(this, "הקול נשמר במכשיר", Toast.LENGTH_SHORT).show();
                 } else {
@@ -266,6 +273,79 @@ public class MainActivity extends Activity {
         } else {
             Toast.makeText(this, "שירות הקול אינו זמין כרגע", Toast.LENGTH_SHORT).show();
         }
+    }
+
+    private void showVoiceSettingsDialog() {
+        if (localTts == null || !localTtsReady) {
+            Toast.makeText(this, "מנוע הקול העברי עדיין אינו מוכן. בדוק שקול עברי מותקן בהגדרות Android.", Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        android.content.SharedPreferences prefs = getSharedPreferences("gravis", MODE_PRIVATE);
+        float initialSpeed = VoiceSettings.clampSpeed(prefs.getFloat("voice_speed", VoiceSettings.DEFAULT_SPEED));
+        float initialPitch = VoiceSettings.clampPitch(prefs.getFloat("voice_pitch", VoiceSettings.DEFAULT_PITCH));
+
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setPadding(dp(20), dp(8), dp(20), dp(4));
+
+        TextView explanation = text(
+            "אפשר להעמיק או להגביה את הקול ולשנות את קצב הדיבור. הכיוון משנה את הצליל של הקול המותקן; הוא אינו יוצר קול גברי חדש אם אין כזה במנוע Android.",
+            13, Color.rgb(165, 185, 202), false
+        );
+        panel.addView(explanation);
+
+        TextView speedLabel = text("", 14, CYAN, true);
+        speedLabel.setPadding(0, dp(16), 0, dp(2));
+        panel.addView(speedLabel);
+        SeekBar speedBar = new SeekBar(this);
+        speedBar.setMax(100);
+        speedBar.setProgress(Math.round((initialSpeed - 0.70f) / 0.50f * 100f));
+        panel.addView(speedBar);
+
+        TextView pitchLabel = text("", 14, CYAN, true);
+        pitchLabel.setPadding(0, dp(14), 0, dp(2));
+        panel.addView(pitchLabel);
+        SeekBar pitchBar = new SeekBar(this);
+        pitchBar.setMax(100);
+        pitchBar.setProgress(Math.round((initialPitch - 0.55f) / 0.65f * 100f));
+        panel.addView(pitchBar);
+
+        speedLabel.setText(String.format(Locale.US, "מהירות דיבור: %.2f×", initialSpeed));
+        pitchLabel.setText(String.format(Locale.US, "עומק הקול: %.0f%%", initialPitch * 100f));
+
+        speedBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
+                float value = 0.70f + (progress / 100f) * 0.50f;
+                speedLabel.setText(String.format(Locale.US, "מהירות דיבור: %.2f×", value));
+            }
+            @Override public void onStartTrackingTouch(SeekBar bar) { }
+            @Override public void onStopTrackingTouch(SeekBar bar) { }
+        });
+
+        pitchBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
+                float value = 0.55f + (progress / 100f) * 0.65f;
+                pitchLabel.setText(String.format(Locale.US, "עומק הקול: %.0f%%", value * 100f));
+            }
+            @Override public void onStartTrackingTouch(SeekBar bar) { }
+            @Override public void onStopTrackingTouch(SeekBar bar) { }
+        });
+
+        new AlertDialog.Builder(this)
+            .setTitle("GRAVIS • הגדרות קול")
+            .setView(panel)
+            .setPositiveButton("שמור והשמע דוגמה", (dialog, which) -> {
+                float speed = 0.70f + (speedBar.getProgress() / 100f) * 0.50f;
+                float pitch = 0.55f + (pitchBar.getProgress() / 100f) * 0.65f;
+                prefs.edit().putFloat("voice_speed", speed).putFloat("voice_pitch", pitch).apply();
+                localTts.setSpeechRate(speed);
+                localTts.setPitch(pitch);
+                speakAnswer("שלום. אלה הגדרות הקול החדשות של GRAVIS. האם הצליל מתאים לך?");
+            })
+            .setNeutralButton("בחירת קול עברי", (dialog, which) -> showHebrewVoicePicker())
+            .setNegativeButton("ביטול", null)
+            .show();
     }
 
     private void initializeHistory() {
@@ -408,6 +488,15 @@ public class MainActivity extends Activity {
         voicePickerParams.setMargins(0, dp(8), 0, dp(4));
         content.addView(voicePicker, voicePickerParams);
         voicePicker.setOnClickListener(v -> showHebrewVoicePicker());
+
+        Button voiceSettings = navButton("כוונון עומק ומהירות הקול");
+        voiceSettings.setTextSize(14);
+        voiceSettings.setTextColor(CYAN);
+        voiceSettings.setBackground(shape(Color.rgb(17, 40, 58), 18));
+        LinearLayout.LayoutParams voiceSettingsParams = new LinearLayout.LayoutParams(-1, dp(48));
+        voiceSettingsParams.setMargins(0, dp(6), 0, dp(4));
+        content.addView(voiceSettings, voiceSettingsParams);
+        voiceSettings.setOnClickListener(v -> showVoiceSettingsDialog());
 
         Button agentsButton = navButton("הפעל את מועצת שבעת הסוכנים");
         agentsButton.setTextSize(14);
