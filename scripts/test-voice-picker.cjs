@@ -1,0 +1,10 @@
+const assert = require('node:assert');
+const fs = require('node:fs');
+const { pickDefault } = require('../voice-picker.js');
+const voices = [{voiceURI:'en',lang:'en-US',default:true},{voiceURI:'he',lang:'he-IL'}];
+assert.equal(pickDefault(voices, null).voiceURI, 'he', 'Hebrew default');
+assert.equal(pickDefault(voices, 'en').voiceURI, 'en', 'saved choice wins');
+assert.equal(pickDefault([], null), null);
+const html = fs.readFileSync('index.html','utf8');
+assert.ok(html.includes('/voice-picker.js'));
+console.log('voice-picker ok');
