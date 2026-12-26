@@ -433,7 +433,7 @@ footer{margin-top:28px;color:#6896a8}
    <div class="cc-grid">
     <div class="cc-tile"><strong>01 // FINANCE</strong><p>ניתוח שווקים, סיכונים ומעקב.</p></div>
         <div class="cc-tile"><strong>02 // INTELLIGENCE</strong><p>איסוף מידע, הצלבת מקורות וסיכום.</p></div>
-        <div class="cc-tile"><strong>03 // DOCUMENTS</strong><p>טרם מומש · חסום: אין גישה לקבצים או למסמכים אישיים.</p></div>
+        <div class="cc-tile"><strong>03 // DOCUMENTS</strong><p>ניתוח מקומי של קובץ טקסט/PDF שנבחר במכשיר; שליחה למודל רק באישור מפורש.</p></div>
         <div class="cc-tile"><strong>04 // NAVIGATION</strong><p>טרם מומש · חסום: אין גישה למיקום או לניווט בזמן אמת.</p></div>
         <div class="cc-tile"><strong>05 // TASKS</strong><p>תכנון, תעדוף ותיאום משימות.</p></div>
         <div class="cc-tile cc-wide"><strong>06 // SYSTEM</strong><p>אבטחה, הרשאות, Android, קול, זיכרון ואיכות; רכיב חסום מסומן חסום.</p></div>
@@ -443,7 +443,7 @@ footer{margin-top:28px;color:#6896a8}
     <p>שלח משימה לשישה סוכנים עצמאיים: כל מומחה מקבל תפקיד נפרד ומחזיר דוח, ולאחר מכן COMMAND CORE מאחד את התוצאות. הסוכנים רצים כקריאות נפרדות לאותו ספק AI.</p>
     <input class="cc-input" id="cc-agent-task" placeholder="מה תרצה שהמועצה תחקור או תתכנן?">
     <div class="cc-actions"><button id="cc-agent-run">הפעל מועצת סוכנים</button></div>
-    <div id="cc-agent-output" class="cc-note">ממתין למשימה.</div>
+    <div id="cc-agent-output" class="cc-note">ממתין למשימה.</div><div class="cc-tile" style="margin-top:10px"><strong>DOCUMENTS // LOCAL FILE ANALYSIS</strong><p>בחר קובץ טקסט או PDF מהמכשיר. החילוץ נעשה מקומית בדפדפן; שום דבר לא נשלח לשרת עד שתאשר במפורש. מגבלת PDF: חילוץ בסיסי של טקסט מוטמע בלבד, בלי OCR ובלי פריסה מלאה.</p><input class="cc-input" id="cc-doc-file" type="file" accept=".txt,.md,.csv,.json,.pdf,text/plain,application/pdf"><div class="cc-actions"><button type="button" id="cc-doc-analyze" disabled>אני מאשר לשלוח את הטקסט שחולץ לניתוח</button></div><div id="cc-doc-status" class="cc-note">לא נבחר קובץ.</div><div id="cc-doc-output" class="cc-note" style="white-space:pre-wrap"></div></div>
    </div>
    <p class="cc-note">המועצה מופעלת לפי דרישה, ובנוסף אוטומטית עבור מחקר מעמיק ומשימות מורכבות שמזוהות בצ׳אט. היא דורשת לפחות ארבעה דוחות מוצלחים כדי להפיק סיכום; אין כאן סוכנים אוטונומיים שפועלים ברקע.</p>
   </div>
