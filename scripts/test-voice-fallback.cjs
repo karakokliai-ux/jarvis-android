@@ -8,13 +8,13 @@ const end = html.indexOf("\n\n// Spoken conversational greeting", start);
 assert.ok(start >= 0 && end > start, "Could not locate the production speak() function");
 const speakSource = html.slice(start, end);
 
-async function runCase({ status = 503, nativeReady = true, nativeVoiceWorks = false } = {}) {
+async function runCase({ status = 503, nativeReady = true, nativeVoiceWorks = false, cloudVoiceEnabled = false } = {}) {
   const state = { statusText: "", nativeCalls: [], legacyCalls: [], fetchCalls: 0, readinessChecks: 0 };
   const context = {
     Math, Number, JSON, console, setTimeout,
     cleanTextForSpeech: value => String(value || "").trim(),
     $: () => ({ set textContent(value) { state.statusText = value; } }),
-    localStorage: { getItem: () => null },
+    localStorage: { getItem: (key) => cloudVoiceEnabled && key === "gravis_cloud_voice_enabled" ? "true" : null },
     fetch: async () => {
       state.fetchCalls++;
       return { ok: false, status };
@@ -50,14 +50,19 @@ async function runCase({ status = 503, nativeReady = true, nativeVoiceWorks = fa
   assert.equal(waitsForInitialization.nativeCalls.length, 1, "Native speech must run after TTS becomes ready");
   assert.equal(waitsForInitialization.fetchCalls, 0, "Cloud TTS must remain unused after native initialization");
 
-  const billing = await runCase({ status: 402 });
+  const localDefault = await runCase({ status: 402 });
+  assert.equal(localDefault.fetchCalls, 0, "Cloud TTS must not be called unless the owner explicitly enables it");
+  assert.equal(localDefault.legacyCalls.length, 1, "Local default must fall back to the device voice");
+  assert.equal(localDefault.statusText, "קול מקומי", "Local default must show the local voice status");
+
+  const billing = await runCase({ status: 402, cloudVoiceEnabled: true });
   assert.equal(billing.nativeCalls.length, 2, "HTTP 402 must fall back to the selected Android voice");
   assert.equal(billing.legacyCalls.length, 1, "Legacy native speech bridge must remain available as fallback");
   assert.equal(billing.statusText, "קול מקומי · שירות הענן דורש קרדיטים", "HTTP 402 must explain why local voice is active");
 
-  const unavailable = await runCase({ status: 503 });
+  const unavailable = await runCase({ status: 503, cloudVoiceEnabled: true });
   assert.equal(unavailable.legacyCalls.length, 1, "Other cloud failures must fall back locally");
-  const unauthorized = await runCase({ status: 401 });
+  const unauthorized = await runCase({ status: 401, cloudVoiceEnabled: true });
   assert.equal(unauthorized.legacyCalls.length, 1, "Credential failures must still fall back locally");
   assert.equal(unauthorized.statusText, "DEVICE VOICE · API PERMISSION");
   console.log("GRAVIS Android voice readiness and fallback regression tests passed.");
