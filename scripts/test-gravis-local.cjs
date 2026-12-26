@@ -1,0 +1,10 @@
+'use strict';
+const assert=require('assert');
+const l=require('../gravis-local.js');
+assert.strictEqual(l.routeAgent('חדשות').agent,'news');
+assert.strictEqual(l.routeAgent('שער הדולר').agent,'market');
+assert.strictEqual(l.routeAgent('חקר את הנושא').agent,'research');
+assert.strictEqual(l.routeAgent('חייג לאמא').agent,'phone');
+assert.ok(Math.abs(l.ilsPerUnit({ILS:3.3,EUR:0.85},'EUR')-3.882)<0.01);
+assert.strictEqual(l.gdeltDate('20261226T211500Z'),'26/12/2026 21:15 UTC');
+console.log('gravis-local ok');
