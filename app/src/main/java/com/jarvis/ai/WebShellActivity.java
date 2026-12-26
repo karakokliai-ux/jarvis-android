@@ -40,7 +40,7 @@ public class WebShellActivity extends FragmentActivity {
     private static final int REQUEST_SPEECH = 8102;
     private static final int REQUEST_NOTIFICATIONS = 8103;
     private String pendingMarketWatchJson = "[]";
-    private static final String APP_URL = "https://jarvis-android-cyan.vercel.app/";
+    private static final String APP_URL = "https://karakokliai-ux.github.io/jarvis-android/";
 
     private WebView webView;
     private volatile boolean pageLoaded;
@@ -100,7 +100,7 @@ public class WebShellActivity extends FragmentActivity {
 
             private boolean isTrusted(Uri uri) {
                 return uri != null && "https".equals(uri.getScheme()) &&
-                    "jarvis-android-cyan.vercel.app".equals(uri.getHost());
+                    "karakokliai-ux.github.io".equals(uri.getHost());
             }
 
             @Override
