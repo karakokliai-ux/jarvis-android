@@ -1,0 +1,12 @@
+const assert=require('assert');
+const fs=require('fs');
+const m=require('../apk-install-guide.js');
+const html=m.guideHtml();
+assert.ok(html.includes('debug-only'));
+assert.ok(html.includes('artifact'));
+assert.ok(html.includes('Play Protect'));
+assert.ok(m.LINKS.actions.includes('/actions/workflows/android.yml'));
+assert.ok(m.LINKS.releases.endsWith('/releases'));
+const index=fs.readFileSync('index.html','utf8');
+assert.ok(index.includes('/apk-install-guide.js'));
+console.log('apk guide ok');
