@@ -64,7 +64,7 @@ jobs:
           ANDROID_RELEASE_KEY_PASSWORD: ${{ secrets.ANDROID_RELEASE_KEY_PASSWORD }}
         run: |
           if [ -z "$ANDROID_RELEASE_KEYSTORE_BASE64" ]; then
-            echo "Persistent release key not configured; using CI debug signing for this test build."
+            echo "::warning::Android signing secrets are not configured; APK is DEBUG-ONLY and will not be published as a release."; echo "GRAVIS_SIGNING_CONFIGURED=false" >> "$GITHUB_ENV"
             exit 0
           fi
           for name in ANDROID_RELEASE_STORE_PASSWORD ANDROID_RELEASE_KEY_ALIAS ANDROID_RELEASE_KEY_PASSWORD; do
@@ -78,7 +78,7 @@ jobs:
           echo "ANDROID_RELEASE_KEYSTORE_PATH=$RUNNER_TEMP/gravis-signing/release.jks" >> "$GITHUB_ENV"
           echo "ANDROID_RELEASE_STORE_PASSWORD=$ANDROID_RELEASE_STORE_PASSWORD" >> "$GITHUB_ENV"
           echo "ANDROID_RELEASE_KEY_ALIAS=$ANDROID_RELEASE_KEY_ALIAS" >> "$GITHUB_ENV"
-          echo "ANDROID_RELEASE_KEY_PASSWORD=$ANDROID_RELEASE_KEY_PASSWORD" >> "$GITHUB_ENV"
+          echo "ANDROID_RELEASE_KEY_PASSWORD=$ANDROID_RELEASE_KEY_PASSWORD" >> "$GITHUB_ENV"; echo "GRAVIS_SIGNING_CONFIGURED=true" >> "$GITHUB_ENV"
 
       - name: Build installable release APK
         run: gradle assembleRelease
@@ -86,19 +86,19 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: GRAVIS-APK-RELEASE
+          name: ${{ env.GRAVIS_SIGNING_CONFIGURED == 'true' && 'GRAVIS-APK-RELEASE' || 'GRAVIS-APK-DEBUG-ONLY' }}
           path: app/build/outputs/apk/release/app-release.apk
 
       - name: Publish installable APK release
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && env.GRAVIS_SIGNING_CONFIGURED == 'true'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: gravis-apk-${{ github.run_number }}
           name: GRAVIS Android APK ${{ github.run_number }}
           body: |
             Installable signed release APK from the main branch.
-            When repository signing secrets are configured, this release uses
+            This release is published only when repository signing secrets are configured, and uses
             the owner's persistent private key for safe in-place upgrades.
-            Otherwise it uses the temporary CI debug key for testing only.
+            Debug-signed builds are uploaded only as GRAVIS-APK-DEBUG-ONLY artifacts, never as releases.
           files: app/build/outputs/apk/release/app-release.apk
           make_latest: true
