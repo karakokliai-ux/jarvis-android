@@ -1041,7 +1041,7 @@ function gravisOnAppForeground(){
  gravisGreetingTimer = setTimeout(()=>{
   const greeting = 'שלום, אני GRAVIS. איך אתה היום? במה אוכל לעזור לך כרגע?';
   const status = $('voiceStatus');
-  if(status) status.textContent = 'GRAVIS READY · LISTENING';
+  if(status) status.textContent = 'GRAVIS READY · NOT LISTENING';
   speak(greeting);
  }, 1100);
 }
@@ -2532,5 +2532,5 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
  setInterval(refreshAll,POLL_MS);
 })();
 </script>
-<script>(()=>{['voiceStatus','cc-agent-output','cc-doc-status','cc-doc-output','cc-intel-status','cc-intel-output','gravis-sync-status','aiStatus'].forEach(id=>{const el=document.getElementById(id);if(el){el.setAttribute('aria-live','polite');el.setAttribute('role','status');}});document.querySelectorAll('.status').forEach(el=>{el.setAttribute('aria-live','polite');el.setAttribute('role','status');});})();</script></body>
+<script>(()=>{['voiceStatus','cc-agent-output','cc-doc-status','cc-doc-output','cc-intel-status','cc-intel-output','gravis-sync-status','aiStatus'].forEach(id=>{const el=document.getElementById(id);if(el){el.setAttribute('aria-live','polite');el.setAttribute('role','status');}});document.querySelectorAll('.status').forEach(el=>{el.setAttribute('aria-live','polite');el.setAttribute('role','status');});})();</script><script src="/voice-conversation.js" defer></script></body>
 </html>
