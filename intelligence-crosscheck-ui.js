@@ -1,20 +1,11 @@
-/* Batch 30: INTELLIGENCE free-source cross-check. Fact / estimate / missing are kept separate. */
+/* Batch 30: INTELLIGENCE free-source cross-check via /api/intelligence. Fact / estimate / missing separate. Sources: GDELT, Hacker News, Wikipedia. */
 (function(){
 'use strict';
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function classify(results){
   var ok=results.filter(function(r){return r&&r.items&&r.items.length;});
-  var failed=results.filter(function(r){return !r||r.error;});
-  return {fact:ok,estimate:ok.length>=2?'נמצאו תוצאות ב-'+ok.length+' מקורות עצמאיים; זו הצלבה ראשונית, לא אימות מלא.':'אין מספיק מקורות עצמאיים להצלבה.',missing:failed.map(function(r){return r?r.source:'מקור לא ידוע';})};
-}
-function getJson(url){return fetch(url).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();});}
-function sources(q){
-  var e=encodeURIComponent(q);
-  return [
-    getJson('https://api.gdeltproject.org/api/v2/doc/doc?query='+e+'&mode=ArtList&maxrecords=5&format=json').then(function(d){return {source:'GDELT',items:(d.articles||[]).map(function(a){return {title:a.title,url:a.url,time:a.seendate||'',by:a.domain||''};})};}).catch(function(){return {source:'GDELT',error:true,items:[]};}),
-    getJson('https://hn.algolia.com/api/v1/search?query='+e+'&hitsPerPage=5').then(function(d){return {source:'Hacker News (Algolia)',items:(d.hits||[]).filter(function(h){return h.title;}).map(function(h){return {title:h.title,url:h.url||('https://news.ycombinator.com/item?id='+h.objectID),time:h.created_at||'',by:h.author||''};})};}).catch(function(){return {source:'Hacker News (Algolia)',error:true,items:[]};}),
-    getJson('https://en.wikipedia.org/w/api.php?action=query&list=search&format=json&origin=*&srlimit=5&srsearch='+e).then(function(d){return {source:'Wikipedia',items:(((d.query||{}).search)||[]).map(function(h){return {title:h.title,url:'https://en.wikipedia.org/wiki/'+encodeURIComponent(h.title.replace(/ /g,'_')),time:h.timestamp||'',by:'Wikipedia'};})};}).catch(function(){return {source:'Wikipedia',error:true,items:[]};})
-  ];
+  var missing=results.filter(function(r){return !r||r.error||!r.items||!r.items.length;}).map(function(r){return r?r.source:'מקור לא ידוע';});
+  return {fact:ok,estimate:ok.length>=2?'נמצאו תוצאות ב-'+ok.length+' מקורות עצמאיים; זו הצלבה ראשונית, לא אימות מלא.':'אין מספיק מקורות עצמאיים להצלבה.',missing:missing};
 }
 function init(){
   if(document.getElementById('intelCrosscheck'))return;
@@ -26,13 +17,13 @@ function init(){
     var q=box.querySelector('#icQ').value.trim(),out=box.querySelector('#icOut');
     if(q.length<2){out.textContent='הזינו נושא לחיפוש.';return;}
     out.textContent='מחפש במקורות...';
-    Promise.all(sources(q)).then(function(results){
-      var c=classify(results),html='<h4>עובדה (מה שהמקורות החזירו)</h4>';
+    fetch('/api/intelligence?q='+encodeURIComponent(q)).then(function(r){return r.json();}).then(function(d){
+      var c=classify((d&&d.results)||[]),html='<p>נשלף: '+esc(d&&d.retrievedAt||'לא צוין')+'</p><h4>עובדה (מה שהמקורות החזירו)</h4>';
       if(!c.fact.length)html+='<p>לא נמצאו תוצאות.</p>';
       c.fact.forEach(function(r){html+='<strong>'+esc(r.source)+'</strong><ul>'+r.items.map(function(i){return '<li><a href="'+esc(i.url)+'" target="_blank" rel="noopener noreferrer">'+esc(i.title)+'</a> <small>'+esc(i.by)+' '+esc(i.time)+'</small></li>';}).join('')+'</ul>';});
       html+='<h4>הערכה</h4><p>'+esc(c.estimate)+'</p><h4>חסר</h4><p>'+(c.missing.length?('מקורות שלא החזירו תוצאה: '+esc(c.missing.join(', '))):'כל המקורות החזירו תוצאה; עדיין נדרש אימות אנושי לפני הסתמכות.')+'</p>';
       out.innerHTML=html;
-    });
+    }).catch(function(){out.textContent='החיפוש נכשל. ייתכן שהשירות עדיין לא נפרס בייצור.';});
   });
 }
 var api={classify:classify};
