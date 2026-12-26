@@ -1,0 +1,12 @@
+const assert = require('node:assert');
+const fs = require('node:fs');
+const { shouldRelisten, honestStatus } = require('../voice-conversation.js');
+assert.equal(shouldRelisten({conversationOn:true,wasSpeaking:true,speaking:false,listening:false,awaitingTranscript:false}), true);
+assert.equal(shouldRelisten({conversationOn:false,wasSpeaking:true,speaking:false}), false);
+assert.equal(shouldRelisten({conversationOn:true,wasSpeaking:true,speaking:false,awaitingTranscript:true}), false, 'no relisten before transcript approval');
+assert.match(honestStatus({conversationOn:false}), /לא מאזין/);
+assert.match(honestStatus({conversationOn:true,speaking:true}), /לא מאזין/);
+const html = fs.readFileSync('index.html','utf8');
+assert.ok(html.includes('/voice-conversation.js'));
+assert.ok(!html.includes('GRAVIS READY · LISTENING'), 'no dishonest initial LISTENING');
+console.log('voice-conversation ok');
