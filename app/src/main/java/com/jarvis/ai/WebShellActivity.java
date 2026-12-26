@@ -316,7 +316,7 @@ public class WebShellActivity extends FragmentActivity {
         }
 
         @JavascriptInterface
-        public void startVoiceInput() {
+        public void stopSpeaking() { runOnUiThread(() -> { if (textToSpeech != null) textToSpeech.stop(); }); } @JavascriptInterface public void startVoiceInput() {
             runOnUiThread(() -> {
                 if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
                     voiceRequestPending = true;
