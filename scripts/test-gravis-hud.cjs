@@ -1,0 +1,12 @@
+'use strict';
+const assert=require('assert');
+const h=require('../gravis-hud.js');
+assert.ok(h.PALETTES.cyan&&h.PALETTES.gold&&h.PALETTES.violet);
+assert.strictEqual(h.stateOf(['listening']),'listening');
+assert.strictEqual(h.stateOf(['thinking','speaking']),'speaking');
+assert.strictEqual(h.stateOf([]),'idle');
+let s={},r;
+r=h.clapStep(s,0.9,1000);s=r.state;assert.strictEqual(r.fired,false);
+r=h.clapStep(s,0.1,1150);s=r.state;
+r=h.clapStep(s,0.9,1500);assert.strictEqual(r.fired,true);
+console.log('gravis-hud ok');
