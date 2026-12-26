@@ -18,10 +18,10 @@ function init(){
   if(!items.length){rows.textContent='אין סמלים במעקב עדיין. הוסיפו סמל ויעד מחיר בטופס למעלה.';return;}
   rows.innerHTML='';
   items.forEach(function(item){
-   var d=distancePercent(item.lastPrice,item.targetPrice);
+   var d=distancePercent(item.lastPrice,(item.threshold||item.targetPrice));
    var row=document.createElement('div');
    var when=item.retrievedAt?new Date(item.retrievedAt).toLocaleString('he-IL'):'טרם נשלף';
-   row.textContent=item.symbol+' · יעד $'+Number(item.targetPrice).toFixed(2)+' · מחיר אחרון '+(item.lastPrice?'$'+Number(item.lastPrice).toFixed(2):'—')+' · מרחק מהיעד '+(d===null?'—':(d>=0?'+':'')+d.toFixed(2)+'%')+' · ספק: '+(item.provider||'לא צוין')+' · זמן: '+when+' ';
+   row.textContent=item.symbol+' · יעד $'+Number((item.threshold||item.targetPrice)).toFixed(2)+' · מחיר אחרון '+(item.lastPrice?'$'+Number(item.lastPrice).toFixed(2):'—')+' · מרחק מהיעד '+(d===null?'—':(d>=0?'+':'')+d.toFixed(2)+'%')+' · ספק: '+(item.provider||'לא צוין')+' · זמן: '+when+' ';
    var del=document.createElement('button');del.type='button';del.textContent='מחיקה';del.setAttribute('aria-label','מחיקת '+item.symbol);
    del.addEventListener('click',function(){save(removeItem(load(),item.symbol));render();var b=document.getElementById('market-watch-refresh');if(b)b.click();});
    row.appendChild(del);rows.appendChild(row);
