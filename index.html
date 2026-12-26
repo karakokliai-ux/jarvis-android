@@ -942,6 +942,14 @@ function cleanTextForSpeech(input){
 async function speak(text){
  const spokenText=cleanTextForSpeech(text);
  if(!spokenText)return;
+ // Android initializes TextToSpeech asynchronously. Wait briefly so the opening
+ // greeting does not race initialization and leave the app silent on first launch.
+ if(window.AndroidGravis && typeof window.AndroidGravis.isTtsReady==='function'){
+  for(let attempt=0;attempt<20;attempt++){
+   try{if(window.AndroidGravis.isTtsReady())break;}catch(error){}
+   await new Promise(resolve=>setTimeout(resolve,200));
+  }
+ }
  // Prefer the configured GRAVIS voice; fall back to the device's Hebrew voice.
  try{
   const voiceId=localStorage.getItem('gravis_voice_id')||'';
