@@ -2,6 +2,13 @@ import { enforceRateLimit } from "../lib/rateLimit.js";
 
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
+  const writeEnabled = process.env.ELEVENLABS_VOICE_LIBRARY_WRITE_ENABLED === "true";
+  if (req.method === "POST" && !writeEnabled) {
+    return res.status(403).json({
+      code: "OWNER_APPROVAL_REQUIRED",
+      error: "Voice library write actions are locked. The owner must enable them on the server first."
+    });
+  }
   const apiKey = process.env.ELEVENLABS_API_KEY;
   if (!apiKey) return res.status(503).json({ error: "ElevenLabs API key is not configured" });
 
