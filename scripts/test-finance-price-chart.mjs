@@ -1,0 +1,10 @@
+import fs from 'node:fs';
+import assert from 'node:assert';
+const src=fs.readFileSync(new URL('../finance-price-chart-ui.js',import.meta.url),'utf8');
+const index=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+assert.ok(src.includes('/api/finance?type=history'));
+assert.ok(src.includes('provider'));
+assert.ok(src.includes('retrievedAt'));
+assert.ok(src.includes('אינו המלצת'));
+assert.ok(index.includes('finance-price-chart-ui.js'));
+console.log('finance price chart ok');
