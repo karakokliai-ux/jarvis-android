@@ -789,7 +789,7 @@ function addMessage(text,type){
 
 function setStatus(text,color){
  $('aiStatus').textContent=text;
- $('aiStatus').style.color=color;
+ $('aiStatus').style.color=color; if(text.startsWith('SYSTEM')){const header=document.querySelector('.status'); if(header){header.innerHTML='<i></i> '+text; header.style.color=color;}}
 }
 
 function persistChatHistory(){
