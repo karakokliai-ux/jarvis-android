@@ -391,7 +391,7 @@ footer{margin-top:28px;color:#6896a8}
   <input id="command" placeholder="כתוב פקודה..." autocomplete="off">
   <button id="send">שלח</button>
  </div>
- <button class="mic" id="mic">◉ ACTIVATE VOICE</button>
+ <button class="mic" id="mic">◉ ACTIVATE VOICE</button><button class="mic" id="stop-voice" type="button">■ עצור הקראה</button><label class="cc-note"><input id="greeting-toggle" type="checkbox"> ברכת פתיחה</label><div id="transcript-confirm" class="cc-note" hidden>תמלול לאישור: <span id="transcript-text"></span> <button id="transcript-approve" type="button">אשר ושלח</button> <button id="transcript-cancel" type="button">בטל</button></div><script>(()=>{const stop=document.getElementById('stop-voice'),g=document.getElementById('greeting-toggle'),c=document.getElementById('transcript-confirm');window.gravisStopSpeaking=()=>{try{window.AndroidGravis?.stopSpeaking?.();}catch(e){}try{speechSynthesis.cancel();}catch(e){}document.querySelectorAll('audio').forEach(a=>{a.pause();a.currentTime=0;});const s=document.getElementById('voiceStatus');if(s)s.textContent='ההקראה נעצרה';};stop?.addEventListener('click',window.gravisStopSpeaking);document.addEventListener('keydown',e=>{if(e.key==='Escape')window.gravisStopSpeaking();});if(g){g.checked=localStorage.getItem('gravis_greeting_enabled')!=='false';g.addEventListener('change',()=>localStorage.setItem('gravis_greeting_enabled',g.checked?'true':'false'));}document.getElementById('transcript-approve')?.addEventListener('click',()=>{const input=document.getElementById('command');if(input&&window.gravisPendingTranscript)input.value=window.gravisPendingTranscript;if(c)c.hidden=true;window.gravisPendingTranscript='';document.getElementById('send')?.click();});document.getElementById('transcript-cancel')?.addEventListener('click',()=>{if(c)c.hidden=true;window.gravisPendingTranscript='';const s=document.getElementById('voiceStatus');if(s)s.textContent='התמלול בוטל';});})();</script>
   <button class="mic" id="clear-chat" type="button">נקה היסטוריית שיחה במכשיר זה</button>
   <p class="cc-note">היסטוריית השיחה נשמרת מקומית כברירת מחדל; סנכרון בין מכשירים זמין רק לאחר התחברות והגדרת Supabase. בקשות מחקר מעמיק ומשימות מורכבות מנותבות אוטומטית למועצת שבעת הסוכנים; אפשר גם להפעיל אותה ידנית ממסך הסוכנים.</p>
 </section>
@@ -1033,7 +1033,7 @@ async function speak(text){
 let gravisGreetingTimer = null;
 let gravisLastGreetingAt = 0;
 function gravisOnAppForeground(){
- if(!window.AndroidGravis || document.visibilityState === 'hidden') return;
+ if(localStorage.getItem('gravis_greeting_enabled')==='false')return;if(!window.AndroidGravis||document.visibilityState==='hidden')return;
  const now = Date.now();
  if(now - gravisLastGreetingAt < 12000) return;
  gravisLastGreetingAt = now;
@@ -1174,7 +1174,7 @@ window.onNativeVoiceResult = text => {
  $('voiceStatus').textContent='STANDBY';
  $('mic').textContent='◉ ACTIVATE VOICE';
  $('command').value=text||'';
- if(text)sendMessage();
+ if(text){window.gravisPendingTranscript=text;const c=document.getElementById('transcript-confirm'),t=document.getElementById('transcript-text');if(c&&t){t.textContent=text;c.hidden=false;$('voiceStatus').textContent='אשר תמלול';}else sendMessage();}
  else $('coreLabel').textContent='AWAITING COMMAND';
 };
 window.onNativeVoiceCancel = () => {
@@ -1214,7 +1214,7 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
  };
 
  recognition.onresult=event=>{
-  $('command').value=event.results[0][0].transcript;
+  const transcript=event.results[0][0].transcript;$('command').value=transcript;window.gravisPendingTranscript=transcript;const c=document.getElementById('transcript-confirm'),t=document.getElementById('transcript-text');if(c&&t){t.textContent=transcript;c.hidden=false;$('voiceStatus').textContent='אשר תמלול';}else sendMessage();if(false)
   sendMessage();
  };
 
