@@ -48,7 +48,7 @@ win=document.createElement('section');win.className='gravis-window';win.dir='rtl
 var opts=Object.keys(PALETTES).map(function(k){return '<option value="'+k+'">'+PALETTES[k].label+'</option>';}).join('');
 var bars='';for(var i=0;i<21;i++)bars+='<i style="animation-delay:'+(i*0.06)+'s"></i>';
 win.innerHTML='<strong>GRAVIS HUD</strong> <span id="gravis-state"></span><div id="gravis-wave" aria-hidden="true">'+bars+'</div><label>פלטה <select id="gh-palette">'+opts+'</select></label> <label><input id="gh-edit" type="checkbox"> מצב עריכה — גרור חלונות</label> <label><input id="gh-clap" type="checkbox"> הפעלה במחיאת כף כפולה</label> <button id="gh-reset">אפס מיקומים</button><div id="gh-status" role="status"></div>';
-document.body.appendChild(win);statusEl=win.querySelector('#gh-status');makeDraggable(win,'hud');
+document.documentElement.appendChild(win);statusEl=win.querySelector('#gh-status');makeDraggable(win,'hud');
 var sel=win.querySelector('#gh-palette');sel.value=cfg.palette;sel.onchange=function(){cfg.palette=sel.value;save();applyPalette();};
 var edit=win.querySelector('#gh-edit');edit.checked=cfg.edit;document.body.classList.toggle('gravis-edit',cfg.edit);
 edit.onchange=function(){cfg.edit=edit.checked;save();document.body.classList.toggle('gravis-edit',cfg.edit);setStatus(cfg.edit?'מצב עריכה: גרור חלונות צפים. המיקום נשמר במכשיר.':'מצב עריכה כבוי.');};
