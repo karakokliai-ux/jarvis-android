@@ -370,7 +370,7 @@ footer{margin-top:28px;color:#6896a8}
 <main class="app">
 <header>
  <div class="brand">GRAVIS<small>PERSONAL AI SYSTEM</small></div>
- <div class="header-actions"><button type="button" id="theme-open" class="theme-open" aria-label="התאמת צבעים ועיצוב">🎨 עיצוב</button><div class="status"><i></i> SYSTEM ONLINE</div></div>
+ <div class="header-actions"><button type="button" id="theme-open" class="theme-open" aria-label="התאמת צבעים ועיצוב">🎨 עיצוב</button><div class="status"><i></i> SYSTEM CHECKING</div></div>
 </header>
 
 <div class="clock" id="clock">00:00:00</div>
@@ -893,17 +893,18 @@ async function checkServiceStatus(){
   setHealth('health-sec',Boolean(data.secConfigured),
    'SEC EDGAR מוגדר · נתוני דיווחים זמינים לפי סימול','נדרש SEC_USER_AGENT עם כתובת קשר תקינה');
   if(response.ok&&data.ok){
-   setStatus(data.voiceConfigured?'SERVICE READY':'AI READY • DEVICE VOICE',data.voiceConfigured?'#57ffb2':'#ffc66b');
-   $('system').textContent='READY';
+   const blocked=[!data.ok&&'AI CORE',!data.voiceConfigured&&'ELEVENLABS',!data.marketProviderReachable&&'FINNHUB',!data.taseProviderReachable&&'TASE',!data.secConfigured&&'SEC EDGAR'].filter(Boolean);
+    setStatus(blocked.length?'SYSTEM DEGRADED · BLOCKED: '+blocked.join(', '):'SYSTEM ONLINE',blocked.length?'#ffc66b':'#57ffb2');
+   $('system').textContent=blocked.length?'DEGRADED · BLOCKED':'READY';
    $('coreLabel').textContent='AWAITING COMMAND';
   }else{
-   setStatus('SERVICE PARTIAL / UNAVAILABLE','#ffc66b');
+   setStatus('SYSTEM DEGRADED · BLOCKED: AI CORE','#ffc66b');
    $('system').textContent='CHECK STATUS';
    $('coreLabel').textContent='SERVICE DIAGNOSTICS';
   }
  }catch(error){
   ['health-ai','health-voice','health-memory','health-market','health-tase','health-sec'].forEach(id=>setHealth(id,false,'','לא ניתן לבדוק כרגע'));
-  setStatus('OFFLINE','#ff7777');
+  setStatus('SYSTEM OFFLINE · BLOCKED: HEALTH CHECK','#ff7777');
   $('system').textContent='OFFLINE';
   $('coreLabel').textContent='NO CONNECTION';
  }finally{
@@ -1127,7 +1128,7 @@ async function sendMessage(){
   speak(answer);
 
   setStatus('CONNECTED','#57ffb2');
-  $('system').textContent='READY';
+    $('system').textContent='READY';
   $('coreLabel').textContent='AWAITING COMMAND';
 
  }catch(error){
