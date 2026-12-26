@@ -18,9 +18,9 @@
   if (typeof document === 'undefined') return;
   function init() {
     var mic = document.getElementById('mic');
-    var voiceToggle = document.getElementById('voice-toggle');
-    var orbState = document.getElementById('orb-state');
-    var status = document.getElementById('status');
+    var voiceToggle = document.getElementById('voice-toggle') || document.getElementById('voiceToggle');
+    var orbState = document.getElementById('orb-state') || document.getElementById('voiceStatus');
+    var status = document.getElementById('voiceStatus');
     if (!mic || document.getElementById('conversation-toggle')) return;
     var on = false, wasSpeaking = false, relistenTimer = null;
     var btn = document.createElement('button');
