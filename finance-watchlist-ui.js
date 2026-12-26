@@ -1,7 +1,7 @@
 (function(){
 'use strict';
 var KEY='gravis_us_equity_watchlist_v1';
-function distancePercent(price,target){price=Number(price);target=Number(target);if(!isFinite(price)||!isFinite(target)||target===0)return null;return ((price-target)/target)*100;}
+function distancePercent(price,target){if(price===null||price===undefined||price==='')return null;price=Number(price);target=Number(target);if(!isFinite(price)||!isFinite(target)||target===0)return null;return ((price-target)/target)*100;}
 function normalizeSymbol(s){return String(s||'').trim().toUpperCase().replace(/[^A-Z0-9.\-]/g,'').slice(0,12);}
 function addItem(items,symbol,target){symbol=normalizeSymbol(symbol);target=Number(target);if(!symbol||!isFinite(target)||target<=0)return items.slice();var out=items.filter(function(i){return i.symbol!==symbol;});out.push({symbol:symbol,targetPrice:target,lastPrice:null,provider:null,retrievedAt:null});return out;}
 function removeItem(items,symbol){symbol=normalizeSymbol(symbol);return items.filter(function(i){return i.symbol!==symbol;});}
