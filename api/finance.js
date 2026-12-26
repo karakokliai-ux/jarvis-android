@@ -262,7 +262,8 @@ export async function fetchFinnhubCompanyAnalysis(symbol) {
   }
   return {
     type: "company-analysis-data",
-    provider: "Finnhub",
+    provider: profile || financials ? "Finnhub" : (quote?.provider || "Finnhub"),
+    quoteProvider: quote?.provider || null,
     symbol: normalized,
     retrievedAt: new Date().toISOString(),
     profile,
