@@ -59,13 +59,13 @@ api.news=news;api.currency=currency;api.research=research;
 function build(){win=document.createElement('section');win.className='gravis-window';win.dir='rtl';
 win.style.cssText='display:none;position:fixed;top:14px;inset-inline-start:14px;z-index:9997;background:rgba(3,18,28,.96);color:#e8fbff;border:1px solid var(--gravis-accent,#22d3ee);border-radius:16px;padding:12px;max-width:min(92vw,440px);max-height:80vh;overflow:auto;font-family:system-ui';
 win.innerHTML='<strong>GRAVIS — מוח מקומי</strong> <button id="gl-close">סגור</button><div><button id="gl-news">חדשות</button> <button id="gl-cur">שערים ושוק</button></div><div><input id="gl-q" placeholder="נושא למחקר רב־מקורות" style="width:65%"> <button id="gl-res">חקור</button></div><div id="gl-out"></div>';
-document.body.appendChild(win);out=win.querySelector('#gl-out');
+document.documentElement.appendChild(win);out=win.querySelector('#gl-out');
 win.querySelector('#gl-close').onclick=function(){win.style.display='none';};
 win.querySelector('#gl-news').onclick=news;win.querySelector('#gl-cur').onclick=currency;
 win.querySelector('#gl-res').onclick=function(){research(win.querySelector('#gl-q').value);};
 var btn=document.createElement('button');btn.textContent='🧠 חדשות · שערים · מחקר';
 btn.style.cssText='position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:9998;background:#062a3a;color:#bffcff;border:1px solid var(--gravis-accent,#22d3ee);border-radius:999px;padding:10px 14px;font-weight:700';
-btn.onclick=function(){win.style.display=win.style.display==='none'?'block':'none';};document.body.appendChild(btn);
+btn.onclick=function(){win.style.display=win.style.display==='none'?'block':'none';};document.documentElement.appendChild(btn);
 document.addEventListener('gravis:news',news);document.addEventListener('gravis:currency',currency);}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',build);else build();
 })(typeof window!=='undefined'?window:globalThis);
