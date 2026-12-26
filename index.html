@@ -36,12 +36,12 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--cy2);outline-of
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 #hud{height:100dvh;display:grid;grid-template-rows:auto 1fr auto auto;position:relative;z-index:1;padding:max(10px,env(safe-area-inset-top)) 14px max(10px,env(safe-area-inset-bottom))}
 header{display:flex;justify-content:space-between;align-items:flex-start;direction:ltr}
-.brand{font-family:Orbitron,sans-serif;font-weight:900;letter-spacing:6px;font-size:clamp(20px,6vw,30px);color:var(--cy2);text-shadow:0 0 18px rgba(25,232,255,.8)}
+.brand{font-family:Orbitron,sans-serif;font-weight:900;letter-spacing:4px;font-size:clamp(18px,5.4vw,30px);color:var(--cy2);text-shadow:0 0 18px rgba(25,232,255,.8)}
 .brand small{display:block;font-size:9px;letter-spacing:4px;color:var(--dim);font-weight:500;margin-top:3px}
 .head-status{font-family:Orbitron,sans-serif;font-size:10px;letter-spacing:2px;color:var(--dim);text-align:right;line-height:1.9}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--warn);box-shadow:0 0 10px var(--warn);vertical-align:middle}
 .dot.on{background:var(--ok);box-shadow:0 0 10px var(--ok)}
-#stage{position:relative;margin:auto;width:min(94vw,58dvh,560px);aspect-ratio:1;--r:min(37vw,215px)}
+#stage{position:relative;margin:auto;width:min(84vw,50dvh,560px);aspect-ratio:1;--r:min(33vw,205px)}
 .ring{position:absolute;inset:0;border-radius:50%;pointer-events:none}
 .ring.ticks{background:repeating-conic-gradient(from 0deg,rgba(143,246,255,.85) 0 .6deg,transparent .6deg 6deg);-webkit-mask:radial-gradient(circle,transparent 63%,black 64%,black 68%,transparent 69%);mask:radial-gradient(circle,transparent 63%,black 64%,black 68%,transparent 69%);animation:spin 90s linear infinite}
 .ring.ticks2{background:repeating-conic-gradient(from 3deg,rgba(25,232,255,.5) 0 .4deg,transparent .4deg 3deg);-webkit-mask:radial-gradient(circle,transparent 55%,black 56%,black 58%,transparent 59%);mask:radial-gradient(circle,transparent 55%,black 56%,black 58%,transparent 59%);animation:spinr 60s linear infinite}
