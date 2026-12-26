@@ -7,16 +7,31 @@ const start = html.indexOf("async function speak(text){");
 const end = html.indexOf("\n\n// Spoken conversational greeting", start);
 assert.ok(start >= 0 && end > start, "Could not locate the production speak() function");
 const speakSource = html.slice(start, end);
-async function runCase(status) {
-  const state = { statusText: "", nativeCalls: [] };
+
+async function runCase({ status = 503, nativeReady = true, nativeVoiceWorks = false } = {}) {
+  const state = { statusText: "", nativeCalls: [], legacyCalls: [], fetchCalls: 0, readinessChecks: 0 };
   const context = {
-    Math, Number, JSON, console,
+    Math, Number, JSON, console, setTimeout,
     cleanTextForSpeech: value => String(value || "").trim(),
     $: () => ({ set textContent(value) { state.statusText = value; } }),
     localStorage: { getItem: () => null },
-    fetch: async () => ({ ok: false, status }),
+    fetch: async () => {
+      state.fetchCalls++;
+      return { ok: false, status };
+    },
     window: { AndroidGravis: {
-      speakTextWithSettings: (...args) => { state.nativeCalls.push(args); return true; }
+      isTtsReady: () => {
+        state.readinessChecks++;
+        return nativeReady || state.readinessChecks >= 4;
+      },
+      speakTextWithVoiceSettings: (...args) => {
+        state.nativeCalls.push(args);
+        return nativeVoiceWorks;
+      },
+      speakTextWithSettings: (...args) => {
+        state.legacyCalls.push(args);
+        return true;
+      }
     }},
     navigator: { userAgent: "Android wv" }
   };
@@ -24,14 +39,26 @@ async function runCase(status) {
   await speak("שלום, אני GRAVIS");
   return state;
 }
+
 (async () => {
-  const billing = await runCase(402);
-  assert.equal(billing.nativeCalls.length, 1, "HTTP 402 must fall back to native Android TTS");
+  const nativeFirst = await runCase({ nativeReady: true, nativeVoiceWorks: true });
+  assert.equal(nativeFirst.nativeCalls.length, 1, "The selected native voice must be used first");
+  assert.equal(nativeFirst.fetchCalls, 0, "Cloud TTS must not be called when native speech succeeds");
+
+  const waitsForInitialization = await runCase({ nativeReady: false, nativeVoiceWorks: true });
+  assert.ok(waitsForInitialization.readinessChecks >= 4, "Speech must wait for asynchronous Android TTS initialization");
+  assert.equal(waitsForInitialization.nativeCalls.length, 1, "Native speech must run after TTS becomes ready");
+  assert.equal(waitsForInitialization.fetchCalls, 0, "Cloud TTS must remain unused after native initialization");
+
+  const billing = await runCase({ status: 402 });
+  assert.equal(billing.nativeCalls.length, 2, "HTTP 402 must fall back to the selected Android voice");
+  assert.equal(billing.legacyCalls.length, 1, "Legacy native speech bridge must remain available as fallback");
   assert.equal(billing.statusText, "קול מקומי · שירות הענן דורש קרדיטים", "HTTP 402 must explain why local voice is active");
-  const unavailable = await runCase(503);
-  assert.equal(unavailable.nativeCalls.length, 1, "Other cloud failures must also fall back to native Android TTS");
-  const unauthorized = await runCase(401);
-  assert.equal(unauthorized.nativeCalls.length, 1, "Credential failures must still fall back locally");
+
+  const unavailable = await runCase({ status: 503 });
+  assert.equal(unavailable.legacyCalls.length, 1, "Other cloud failures must fall back locally");
+  const unauthorized = await runCase({ status: 401 });
+  assert.equal(unauthorized.legacyCalls.length, 1, "Credential failures must still fall back locally");
   assert.equal(unauthorized.statusText, "DEVICE VOICE · API PERMISSION");
-  console.log("GRAVIS Android voice fallback regression tests passed.");
+  console.log("GRAVIS Android voice readiness and fallback regression tests passed.");
 })().catch(error => { console.error(error); process.exitCode = 1; });
