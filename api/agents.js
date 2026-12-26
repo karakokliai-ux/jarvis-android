@@ -1,4 +1,4 @@
-import { enforceRateLimit } from "../lib/rateLimit.js";
+import { enforceRateLimit, enforceAiBudget } from "../lib/rateLimit.js";
 import { selectModel } from "../lib/modelRouter.js";
 import { researchToolOptions } from "../lib/researchToolPolicy.js";
 const MAX_TASK_CHARS = 5000;
@@ -57,7 +57,7 @@ export default async function handler(req, res) {
   }
 
   res.setHeader("Cache-Control", "no-store");
-  if (!enforceRateLimit(req, res, { scope: "agents", limit: 3, windowMs: 300000 })) return;
+  if (!enforceRateLimit(req, res, { scope: "agents", limit: 3, windowMs: 300000 })) return; if (!enforceAiBudget(req, res, { units: 6 })) return;
   const apiKey = process.env.GROQ_API_KEY;
   if (!apiKey) return res.status(503).json({ error: "AI service is not configured" });
 
