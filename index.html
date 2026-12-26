@@ -947,6 +947,13 @@ async function speak(text){
   const voiceId=localStorage.getItem('gravis_voice_id')||'';
   const rate=Math.max(0.75,Math.min(1.25,Number(localStorage.getItem('gravis_voice_speed')||1)));
   const volume=Math.max(0,Math.min(1,Number(localStorage.getItem('gravis_voice_volume')||1)));
+  if(window.AndroidGravis && typeof window.AndroidGravis.speakTextWithVoiceSettings==='function'){
+   const pitch=Math.max(0.55,Math.min(1,Number(localStorage.getItem('gravis_voice_pitch')||0.72)));
+   if(window.AndroidGravis.speakTextWithVoiceSettings(spokenText.slice(0,3000),rate,volume,pitch)){
+    $('voiceStatus').textContent='קול מקומי נבחר';
+    return;
+   }
+  }
   const response=await fetch('/api/tts',{
    method:'POST',
    headers:{'Content-Type':'application/json'},
