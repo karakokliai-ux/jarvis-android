@@ -8,7 +8,7 @@ async function source(name,fn){
   try{return {source:name,items:await fn()};}
   catch(e){return {source:name,error:true,items:[]};}
 }
-module.exports=async function handler(req,res){ const _o=req.headers.origin; if(_o==='https://karakokliai-ux.github.io'){res.setHeader('Access-Control-Allow-Origin',_o);res.setHeader('Access-Control-Allow-Methods','GET, POST, OPTIONS');res.setHeader('Access-Control-Allow-Headers','Content-Type, Authorization');res.setHeader('Vary','Origin');} if(req.method==='OPTIONS')return res.status(204).end();
+module.exports=async function handler(req,res){ const _o=(req.headers||{}).origin; if(_o==='https://karakokliai-ux.github.io'){res.setHeader('Access-Control-Allow-Origin',_o);res.setHeader('Access-Control-Allow-Methods','GET, POST, OPTIONS');res.setHeader('Access-Control-Allow-Headers','Content-Type, Authorization');res.setHeader('Vary','Origin');} if(req.method==='OPTIONS')return res.status(204).end();
   const q=String((req.query&&req.query.q)||'').trim().slice(0,120);
   if(q.length<2){res.status(400).json({ok:false,error:'missing q'});return;}
   const e=encodeURIComponent(q);
