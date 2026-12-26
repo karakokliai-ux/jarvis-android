@@ -1,7 +1,7 @@
 /* GRAVIS redesign: holographic RTL shell. All existing features are preserved
    and relocated behind bottom navigation. Nothing is removed. */
 (function(){
-'use strict';
+'use strict';if(document.getElementById('hud'))return;/* cinematic HUD is the shell now */
 var CSS=[
 ':root{--bg:#020617;--panel:rgba(8,47,73,.55);--line:rgba(34,211,238,.28);--cyan:#22d3ee;--blue:#38bdf8;--txt:#e0f2fe;--mut:#7dd3fc}',
 'html,body{background:radial-gradient(900px 600px at 50% -10%,#0c4a6e 0%,#082f49 35%,#020617 75%)!important;color:var(--txt)!important;font-family:system-ui,"Segoe UI",Arial,sans-serif!important}',
