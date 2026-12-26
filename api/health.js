@@ -16,6 +16,9 @@ async function probe(url, headers = {}, timeoutMs = 5000) {
   }
 }
 
+let cachedHealth = null;
+let cachedHealthAt = 0;
+
 export default async function handler(req, res) {
   if (req.method !== "GET") {
     res.setHeader("Allow", "GET");
@@ -23,6 +26,9 @@ export default async function handler(req, res) {
   }
 
   res.setHeader("Cache-Control", "no-store");
+  if (cachedHealth && Date.now() - cachedHealthAt < 60000) {
+    return res.status(cachedHealth.status).json(cachedHealth.body);
+  }
 
   const routing = routingHealth();
   const groqKey = process.env.GROQ_API_KEY || "";
@@ -68,7 +74,7 @@ export default async function handler(req, res) {
 
   if (routing.reasoningModelAvailable === undefined) routing.reasoningModelAvailable = false;
   const ready = Boolean(groqKey && groqProbe.reachable && modelAvailable);
-  return res.status(ready ? 200 : 503).json({
+  const body = {
     ok: ready,
     service: "gravis-chat",
     configured: Boolean(groqKey),
@@ -89,5 +95,8 @@ export default async function handler(req, res) {
     remoteWriteActionsEnabled: false,
     personalCloudSyncEnabled: false,
     secConfigured
-  });
+  };
+  cachedHealth = { status: ready ? 200 : 503, body };
+  cachedHealthAt = Date.now();
+  return res.status(cachedHealth.status).json(body);
 }

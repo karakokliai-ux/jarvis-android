@@ -515,9 +515,9 @@ footer{margin-top:28px;color:#6896a8}
   <div class="cc-view" id="cc-memory">
    <div class="cc-tile cc-wide">
     <strong>PUBLIC KNOWLEDGE // LOCAL-ONLY PRIVACY</strong>
-    <p>GRAVIS משתמש במקורות מידע ציבוריים ומקצועיים בלבד. היסטוריית שיחות, משימות והעדפות נשארות במכשיר ואינן מועלות לענן. אין גישה לדוא״ל, הודעות, אנשי קשר, קבצים, יומן או חשבונות אישיים.</p>
+<p>GRAVIS משתמש במקורות מידע ציבוריים ומקצועיים בלבד. היסטוריית שיחות, משימות והעדפות נשמרות במכשיר ואינן מסונכרנות לענן. כדי לענות, טקסט השיחה נשלח לשרת GRAVIS ולספק המודל; הוא אינו נשמר בענן על ידי GRAVIS. אין גישה לדוא״ל, הודעות, אנשי קשר, קבצים, יומן או חשבונות אישיים.</p>
     <p class="cc-note">זיכרון אישי וסנכרון ענן כבויים. היסטוריית השיחה והמשימות נשארות מקומית במכשיר בלבד.</p>
-    <div id="gravis-sync-status" class="cc-note">מצב פרטיות: LOCAL ONLY · אין העלאת מידע אישי לשרת.</div>
+    <div id="gravis-sync-status" class="cc-note">מצב פרטיות: אחסון מקומי · סנכרון ענן כבוי · טקסט נשלח לשרת רק כדי לענות.</div>
    </div>
    <p class="cc-note">מאגר הידע של GRAVIS מיועד למידע ציבורי ומקצועי, בנפרד לחלוטין מנתונים אישיים.</p>
   </div>
@@ -962,6 +962,10 @@ async function speak(text){
     return;
    }
   }
+  if(localStorage.getItem('gravis_cloud_voice_enabled')!=='true'){
+   $('voiceStatus').textContent='קול מקומי';
+   throw new Error('Cloud voice disabled by owner preference');
+  }
   const response=await fetch('/api/tts',{
    method:'POST',
    headers:{'Content-Type':'application/json'},
@@ -991,7 +995,7 @@ async function speak(text){
    }
   }
  }catch(error){
-  $('voiceStatus').textContent='DEVICE VOICE · CLOUD UNAVAILABLE';
+  $('voiceStatus').textContent=error&&error.message==='Cloud voice disabled by owner preference'?'קול מקומי':'DEVICE VOICE · CLOUD UNAVAILABLE';
   console.warn('GRAVIS cloud voice unavailable; using device voice.',error);
  }
  const rate=Math.max(0.75,Math.min(1.25,Number(localStorage.getItem('gravis_voice_speed')||1)));
