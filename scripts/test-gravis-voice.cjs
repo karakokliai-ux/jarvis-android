@@ -1,0 +1,15 @@
+'use strict';
+const assert=require('assert');
+const v=require('../gravis-voice.js');
+assert.strictEqual(v.wakeCommand('היי ג׳רוויס מה השעה').command,'מה השעה');
+assert.strictEqual(v.wakeCommand('היי גראוויס חדשות').woke,true);
+assert.strictEqual(v.wakeCommand('שלום').woke,false);
+assert.strictEqual(v.classify('חדשות').kind,'news');
+assert.strictEqual(v.classify('מה שער הדולר').kind,'currency');
+assert.strictEqual(v.classify('זכור ש אני אוהב קפה').kind,'remember');
+assert.strictEqual(v.classify('חייג ל-050-1234567').kind,'draft-call');
+assert.strictEqual(v.classify('פתח יוטיוב').kind,'draft-app');
+assert.strictEqual(v.classify('מחק את כל הקבצים').kind,'denied');
+const best=v.pickVoice([{name:'Carmit',lang:'he-IL',voiceURI:'f'},{name:'David Male',lang:'he-IL',voiceURI:'m'}],'');
+assert.strictEqual(best.voiceURI,'m');
+console.log('gravis-voice ok');
