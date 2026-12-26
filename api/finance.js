@@ -591,7 +591,7 @@ export async function fetchTaseMarketSnapshot(query = "", indexId = undefined, l
   };
 }
 
-export default async function handler(req, res) {
+export default async function handler(req, res) { const _o = req.headers.origin; if (_o === 'https://karakokliai-ux.github.io') { res.setHeader('Access-Control-Allow-Origin', _o); res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS'); res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization'); res.setHeader('Vary', 'Origin'); } if (req.method === 'OPTIONS') return res.status(204).end();
   res.setHeader("Cache-Control", "no-store");
   if (req.method !== "GET") {
     res.setHeader("Allow", "GET");
