@@ -362,7 +362,7 @@ footer{margin-top:28px;color:#6896a8}
 }
 
 </style>
-</head>
+<style>button,input,select,textarea{min-height:44px}button{min-width:44px}:focus-visible{outline:3px solid #67e8f9;outline-offset:2px}</style></head>
 
 <body>
 <div class="scanlines"></div>
@@ -2532,5 +2532,5 @@ if(window.AndroidGravis && typeof window.AndroidGravis.startVoiceInput === 'func
  setInterval(refreshAll,POLL_MS);
 })();
 </script>
-</body>
+<script>(()=>{['voiceStatus','cc-agent-output','cc-doc-status','cc-doc-output','cc-intel-status','cc-intel-output','gravis-sync-status','aiStatus'].forEach(id=>{const el=document.getElementById(id);if(el){el.setAttribute('aria-live','polite');el.setAttribute('role','status');}});document.querySelectorAll('.status').forEach(el=>{el.setAttribute('aria-live','polite');el.setAttribute('role','status');});})();</script></body>
 </html>
