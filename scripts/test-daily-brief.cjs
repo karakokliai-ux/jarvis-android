@@ -1,0 +1,16 @@
+const assert=require('assert');
+const fs=require('fs');
+const m=require('../daily-brief-schedule.js');
+assert.ok(m.isValidTime('08:00'));
+assert.ok(!m.isValidTime('25:00'));
+const now=new Date(2026,11,26,8,0);
+assert.strictEqual(m.shouldRun(now,{enabled:true,time:'08:00'}),true);
+assert.strictEqual(m.shouldRun(now,{enabled:false,time:'08:00'}),false);
+assert.strictEqual(m.shouldRun(now,{enabled:true,time:'09:00'}),false);
+assert.strictEqual(m.shouldRun(now,{enabled:true,time:'08:00',lastRunDate:'2026-12-26'}),false);
+const src=fs.readFileSync('daily-brief-schedule.js','utf8');
+assert.ok(src.includes('בלי שרת זה לא רץ ברקע'));
+assert.ok(src.includes('רק כשהאפליקציה פתוחה'));
+const html=fs.readFileSync('index.html','utf8');
+assert.ok(html.includes('/daily-brief-schedule.js'));
+console.log('daily brief ok');
