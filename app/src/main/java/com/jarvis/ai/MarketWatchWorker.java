@@ -68,7 +68,7 @@ public class MarketWatchWorker extends Worker {
                 !("above".equals(direction) || "below".equals(direction))) continue;
 
             try {
-                JSONObject response = fetchQuote(symbol);
+                if (System.currentTimeMillis() - item.optLong("lastFetchAt", 0L) < 10L * 60L * 1000L) continue; item.put("lastFetchAt", System.currentTimeMillis()); changed = true; JSONObject response = fetchQuote(symbol);
                 JSONObject quote = response.optJSONObject("quote");
                 if (!response.optBoolean("available", false) || quote == null) continue;
                 double price = quote.optDouble("current", Double.NaN);
@@ -79,12 +79,12 @@ public class MarketWatchWorker extends Worker {
 
                 boolean triggered = MarketWatchPolicy.isTriggered(direction, price, target);
                 boolean wasAlerted = item.optBoolean("alerted", false);
-                if (triggered && !wasAlerted) {
+                if (MarketWatchPolicy.shouldAlert(direction, price, target, wasAlerted, item.optLong("lastAlertAt", 0L), System.currentTimeMillis())) {
                     boolean sent = postNotification(context, symbol, price, target,
                         response.optString("provider", "ספק נתונים"));
-                    item.put("alerted", sent);
+                    item.put("alerted", sent); if (sent) item.put("lastAlertAt", System.currentTimeMillis());
                 } else {
-                    item.put("alerted", triggered);
+                    item.put("alerted", wasAlerted && !MarketWatchPolicy.shouldRearm(direction, price, target));
                 }
                 item.put("lastPrice", price);
                 item.put("provider", response.optString("provider", ""));
