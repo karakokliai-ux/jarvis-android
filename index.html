@@ -140,7 +140,19 @@ clock();setInterval(clock,1000);
 if(navigator.getBattery)navigator.getBattery().then(function(b){var up=function(){$('telePwr').textContent=Math.round(b.level*100)+'%'};up();b.addEventListener('levelchange',up);}).catch(function(){});
 function api(path,opts){return fetch(path,opts).then(function(r){return r.text().then(function(t){var data=null;try{data=JSON.parse(t)}catch(e){}if(!r.ok)throw new Error((data&&(data.error||data.message))||('HTTP '+r.status));return data;});});}
 api('/api/health').then(function(h){$('apiDot').className='dot on';$('apiState').textContent='API ONLINE';setMode('STANDBY','מוכן');say('המערכת מחוברת'+(h&&h.model?' · '+h.model:'')+'. במה אפשר לעזור?');}).catch(function(e){$('apiState').textContent='API OFFLINE';setMode('OFFLINE','אין חיבור');say('ה-API אינו זמין כרגע: '+e.message);});
-async function speak(text){if(!speakOn||!window.speechSynthesis)return;speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(text.replace(/[*#`_]/g,''));u.lang='he-IL';u.rate=1.02;var v=speechSynthesis.getVoices().filter(function(x){return x.lang&&x.lang.indexOf('he')===0})[0];if(v)u.voice=v;u.onstart=function(){document.body.classList.add('speaking');setMode('SPEAKING','מדבר')};u.onend=u.onerror=function(){document.body.classList.remove('speaking');setMode('STANDBY','מוכן')};speechSynthesis.speak(u);}
+function cleanTextForSpeech(text){return String(text||'').replace(/[*#`_>]/g,'').replace(/\s+/g,' ').trim();}
+function speakTextWithSettings(text){if(!window.speechSynthesis)return false;speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(text);u.lang='he-IL';u.rate=1.02;var v=speechSynthesis.getVoices().filter(function(x){return x.lang&&x.lang.indexOf('he')===0})[0];if(v)u.voice=v;u.onstart=function(){document.body.classList.add('speaking')};u.onend=u.onerror=function(){document.body.classList.remove('speaking')};speechSynthesis.speak(u);return true;}
+async function speak(text){
+const spokenText=cleanTextForSpeech(text);
+if(!spokenText)return;
+if(typeof speakOn!=='undefined'&&!speakOn)return;
+const status=$('coreState');
+const setStatus=function(t){if(status)status.textContent=t;};
+let warned=false;let cloud=false;try{cloud=localStorage.getItem('gravis_cloud_voice_enabled')==='1';}catch(e){}
+if(cloud){try{const r=await fetch('/api/tts',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({text:spokenText})});if(!r.ok)throw new Error('tts '+r.status);const blob=await r.blob();const audio=new Audio(URL.createObjectURL(blob));await audio.play();setStatus('🔊 קול ענן פעיל');return;}catch(e){warned=true;setStatus('⚠️ קול ענן לא זמין, עובר לקול מקומי');}}
+if(typeof window!=='undefined'&&window.AndroidGravis){try{for(let i=0;i<20;i++){if(window.AndroidGravis.isTtsReady&&window.AndroidGravis.isTtsReady())break;await new Promise(function(res){setTimeout(res,100)});}if(window.AndroidGravis.speakTextWithVoiceSettings&&window.AndroidGravis.speakTextWithVoiceSettings(spokenText)){setStatus('🔊 קול Android פעיל');return;}warned=true;setStatus('⚠️ Android TTS לא הצליח, עובר לקול דפדפן');}catch(e){warned=true;setStatus('⚠️ Android TTS לא הצליח, עובר לקול דפדפן');}}
+if(speakTextWithSettings(spokenText)){if(!warned)setStatus('מדבר');}else{setStatus('🔇 אין מנוע דיבור זמין במכשיר זה');}
+}
 
 // Spoken conversational greeting
 function replyText(data){if(!data)return '';if(data.choices&&data.choices[0]&&data.choices[0].message)return data.choices[0].message.content||'';return data.reply||data.response||data.text||data.message||data.content||'';}
