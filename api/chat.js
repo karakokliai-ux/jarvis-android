@@ -1,4 +1,4 @@
-import { enforceRateLimit } from "../lib/rateLimit.js";
+import { enforceRateLimit, enforceAiBudget } from "../lib/rateLimit.js";
 import { fetchMarketSnapshot } from "./market.js";
 import { fetchFinnhubNews, fetchFinnhubQuote, fetchFinnhubCompanyAnalysis, searchFinnhubSymbols, fetchYahooHistory, compareYahooStocks, fetchTaseMarketSnapshot } from "./finance.js";
 import { fetchSecCompanyFacts } from "./sec.js";
@@ -42,7 +42,7 @@ export default async function handler(req, res) {
   }
 
   res.setHeader("Cache-Control", "no-store");
-  if (!enforceRateLimit(req, res, { scope: "chat", limit: 20, windowMs: 60000 })) return;
+  if (!enforceRateLimit(req, res, { scope: "chat", limit: 20, windowMs: 60000 })) return; if (!enforceAiBudget(req, res, { units: 1 })) return;
 
   const apiKey = process.env.GROQ_API_KEY;
   if (!apiKey) {
