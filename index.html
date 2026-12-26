@@ -995,7 +995,7 @@ async function speak(text){
    }
   }
  }catch(error){
-  $('voiceStatus').textContent='DEVICE VOICE · CLOUD UNAVAILABLE';
+  $('voiceStatus').textContent=error&&error.message==='Cloud voice disabled by owner preference'?'קול מקומי':'DEVICE VOICE · CLOUD UNAVAILABLE';
   console.warn('GRAVIS cloud voice unavailable; using device voice.',error);
  }
  const rate=Math.max(0.75,Math.min(1.25,Number(localStorage.getItem('gravis_voice_speed')||1)));
