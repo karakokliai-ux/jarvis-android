@@ -8,14 +8,14 @@ Hebrew-first personal assistant with a Vercel-hosted web interface and an Androi
 ### Model routing (implementation branch)
 - The central chat now classifies incoming requests into fast or reasoning tasks and selects a model from the corresponding environment setting. Both routes currently use Groq with distinct production models: `openai/gpt-oss-20b` for routine requests and `openai/gpt-oss-120b` for complex reasoning.
 - Set `GRAVIS_FAST_MODEL` and/or `GRAVIS_REASONING_MODEL` only to model IDs supported by the configured Groq account. The health endpoint reports both selected models and whether the reasoning model is available.
-- The seven-agent council uses the reasoning route. This is task-aware model selection, not yet multi-provider routing: OpenAI/Claude/Gemini and live multimodal voice are not connected by this change.
+- The six-agent council uses the reasoning route. This is task-aware model selection, not yet multi-provider routing: OpenAI/Claude/Gemini and live multimodal voice are not connected by this change.
 - Health endpoint reports routing status at `GET /api/health`.
 
 - Vercel server-side chat endpoint using Groq. Client-supplied system messages are discarded; the server owns the assistant policy.
 - Official Bank of Israel representative USD/ILS and EUR/ILS rates via `/api/market`. The chat endpoint attempts to fetch these rates when the latest user message asks about exchange rates. These are representative rates, not live trading quotes.
 - Finnhub integration code supports general market news, symbol search, company profiles/basic financial metrics, and US stock quotes via `/api/finance`. Current production provider probe returns HTTP 401 for the configured key, so live finance data is presently blocked until the key is rotated and re-tested. The request uses Finnhub's documented `X-Finnhub-Token` header.
 - TASE Data Hub integration code supports company lists, trading-code lists, security types, illiquid/traded/delisted reference data, index lists, index rates, intraday data and index components. Current production probes return HTTP 401 for the configured TASE key, so live TASE data is blocked until a fresh credential is generated and tested. The server uses the documented `apikey` header. Securities - Basic reference lists are not stock-price quotes; individual-security prices require the relevant market-price product.
-- Seven specialist roles plus a coordinator through `POST /api/agents`. Complex multi-part prompts are now routed to the council automatically; straightforward chat remains on the central model. The RESEARCH specialist is required to use Groq built-in `browser_search`, with provider citations enabled; the council remains an on-demand workflow, not a continuously running background team.
+- Six specialist roles (FINANCE, INTELLIGENCE, DOCUMENTS, NAVIGATION, TASKS, SYSTEM) plus a coordinator through `POST /api/agents`. Complex multi-part prompts are now routed to the council automatically; straightforward chat remains on the central model. The INTELLIGENCE specialist is required to use Groq built-in `browser_search`, with provider citations enabled; the council remains an on-demand workflow, not a continuously running background team.
 - Android launcher is `WebShellActivity`, loading the production web app in a restricted WebView.
 - Android native Hebrew speech recognition and device text-to-speech bridge, including a selector for installed Hebrew voices with preview and persistent selection.
 - Android native pre-authentication review dialog so the user can inspect the exact action description and cancel before the biometric/device-credential prompt.
@@ -32,7 +32,7 @@ Hebrew-first personal assistant with a Vercel-hosted web interface and an Androi
 - No Supabase project is currently connected. The account and sync code is prepared, but conversations, tasks and profile data do not synchronize between devices until Supabase setup is completed.
 - No direct call placement, automatic SMS/WhatsApp sending, or automatic calendar saving/editing. The new approved Android intents only open the system dialer, SMS composer, or calendar draft screen for the user to review and complete.
 - No enrolled speaker identity verification, anti-replay or synthetic-voice detection.
-- Explicit in-chat commands and sufficiently complex multi-part requests route to the seven-agent endpoint; ordinary chat messages stay on the central chat model.
+- Explicit in-chat commands and sufficiently complex multi-part requests route to the six-agent endpoint; ordinary chat messages stay on the central chat model.
 - No always-listening wake word or clap activation.
 - Finnhub provides live/entitled US quote and news endpoints; TASE index data is verified, but individual Israeli-security quote coverage is not yet verified. Do not claim full Israeli stock coverage until security-list and quote endpoints pass production tests.
 - ElevenLabs API authentication is currently accepted by the voice-list health probe, but production `/api/tts` has returned HTTP 402. The provider is requiring available credits or an eligible plan for voice generation; this is not evidence of an invalid key. Android device TTS is the fallback. The app now distinguishes billing failure from credential failure, automatically loads verified public Hebrew male voices for preview, and lets Android users choose an installed Hebrew system voice. A custom `ELEVENLABS_VOICE_ID` is optional because the server has a fallback voice ID.
@@ -41,7 +41,7 @@ Hebrew-first personal assistant with a Vercel-hosted web interface and an Androi
 ## Important endpoints
 
 - `POST /api/chat` — central chat
-- `POST /api/agents` — on-demand seven-agent council
+- `POST /api/agents` — on-demand six-agent council
 - `GET /api/market` — Bank of Israel representative FX rates
 - `GET /api/finance?type=news&category=general` — optional Finnhub market news
 - `GET /api/finance?type=quote&symbol=AAPL` — Finnhub quote with an explicitly labeled unofficial Yahoo fallback
@@ -59,14 +59,14 @@ Hebrew-first personal assistant with a Vercel-hosted web interface and an Androi
 
 ## Build and release
 
-The `.github/workflows/android.yml` workflow validates JavaScript syntax, runs finance and routing regression tests plus Android unit tests, builds an installable release APK, uploads it as an artifact, and publishes it as a GitHub release on pushes to `main`.
+The `.github/workflows/android.yml` workflow validates JavaScript syntax, runs finance and routing regression tests plus Android unit tests, builds an installable release APK, uploads it as an artifact, and publishes a GitHub release on pushes to `main` only when owner signing secrets are configured; otherwise it uploads only a `GRAVIS-APK-DEBUG-ONLY` artifact and publishes no release.
 
 Always check the workflow run and release asset before telling the user an APK is ready. PR #22's 2026-12-09 workflow run passed unit tests and built a debug APK artifact; it is not a signed production release.
 
 
-## Environment variables
+## Current status (2026-12-26, batches 1-14)  Working: honest privacy wording and local-only history/tasks/preferences (chat text is sent to the GRAVIS server and model provider only to answer, and is not stored in the cloud by GRAVIS); local device voice by default with cloud voice opt-in, immediate stop button/Escape, transcript confirmation before sending, and a greeting on/off toggle; truth-protocol chat categories (verified facts, hypothesis, missing info, assessment, recommendation) with external data passed as untrusted context, not instructions; honest SYSTEM status from the real `/api/health` check; six-agent council (FINANCE, INTELLIGENCE, DOCUMENTS, NAVIGATION, TASKS, SYSTEM); FINANCE receives real quote/news data from existing Finnhub/Yahoo sources with provider and time labels, explicit `NO_DATA` when unavailable, and no buy/sell recommendation; INTELLIGENCE news brief from existing sources only, separating facts, assessment and missing info; local TASKS with due date, priority and done state in `gravis_tasks_v2`, without cloud sync of task data; local DOCUMENTS text/PDF analysis with in-browser extraction and explicit approval before anything is sent to the model; daily in-memory AI budget and server kill switch; basic accessibility (aria-live status regions, 44px minimum touch targets, visible cyan focus).  Blocked / not implemented: Finnhub live data is blocked (production probe HTTP 401) with Yahoo Finance public fallback labeled as Yahoo, never as Finnhub; TASE live data is blocked (production probe HTTP 401); SEC EDGAR is not configured (`SEC_USER_AGENT` with a valid contact address is required); NAVIGATION is not implemented and is labeled blocked in the UI; DOCUMENTS PDF extraction is basic embedded-text only, with no OCR and no full layout/table extraction; Android release signing is fail-closed — without owner-configured signing secrets CI uploads only a `GRAVIS-APK-DEBUG-ONLY` artifact and publishes no release, so a signed release waits for the owner to configure signing secrets.  Owner server switches (names only, no values in this repo): `ELEVENLABS_VOICE_LIBRARY_WRITE_ENABLED` locks voice-library write actions unless set to `true` on the server; `GRAVIS_AI_KILL_SWITCH=true` stops model calls with HTTP 503; `GRAVIS_AI_DAILY_LIMIT` overrides the default daily AI budget of 500 units (chat counts 1, agents count 6).
 
-Configure these in Vercel Project Settings → Environment Variables. Never commit secret values to GitHub.
+## Environment variables — Configure these in Vercel Project Settings → Environment Variables. Never commit secret values to GitHub.
 
 - `GROQ_API_KEY` — required for central chat and the specialist council.
 - `GRAVIS_FAST_MODEL` — optional Groq model ID for routine requests; defaults to `openai/gpt-oss-120b`.
