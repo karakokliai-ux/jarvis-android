@@ -28,7 +28,7 @@ jobs:
           node-version: '22'
 
       - name: Validate web and API JavaScript syntax
-        run: node scripts/validate-syntax.cjs && node scripts/test-ai-budget.cjs && node scripts/test-voice-conversation.cjs
+        run: node scripts/validate-syntax.cjs && node scripts/test-ai-budget.cjs && node scripts/test-voice-conversation.cjs && node scripts/acceptance-check.cjs
 
       - name: Test task-aware model routing
         run: node scripts/test-model-router.cjs

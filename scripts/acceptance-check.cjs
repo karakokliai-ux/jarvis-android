@@ -1,0 +1,56 @@
+/* GRAVIS v1 acceptance check (batch 18).
+   Offline by default (CI-safe, no model quota, no personal data).
+   Online probes run only when ACCEPTANCE_BASE_URL is set:
+     ACCEPTANCE_BASE_URL=https://jarvis-android-cyan.vercel.app node scripts/acceptance-check.cjs
+   Online probes: GET /api/health and a safe locked probe POST /api/voice-library {}
+   which must return 403 OWNER_APPROVAL_REQUIRED without writing anything. */
+const assert = require('node:assert');
+const fs = require('node:fs');
+const read = (p) => fs.readFileSync(p, 'utf8');
+const results = [];
+function check(name, fn) { try { fn(); results.push(['PASS', name]); } catch (e) { results.push(['FAIL', name + ': ' + e.message]); } }
+const html = read('index.html');
+check('panels: voice + conversation + watchlist status wired', () => {
+  assert.ok(html.includes('ACTIVATE VOICE'));
+  assert.ok(html.includes('/voice-conversation.js'));
+  assert.ok(html.includes('/watchlist-status.js'));
+  assert.ok(html.includes('NOT LISTENING'), 'honest idle status');
+  assert.ok(!html.includes('GRAVIS READY · LISTENING'));
+});
+check('health endpoint exists and reports provider status without secrets', () => {
+  const h = read('api/health.js');
+  assert.ok(/provider/i.test(h));
+  assert.ok(!/apiKey\s*[:=]\s*['"][A-Za-z0-9]/.test(h), 'no hardcoded key');
+});
+check('provider labeling present in chat path', () => {
+  const chat = read('api/chat.js');
+  assert.ok(/provider/.test(chat));
+});
+check('owner lock returns 403 before any write', () => {
+  const v = read('api/voice-library.js');
+  assert.ok(v.includes('OWNER_APPROVAL_REQUIRED'));
+  assert.ok(v.includes('403'));
+});
+check('watchlist anti-spam policy present', () => {
+  const p = read('app/src/main/java/com/jarvis/ai/MarketWatchPolicy.java');
+  assert.ok(p.includes('shouldRearm') && p.includes('ALERT_COOLDOWN_MS'));
+});
+async function online(base) {
+  const health = await fetch(base + '/api/health');
+  results.push([health.ok ? 'PASS' : 'FAIL', 'online health ' + health.status]);
+  const probe = await fetch(base + '/api/voice-library', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+  const text = await probe.text();
+  results.push([probe.status === 403 && text.includes('OWNER_APPROVAL_REQUIRED') ? 'PASS' : 'FAIL', 'online locked probe 403 (got ' + probe.status + ')']);
+  const home = await fetch(base + '/');
+  const body = await home.text();
+  results.push([home.ok && body.includes('voice-conversation.js') ? 'PASS' : 'FAIL', 'online home panels']);
+}
+(async () => {
+  const base = process.env.ACCEPTANCE_BASE_URL;
+  if (base) { try { await online(base.replace(/\/$/, '')); } catch (e) { results.push(['FAIL', 'online: ' + e.message]); } }
+  else results.push(['SKIP', 'online probes (set ACCEPTANCE_BASE_URL)']);
+  for (const [s, n] of results) console.log(s + ' ' + n);
+  console.log('MANUAL (phone/owner): continuous voice conversation on device; transcript approval tap; watchlist notification arrival; APK install/update; any paid/provider decision.');
+  if (results.some(([s]) => s === 'FAIL')) process.exit(1);
+  console.log('acceptance-check ok');
+})();
