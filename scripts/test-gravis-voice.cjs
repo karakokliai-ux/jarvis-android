@@ -12,4 +12,6 @@ assert.strictEqual(v.classify('פתח יוטיוב').kind,'draft-app');
 assert.strictEqual(v.classify('מחק את כל הקבצים').kind,'denied');
 const best=v.pickVoice([{name:'Carmit',lang:'he-IL',voiceURI:'f'},{name:'David Male',lang:'he-IL',voiceURI:'m'}],'');
 assert.strictEqual(best.voiceURI,'m');
+assert.strictEqual(v.cleanForSpeech('# כותרת\n**שלום** [קישור](https://x.com)'), 'כותרת שלום קישור');
+assert.ok(v.DEFAULTS.rate<0.95 && v.DEFAULTS.pitch<0.7, 'deep calm defaults');
 console.log('gravis-voice ok');

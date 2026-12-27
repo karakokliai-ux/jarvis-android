@@ -1,23 +1,25 @@
 'use strict';
 (function(root){
 var WAKE=['היי ג׳רוויס','היי גראוויס','היי ג׳ארוויס','גראוויס','hey jarvis','hey gravis'];
-var MALE=['david','asaf','male','גבר','deep','daniel','yossi','noam'];
-var FEMALE=['carmit','hila','female','אישה','tamar','yael','michal','noa'];
+var MALE=['david','asaf','male','גבר','deep','daniel','yossi','noam','alon','itay','omer','eitan','guy','avi','moshe','uri','nadav'];
+var FEMALE=['carmit','hila','female','אישה','tamar','yael','michal','noa','shira','maya','dana','lior','ronit','orit','galit','neta'];
 var APPS={'יוטיוב':'https://www.youtube.com','וואטסאפ':'https://wa.me/','מפות':'https://maps.google.com','גימייל':'https://mail.google.com','יומן':'https://calendar.google.com'};
 function scoreVoice(v){if(!v)return -999;var n=String(v.name||'').toLowerCase(),l=String(v.lang||'').toLowerCase(),s=0;if(l.indexOf('he')===0)s+=100;else if(l.indexOf('iw')===0)s+=95;MALE.forEach(function(w){if(n.indexOf(w)>=0)s+=30;});FEMALE.forEach(function(w){if(n.indexOf(w)>=0)s-=45;});if(v.localService)s+=8;return s;}
 function pickVoice(vs,uri){var l=(vs||[]).slice();if(uri)for(var i=0;i<l.length;i++)if(l[i].voiceURI===uri)return l[i];l.sort(function(a,b){return scoreVoice(b)-scoreVoice(a);});return l[0]||null;}
+function cleanForSpeech(t){return String(t||'').replace(/```[\s\S]*?```/g,' ').replace(/!\[[^\]]*\]\([^)]*\)/g,' ').replace(/\[([^\]]+)\]\([^)]*\)/g,'$1').replace(/https?:\/\/\S+/g,' ').replace(/^#{1,6}\s*/gm,'').replace(/^\s*[-*+]\s+/gm,'').replace(/^\s*\d+[.)]\s+/gm,'').replace(/^>\s*/gm,'').replace(/[*_~`#|>]/g,'').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu,'').replace(/\s+/g,' ').trim();}
+var DEFAULTS={rate:0.88,pitch:0.58};
 function norm(t){return String(t||'').toLowerCase().replace(/\s+/g,' ').trim();}
 function wakeCommand(t){var n=norm(t);for(var i=0;i<WAKE.length;i++){var at=n.indexOf(norm(WAKE[i]));if(at>=0)return{woke:true,command:n.slice(at+WAKE[i].length).replace(/^[ ,.:;-]+/,'').trim()};}return{woke:false,command:''};}
 function classify(t){var n=norm(t),m;if(!n)return{kind:'empty'};if(/חדשות|כותרות/.test(n))return{kind:'news'};if(/שער|דולר|יורו|מטבע/.test(n))return{kind:'currency'};if(/מה השעה/.test(n))return{kind:'time'};if(/מה התאריך|איזה יום/.test(n))return{kind:'date'};m=n.match(/זכור(?: ש)? (.+)/);if(m)return{kind:'remember',text:m[1]};if(/מה אתה זוכר/.test(n))return{kind:'recall'};if(/מחק.*זיכרון|שכח הכל/.test(n))return{kind:'forget-all'};m=n.match(/חייג ל?([0-9+\- ]{7,})/);if(m)return{kind:'draft-call',phone:m[1].replace(/[^0-9+]/g,'')};m=n.match(/(?:שלח הודעה|הודעה ל)(.+)/);if(m)return{kind:'draft-message',text:m[1].trim()};m=n.match(/(?:קבע|הוסף ליומן|תזכיר לי)(.+)/);if(m)return{kind:'draft-calendar',text:m[1].trim()};m=n.match(/פתח (.+)/);if(m){for(var a in APPS)if(m[1].indexOf(a)>=0)return{kind:'draft-app',app:a,url:APPS[a]};return{kind:'denied'};}return{kind:'denied'};}
-var api={WAKE:WAKE,APPS:APPS,scoreVoice:scoreVoice,pickVoice:pickVoice,wakeCommand:wakeCommand,classify:classify};
+var api={WAKE:WAKE,APPS:APPS,DEFAULTS:DEFAULTS,cleanForSpeech:cleanForSpeech,scoreVoice:scoreVoice,pickVoice:pickVoice,wakeCommand:wakeCommand,classify:classify};
 if(typeof module!=='undefined'&&module.exports){module.exports=api;return;}
 root.GravisVoice=api;if(typeof document==='undefined')return;
 function get(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}}
 function set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
-var settings=Object.assign({rate:0.92,pitch:0.68,greeting:true,wake:true,voiceURI:''},get('gravis.voice.v1',{}));
+var settings=Object.assign({rate:DEFAULTS.rate,pitch:DEFAULTS.pitch,greeting:true,wake:true,voiceURI:''},get('gravis.voice.v1',{}),get('gravis-voice-settings',{}));
 var memory=get('gravis.memory.v1',[]),prefs=get('gravis.prefs.v1',{commands:{}}),drafts=[],rec=null,listening=false,awaiting=false,greeted=false;
-function save(){set('gravis.voice.v1',settings);set('gravis.memory.v1',memory);set('gravis.prefs.v1',prefs);}
-function speak(text){document.body.classList.add('speaking');var done=function(){document.body.classList.remove('speaking');};try{if(root.GravisAndroid&&root.GravisAndroid.speak){root.GravisAndroid.speak(text);setTimeout(done,Math.max(1200,text.length*90));return;}var u=new SpeechSynthesisUtterance(text);u.lang='he-IL';u.rate=settings.rate;u.pitch=settings.pitch;var v=pickVoice(speechSynthesis.getVoices(),settings.voiceURI);if(v)u.voice=v;u.onend=done;u.onerror=done;speechSynthesis.speak(u);}catch(e){done();}}
+function save(){set('gravis.voice.v1',settings);set('gravis-voice-settings',{voiceURI:settings.voiceURI,rate:settings.rate,pitch:settings.pitch});set('gravis.memory.v1',memory);set('gravis.prefs.v1',prefs);}
+function speak(text){text=cleanForSpeech(text);if(!text)return;document.body.classList.add('speaking');var done=function(){document.body.classList.remove('speaking');};try{if(root.GravisAndroid&&root.GravisAndroid.speak){root.GravisAndroid.speak(text);setTimeout(done,Math.max(1200,text.length*110));return;}speechSynthesis.cancel();var v=pickVoice(speechSynthesis.getVoices(),settings.voiceURI);var parts=text.match(/[^.!?]+[.!?]?/g)||[text];parts.forEach(function(part,i){var u=new SpeechSynthesisUtterance(part.trim());u.lang='he-IL';u.rate=settings.rate;u.pitch=settings.pitch;if(v)u.voice=v;if(i===parts.length-1){u.onend=done;u.onerror=done;}speechSynthesis.speak(u);});}catch(e){done();}}
 api.speak=speak;
 var panel,statusEl,memoryEl,draftsEl;
 function esc(s){return String(s).replace(/</g,'&lt;');}
@@ -51,7 +53,7 @@ panel.innerHTML='<h2>GRAVIS — קול מקומי</h2><div id="gv-status" role="
 document.documentElement.appendChild(btn);document.documentElement.appendChild(panel);statusEl=panel.querySelector('#gv-status');memoryEl=panel.querySelector('#gv-memory');draftsEl=panel.querySelector('#gv-drafts');
 btn.onclick=function(){panel.style.display=panel.style.display==='none'?'block':'none';greet();startWake();};
 var sel=panel.querySelector('#gv-voice');function fillVoices(){var vs=(root.speechSynthesis?speechSynthesis.getVoices():[]).slice().sort(function(a,b){return scoreVoice(b)-scoreVoice(a);});sel.innerHTML=vs.map(function(v){return '<option value="'+String(v.voiceURI).replace(/"/g,'')+'">'+esc(v.name+' ('+v.lang+')')+'</option>';}).join('')||'<option>אין קולות בדפדפן — קול מערכת</option>';var best=pickVoice(vs,settings.voiceURI);if(best)sel.value=best.voiceURI;}
-fillVoices();if(root.speechSynthesis)speechSynthesis.onvoiceschanged=fillVoices;sel.onchange=function(){settings.voiceURI=sel.value;save();};
+fillVoices();if(root.speechSynthesis)speechSynthesis.onvoiceschanged=fillVoices;sel.onchange=function(){settings.voiceURI=sel.value;save();speak('שלום. אני גראוויס, בקול עמוק ורגוע, לשירותך.');};
 var rate=panel.querySelector('#gv-rate'),pitch=panel.querySelector('#gv-pitch');rate.value=settings.rate;pitch.value=settings.pitch;rate.oninput=function(){settings.rate=+rate.value;save();};pitch.oninput=function(){settings.pitch=+pitch.value;save();};
 var gb=panel.querySelector('#gv-greet'),wb=panel.querySelector('#gv-wake');gb.checked=settings.greeting;wb.checked=settings.wake;gb.onchange=function(){settings.greeting=gb.checked;save();};wb.onchange=function(){settings.wake=wb.checked;save();if(settings.wake)startWake();else if(rec)rec.stop();};
 panel.querySelector('#gv-test').onclick=function(){speak('שלום. אני גראוויס, בקול עמוק, רגוע וסמכותי, לשירותך.');};
