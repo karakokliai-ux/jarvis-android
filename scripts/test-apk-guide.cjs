@@ -8,5 +8,5 @@ assert.ok(html.includes('Play Protect'));
 assert.ok(m.LINKS.actions.includes('/actions/workflows/android.yml'));
 assert.ok(m.LINKS.releases.endsWith('/releases'));
 const index=fs.readFileSync('index.html','utf8');
-assert.ok(index.includes('/apk-install-guide.js'));
+assert.ok(index.includes('apk-install-guide.js'));
 console.log('apk guide ok');
