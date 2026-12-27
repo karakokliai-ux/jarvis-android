@@ -7,6 +7,6 @@ assert.equal(shouldRelisten({conversationOn:true,wasSpeaking:true,speaking:false
 assert.match(honestStatus({conversationOn:false}), /לא מאזין/);
 assert.match(honestStatus({conversationOn:true,speaking:true}), /לא מאזין/);
 const html = fs.readFileSync('index.html','utf8');
-assert.ok(html.includes('voice-conversation.js?v=20261227-1'));
+assert.ok(html.includes('voice-conversation.js?v=20261227-2'));
 assert.ok(!html.includes('GRAVIS READY · LISTENING'), 'no dishonest initial LISTENING');
 console.log('voice-conversation ok');
