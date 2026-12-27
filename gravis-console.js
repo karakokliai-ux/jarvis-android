@@ -7,7 +7,7 @@
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (root) { root.GravisConsole = api; if (root.document) api.init(root); }
 })(typeof window !== 'undefined' ? window : null, function () {
-  const VERSION = '2.2.0';
+  const VERSION = '2.2.1';
   const BUILD = '2026-12-27';
   const API_BASE = 'https://jarvis-android-cyan.vercel.app';
   const PALETTES = { cyan: '#22d3ee', amber: '#f59e0b', violet: '#a78bfa', green: '#34d399' };
@@ -105,9 +105,14 @@
     stamp.onclick = () => { shown = !shown; store.set('gravis-agents-shown', shown); applyShown(); };
     const now = () => new Date().toLocaleTimeString('he-IL');
     async function getJson(url, ms) {
-      const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), ms || 12000);
-      try { const r = await fetch(url, { signal: ctl.signal }); if (!r.ok) throw new Error('HTTP ' + r.status); return await r.json(); }
-      finally { clearTimeout(t); }
+      let lastErr;
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), ms || 12000);
+        try { const r = await fetch(url, { signal: ctl.signal, cache: 'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status); return await r.json(); }
+        catch (e) { lastErr = e; if (attempt < 2) await new Promise(res => setTimeout(res, 600 * (attempt + 1))); }
+        finally { clearTimeout(t); }
+      }
+      throw lastErr;
     }
     const srcLine = (name, extra) => '<div class="gc-src">מקור: ' + esc(name) + ' · נשלף ' + now() + (extra ? ' · ' + esc(extra) : '') + '</div>';
     async function loadFinance() {
