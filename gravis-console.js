@@ -7,7 +7,7 @@
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (root) { root.GravisConsole = api; if (root.document) api.init(root); }
 })(typeof window !== 'undefined' ? window : null, function () {
-  const VERSION = '2.2.1';
+  const VERSION = '2.3.0';
   const BUILD = '2026-12-27';
   const API_BASE = 'https://jarvis-android-cyan.vercel.app';
   const PALETTES = { cyan: '#22d3ee', amber: '#f59e0b', violet: '#a78bfa', green: '#34d399' };
@@ -135,12 +135,13 @@
     const voiceSettings = () => store.get('gravis-voice-settings', {});
     function speak(text) {
       if (!win.speechSynthesis) return false;
-      const u = new SpeechSynthesisUtterance(text); u.lang = 'he-IL';
+      const clean = win.GravisVoice ? win.GravisVoice.cleanForSpeech(text) : String(text||'').replace(/[*#`_>]/g,'');
+      if (!clean) return false;
       const s = voiceSettings();
-      const v = win.speechSynthesis.getVoices().find(x => x.voiceURI === s.voiceURI);
-      if (v) u.voice = v;
-      if (s.rate) u.rate = s.rate; if (s.pitch) u.pitch = s.pitch;
-      win.speechSynthesis.cancel(); win.speechSynthesis.speak(u); return true;
+      const v = win.GravisVoice ? win.GravisVoice.pickVoice(win.speechSynthesis.getVoices(), s.voiceURI) : win.speechSynthesis.getVoices().find(x => x.voiceURI === s.voiceURI);
+      win.speechSynthesis.cancel();
+      (clean.match(/[^.!?]+[.!?]?/g)||[clean]).forEach(part=>{const u=new SpeechSynthesisUtterance(part.trim());u.lang='he-IL';u.rate=s.rate||0.88;u.pitch=s.pitch||0.58;if(v)u.voice=v;win.speechSynthesis.speak(u);});
+      return true;
     }
     let confirmOn = store.get('gravis-voice-confirm', true);
     function confirmAction(label, fn) {
@@ -158,14 +159,18 @@
     }
     function renderVoice() {
       const b = wins.voice.body;
-      const voices = win.speechSynthesis ? win.speechSynthesis.getVoices() : [];
-      const s = voiceSettings();
+      const voices = (win.speechSynthesis ? win.speechSynthesis.getVoices() : []).slice().sort((a,b)=>(win.GravisVoice?win.GravisVoice.scoreVoice(b)-win.GravisVoice.scoreVoice(a):0));
+      const s = Object.assign({rate:0.88,pitch:0.58}, voiceSettings());
       b.innerHTML = '<label>קול: <select id="gc-voice-sel">' + (voices.length ? voices.map(v => '<option value="' + esc(v.voiceURI) + '"' + (v.voiceURI === s.voiceURI ? ' selected' : '') + '>' + esc(v.name) + ' (' + esc(v.lang) + ')</option>').join('') : '<option>אין קולות בדפדפן זה</option>') + '</select></label>'
+        + '<br><label>מהירות <input type="range" id="gc-voice-rate" min="0.7" max="1.15" step="0.01" value="'+s.rate+'"></label> <label>עומק <input type="range" id="gc-voice-pitch" min="0.35" max="1" step="0.01" value="'+s.pitch+'"></label>'
         + '<br><button class="gc-btn" id="gc-voice-test">🔊 מבחן קול</button>'
         + '<label><input type="checkbox" id="gc-voice-confirm"' + (confirmOn ? ' checked' : '') + '> אישור קולי לפעולות</label>'
         + '<div class="gc-src" id="gc-voice-status">בחירת הקול נשמרת במכשיר</div>';
       const sel = b.querySelector('#gc-voice-sel');
-      sel.onchange = () => { const cur = voiceSettings(); cur.voiceURI = sel.value; store.set('gravis-voice-settings', cur); };
+      const saveVoice=()=>{const cur=Object.assign({rate:0.88,pitch:0.58},voiceSettings());cur.voiceURI=sel.value;cur.rate=+b.querySelector('#gc-voice-rate').value;cur.pitch=+b.querySelector('#gc-voice-pitch').value;store.set('gravis-voice-settings',cur);try{const old=JSON.parse(localStorage.getItem('gravis.voice.v1')||'{}');localStorage.setItem('gravis.voice.v1',JSON.stringify(Object.assign(old,cur)));}catch(e){}};
+      sel.onchange = () => { saveVoice(); speak('שלום. אני גראוויס, בקול עמוק ורגוע, לשירותך.'); };
+      b.querySelector('#gc-voice-rate').oninput = saveVoice;
+      b.querySelector('#gc-voice-pitch').oninput = saveVoice;
       b.querySelector('#gc-voice-test').onclick = () => {
         const ok = speak('שלום, כאן גרביס. מערכת הקול פועלת. גרסה ' + VERSION);
         b.querySelector('#gc-voice-status').textContent = ok ? 'מנגן מבחן קול · ' + now() : 'הדפדפן לא תומך בהקראה';
