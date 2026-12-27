@@ -7,7 +7,7 @@
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (root) { root.GravisConsole = api; if (root.document) api.init(root); }
 })(typeof window !== 'undefined' ? window : null, function () {
-  const VERSION = '2.4.0';
+  const VERSION = '2.5.0';
   const BUILD = '2026-12-27';
   const API_BASE = 'https://jarvis-android-cyan.vercel.app';
   const PALETTES = { cyan: '#22d3ee', amber: '#f59e0b', violet: '#a78bfa', green: '#34d399' };
@@ -134,6 +134,7 @@
     /* Voice: picker + one-click test + spoken confirmation for actions. */
     const voiceSettings = () => store.get('gravis-voice-settings', {});
     function speak(text) {
+      if (win.GravisVoice && win.GravisVoice.speak) return win.GravisVoice.speak(text);
       if (!win.speechSynthesis) return false;
       const clean = win.GravisVoice ? win.GravisVoice.cleanForSpeech(text) : String(text||'').replace(/[*#`_>]/g,'');
       if (!clean) return false;
@@ -163,6 +164,10 @@
       const s = Object.assign({rate:0.92,pitch:0.8}, voiceSettings());
       b.innerHTML = '<label>קול: <select id="gc-voice-sel">' + (voices.length ? voices.map(v => '<option value="' + esc(v.voiceURI) + '"' + (v.voiceURI === s.voiceURI ? ' selected' : '') + '>' + esc(v.name) + ' (' + esc(v.lang) + ')</option>').join('') : '<option>אין קולות בדפדפן זה</option>') + '</select></label>'
         + '<br><label>מהירות <input type="range" id="gc-voice-rate" min="0.7" max="1.15" step="0.01" value="'+s.rate+'"></label> <label>עומק <input type="range" id="gc-voice-pitch" min="0.35" max="1" step="0.01" value="'+s.pitch+'"></label>'
+        + '<br><label>מנוע: <select id="gc-voice-engine"><option value="wavenet">Wavenet-B גברי (מפתח שלך)</option><option value="cloud">ענן חינמי</option><option value="device">קול המכשיר</option></select></label>'
+        + '<br><input type="password" id="gc-voice-key" autocomplete="off" placeholder="מפתח Google Cloud — במכשיר בלבד" style="max-width:100%">'
+        + '<button class="gc-btn" id="gc-voice-key-save">שמור מפתח</button><button class="gc-btn" id="gc-voice-key-clear">מחק</button>'
+        + '<div class="gc-src" id="gc-voice-key-status"></div>'
         + '<br><button class="gc-btn" id="gc-voice-test">🔊 מבחן קול</button>'
         + '<label><input type="checkbox" id="gc-voice-confirm"' + (confirmOn ? ' checked' : '') + '> אישור קולי לפעולות</label>'
         + '<div class="gc-src" id="gc-voice-status">בחירת הקול נשמרת במכשיר</div>';
@@ -176,6 +181,13 @@
         b.querySelector('#gc-voice-status').textContent = ok ? 'מנגן מבחן קול · ' + now() : 'הדפדפן לא תומך בהקראה';
       };
       b.querySelector('#gc-voice-confirm').onchange = e => { confirmOn = e.target.checked; store.set('gravis-voice-confirm', confirmOn); };
+      const engSel=b.querySelector('#gc-voice-engine'); engSel.value=s.engine||'cloud';
+      const keyStatus=b.querySelector('#gc-voice-key-status');
+      const showKey=()=>{keyStatus.textContent=(win.GravisVoice&&win.GravisVoice.hasCloudKey&&win.GravisVoice.hasCloudKey())?'✓ מפתח שמור במכשיר (לא מוצג)':'אין מפתח — קול חינמי';};
+      showKey();
+      engSel.onchange=()=>{const cur=Object.assign({},voiceSettings());cur.engine=engSel.value;store.set('gravis-voice-settings',cur);if(win.GravisVoice&&win.GravisVoice.setEngine)win.GravisVoice.setEngine(engSel.value);speak('שלום. אני גראוויס, בקול עמוק ורגוע, לשירותך.');};
+      b.querySelector('#gc-voice-key-save').onclick=()=>{const inp=b.querySelector('#gc-voice-key');if(win.GravisVoice&&win.GravisVoice.setCloudKey&&win.GravisVoice.setCloudKey(inp.value)){engSel.value='wavenet';engSel.onchange();}inp.value='';showKey();};
+      b.querySelector('#gc-voice-key-clear').onclick=()=>{if(win.GravisVoice&&win.GravisVoice.setCloudKey)win.GravisVoice.setCloudKey('');showKey();};
     }
     renderVoice();
     if (win.speechSynthesis) win.speechSynthesis.onvoiceschanged = renderVoice;
