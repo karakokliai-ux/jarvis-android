@@ -12,8 +12,8 @@ function check(name, fn) { try { fn(); results.push(['PASS', name]); } catch (e)
 const html = read('index.html');
 check('panels: voice + conversation + watchlist status wired', () => {
   assert.ok(html.includes('ACTIVATE VOICE'));
-  assert.ok(html.includes('/voice-conversation.js'));
-  assert.ok(html.includes('/watchlist-status.js'));
+  assert.ok(html.includes('voice-conversation.js?v=20261227-1'));
+  assert.ok(html.includes('watchlist-status.js?v=20261227-1'));
   assert.ok(html.includes('NOT LISTENING'), 'honest idle status');
   assert.ok(!html.includes('GRAVIS READY · LISTENING'));
 });
