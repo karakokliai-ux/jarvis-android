@@ -1,4 +1,5 @@
 import { enforceRateLimit, enforceAiBudget } from "../lib/rateLimit.js";
+import { enforceOwnerGate } from "../lib/ownerAuth.js";
 import { selectModel } from "../lib/modelRouter.js";
 import { researchToolOptions } from "../lib/researchToolPolicy.js";
 import { reviewSecurityTask } from "../lib/securityPolicy.js";
@@ -59,15 +60,20 @@ export default async function handler(req, res) {
   }
 
   res.setHeader("Cache-Control", "no-store");
-  if (!enforceRateLimit(req, res, { scope: "agents", limit: 3, windowMs: 300000 })) return; if (!enforceAiBudget(req, res, { units: 6 })) return;
-  const apiKey = process.env.GROQ_API_KEY;
-  if (!apiKey) return res.status(503).json({ error: "AI service is not configured" });
+  if (!enforceOwnerGate(req, res)) return;
+  if (!enforceRateLimit(req, res, { scope: "agents", limit: 3, windowMs: 300000 })) return;
 
   const task = req.body?.task;
   // Privacy by design: specialists receive only the explicit task, never a personal profile.
+  // Validation runs before any budget charge or provider call.
   if (typeof task !== "string" || !task.trim() || task.length > MAX_TASK_CHARS) {
     return res.status(400).json({ error: "task must be a non-empty string (maximum 5000 characters)" });
   }
+  const apiKey = process.env.GROQ_API_KEY;
+  if (!apiKey) return res.status(503).json({ error: "AI service is not configured" });
+  // Six model specialists plus the COMMAND CORE synthesis call; the local
+  // SECURITY reviewer makes no provider call and adds no unit.
+  if (!enforceAiBudget(req, res, { units: 7 })) return;
 
   try {
     // Each specialist receives the same task but has an independent role prompt

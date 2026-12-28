@@ -17,7 +17,7 @@ function init(){
     var q=box.querySelector('#icQ').value.trim(),out=box.querySelector('#icOut');
     if(q.length<2){out.textContent='הזינו נושא לחיפוש.';return;}
     out.textContent='מחפש במקורות...';
-    fetch('/api/intelligence?q='+encodeURIComponent(q)).then(function(r){return r.json();}).then(function(d){
+    fetch('/api/intelligence?q='+encodeURIComponent(q),{headers:(function(){try{var t=localStorage.getItem('gravis_owner_token');return t?{Authorization:'Bearer '+t}:{};}catch(e){return {};}})()}).then(function(r){return r.json();}).then(function(d){
       var c=classify((d&&d.results)||[]),html='<p>נשלף: '+esc(d&&d.retrievedAt||'לא צוין')+'</p><h4>עובדה (מה שהמקורות החזירו)</h4>';
       if(!c.fact.length)html+='<p>לא נמצאו תוצאות.</p>';
       c.fact.forEach(function(r){html+='<strong>'+esc(r.source)+'</strong><ul>'+r.items.map(function(i){return '<li><a href="'+esc(i.url)+'" target="_blank" rel="noopener noreferrer">'+esc(i.title)+'</a> <small>'+esc(i.by)+' '+esc(i.time)+'</small></li>';}).join('')+'</ul>';});

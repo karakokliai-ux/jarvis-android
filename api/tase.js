@@ -1,4 +1,5 @@
-import { enforceRateLimit } from "../lib/rateLimit.js";
+import { enforceRateLimit, enforceExternalBudget } from "../lib/rateLimit.js";
+import { enforceOwnerGate } from "../lib/ownerAuth.js";
 
 // Production gateway documented by the TASE Data Hub integration ecosystem.
 // Product-specific endpoint access is controlled by the API key's TASE subscription.
@@ -137,9 +138,17 @@ export default async function handler(req, res) {
     res.setHeader("Allow", "GET");
     return res.status(405).json({ error: "Method not allowed" });
   }
+  if (!enforceOwnerGate(req, res)) return;
   if (!enforceRateLimit(req, res, { scope: "tase", limit: 20, windowMs: 60000 })) return;
 
   const requestedType = String(req.query?.type || "market");
+  // Validate the requested data type before charging budget or calling TASE;
+  // buildRequest inside fetchTaseData validates the remaining parameters.
+  const knownTypes = new Set([...Object.keys(ROUTES), "market", "traded-securities", "delisted-securities"]);
+  if (!knownTypes.has(requestedType)) {
+    return res.status(400).json({ error: "Unsupported TASE data type", code: "TASE_INVALID_REQUEST" });
+  }
+  if (!enforceExternalBudget(req, res, { units: 1 })) return;
   try {
     const params = {};
     for (const key of ["indexId", "tradeDate", "startTime", "date", "year", "month"]) {

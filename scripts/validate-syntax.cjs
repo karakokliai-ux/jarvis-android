@@ -34,7 +34,9 @@ const moduleFiles = [
   "lib/modelRouter.js",
   "lib/researchToolPolicy.js",
   "lib/rateLimit.js",
-  "lib/supabaseAuth.js"
+  "lib/supabaseAuth.js",
+  "lib/ownerAuth.js",
+  "api/intelligence.js"
 ];
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), "gravis-syntax-"));
 

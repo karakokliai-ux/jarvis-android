@@ -49,7 +49,8 @@ check('agent council reports six model specialists plus local SECURITY', () => {
   assert.ok(agents.includes('mode: "six-model-specialists-plus-local-security-plus-command-core"'));
   assert.ok(agents.includes('totalAgents: SPECIALISTS.length + 1'));
   assert.ok(agents.includes('modelReports.length < 4'), 'local SECURITY cannot satisfy the four-model quorum');
-  assert.ok(agents.includes('enforceAiBudget(req, res, { units: 6 })'), 'local SECURITY adds no provider call');
+  assert.ok(agents.includes('enforceAiBudget(req, res, { units: 7 })'), 'six specialists + synthesis charged; local SECURITY adds no provider call');
+  assert.ok(agents.includes('enforceOwnerGate(req, res)'), 'agent council is owner-gated');
 });
 check('prompts and UI describe the council truthfully', () => {
   const chat = read('api/chat.js');

@@ -1,4 +1,5 @@
-import { enforceRateLimit } from "../lib/rateLimit.js";
+import { enforceRateLimit, enforceExternalBudget } from "../lib/rateLimit.js";
+import { enforceOwnerGate } from "../lib/ownerAuth.js";
 
 const SEC_BASE = "https://data.sec.gov";
 const TICKERS_URL = "https://www.sec.gov/files/company_tickers.json";
@@ -87,7 +88,13 @@ export default async function handler(req, res) {
     res.setHeader("Allow", "GET");
     return res.status(405).json({ error: "Method not allowed" });
   }
+  if (!enforceOwnerGate(req, res)) return;
   if (!enforceRateLimit(req, res, { scope: "sec", limit: 10, windowMs: 60000 })) return;
+  // Validate before charging the external budget or calling SEC.
+  if (typeof req.query?.symbol !== "string" || !/^[A-Za-z0-9.-]{1,12}$/.test(req.query.symbol.trim())) {
+    return res.status(400).json({ error: "symbol must be a valid ticker" });
+  }
+  if (!enforceExternalBudget(req, res, { units: 2 })) return;
   try {
     const result = await fetchSecCompanyFacts(req.query?.symbol);
     return res.status(200).json(result);

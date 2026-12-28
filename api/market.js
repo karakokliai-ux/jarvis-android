@@ -1,4 +1,5 @@
-import { enforceRateLimit } from "../lib/rateLimit.js";
+import { enforceRateLimit, enforceExternalBudget } from "../lib/rateLimit.js";
+import { enforceOwnerGate } from "../lib/ownerAuth.js";
 
 const SERIES = {
   RER_USD_ILS: { symbol: "USD/ILS", label: "דולר / שקל" },
@@ -111,7 +112,9 @@ export default async function handler(req, res) {
   }
 
   res.setHeader("Cache-Control", "no-store");
+  if (!enforceOwnerGate(req, res)) return;
   if (!enforceRateLimit(req, res, { scope: "market", limit: 20, windowMs: 60000 })) return;
+  if (!enforceExternalBudget(req, res, { units: 1 })) return;
   try {
     const snapshot = await fetchMarketSnapshot();
     return res.status(200).json(snapshot);

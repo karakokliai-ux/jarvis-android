@@ -1,4 +1,6 @@
 import { routingHealth } from "../lib/modelRouter.js";
+import { isOwnerAuthorized } from "../lib/ownerAuth.js";
+import { enforceRateLimit } from "../lib/rateLimit.js";
 
 async function probe(url, headers = {}, timeoutMs = 5000) {
   try {
@@ -26,6 +28,13 @@ export default async function handler(req, res) { const _o = (req.headers||{}).o
   }
 
   res.setHeader("Cache-Control", "no-store");
+  // Anonymous callers get a minimal liveness answer only: no provider
+  // probes (they consume quota) and no configuration details. The detailed
+  // report requires owner authentication.
+  if (!isOwnerAuthorized(req)) {
+    return res.status(200).json({ ok: true, service: "gravis-chat", public: true });
+  }
+  if (!enforceRateLimit(req, res, { scope: "health", limit: 20, windowMs: 60000 })) return;
   if (cachedHealth && Date.now() - cachedHealthAt < 60000) {
     return res.status(cachedHealth.status).json(cachedHealth.body);
   }

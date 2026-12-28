@@ -35,7 +35,7 @@ function init(){
     var range=box.querySelector('#fpcRange').value;
     if(!/^[A-Z0-9.\-]{1,12}$/.test(symbol)){meta.textContent='סימול לא תקין.';return;}
     meta.textContent='טוען נתונים...'; svg.innerHTML='';
-    fetch('/api/finance?type=history&symbol='+encodeURIComponent(symbol)+'&range='+encodeURIComponent(range))
+    fetch('/api/finance?type=history&symbol='+encodeURIComponent(symbol)+'&range='+encodeURIComponent(range),{headers:(function(){try{var t=localStorage.getItem('gravis_owner_token');return t?{Authorization:'Bearer '+t}:{};}catch(e){return {};}})()})
       .then(function(r){return r.json();})
       .then(function(d){
         var pts=normalizePoints(d&&d.points);

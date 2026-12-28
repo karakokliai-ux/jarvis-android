@@ -4,7 +4,8 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const source = fs.readFileSync(path.join(__dirname, '..', 'lib', 'rateLimit.js'), 'utf8')
-  .replace(/export function/g, 'function');
+  .replace(/export function/g, 'function')
+  .replace(/export const/g, 'const');
 const sandbox = { process: { env: {} }, Map, Date, Number };
 vm.createContext(sandbox);
 vm.runInContext(source + '\nthis.enforceAiBudget = enforceAiBudget; this.resetAiBudgetForTests = resetAiBudgetForTests;', sandbox);

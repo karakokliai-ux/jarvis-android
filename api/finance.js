@@ -1,4 +1,5 @@
-import { enforceRateLimit } from "../lib/rateLimit.js";
+import { enforceRateLimit, enforceExternalBudget } from "../lib/rateLimit.js";
+import { enforceOwnerGate } from "../lib/ownerAuth.js";
 
 const BASE_URL = "https://finnhub.io/api/v1";
 const NEWS_CATEGORIES = new Set(["general", "forex", "crypto", "merger"]);
@@ -597,10 +598,39 @@ export default async function handler(req, res) { const _o = (req.headers||{}).o
     res.setHeader("Allow", "GET");
     return res.status(405).json({ error: "Method not allowed" });
   }
+  if (!enforceOwnerGate(req, res)) return;
   if (!enforceRateLimit(req, res, { scope: "finance", limit: 30, windowMs: 60000 })) return;
 
+  // Validate the request shape before charging the external budget or
+  // calling any provider, so invalid requests never burn quota.
+  const type = req.query?.type || "news";
+  const knownTypes = new Set(["quote", "history", "compare", "search", "analysis", "news", "tase"]);
+  if (!knownTypes.has(type)) {
+    return res.status(400).json({ error: "type must be quote, history, compare, search, analysis, news or tase" });
+  }
+  if (["quote", "history", "analysis"].includes(type) &&
+      !validFinnhubSymbol(typeof req.query?.symbol === "string" ? req.query.symbol.trim().toUpperCase() : "")) {
+    return res.status(400).json({ error: "Invalid ticker symbol" });
+  }
+  if (type === "search" && (typeof req.query?.q !== "string" || !req.query.q.trim() || req.query.q.length > 80)) {
+    return res.status(400).json({ error: "Search query is required" });
+  }
+  if (type === "news" && req.query?.category !== undefined && !NEWS_CATEGORIES.has(String(req.query.category).toLowerCase())) {
+    return res.status(400).json({ error: "Unsupported news category" });
+  }
+  let compareCount = 0;
+  if (type === "compare") {
+    const rawSymbols = req.query?.symbols ?? req.query?.symbol;
+    const symbols = Array.isArray(rawSymbols) ? rawSymbols
+      : typeof rawSymbols === "string" ? rawSymbols.split(",") : [];
+    compareCount = symbols.map(s => String(s).trim()).filter(Boolean).length;
+    if (compareCount < 2) return res.status(400).json({ error: "At least two valid ticker symbols are required" });
+    if (compareCount > 5) return res.status(400).json({ error: "No more than five ticker symbols can be compared" });
+  }
+  const units = type === "compare" ? compareCount : (type === "analysis" || type === "tase") ? 3 : 1;
+  if (!enforceExternalBudget(req, res, { units })) return;
+
   try {
-    const type = req.query?.type || "news";
     if (type === "tase") {
       const result = await fetchTaseMarketSnapshot(req.query?.q, req.query?.indexId, req.query?.lang || "he-IL");
       const available = Object.values(result.availability).some(Boolean);
