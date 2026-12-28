@@ -27,7 +27,7 @@ check('provider labeling present in chat path', () => {
   assert.ok(/provider/.test(chat));
 });
 check('owner lock returns 403 before any write', () => {
-  const v = read('api/voice-library.js');
+  const v = read('lib/voiceLibrary.js');
   assert.ok(v.includes('OWNER_APPROVAL_REQUIRED'));
   assert.ok(v.includes('403'));
 });
