@@ -17,6 +17,15 @@ check('panels: voice + conversation + watchlist status wired', () => {
   assert.ok(html.includes('NOT LISTENING'), 'honest idle status');
   assert.ok(!html.includes('GRAVIS READY · LISTENING'));
 });
+check('Android Hebrew TTS bridge uses its real signature and exposes voice selection', () => {
+  const android = read('app/src/main/java/com/jarvis/ai/WebShellActivity.java');
+  assert.ok(html.includes('id="voiceSelectBtn"'), 'voice selection control exists');
+  assert.ok(html.includes('android.getTtsVoices()'), 'installed Hebrew voices are discovered');
+  assert.ok(html.includes('android.setTtsVoice(nativeVoices[index].name)'), 'selected native voice is persisted by Android');
+  assert.ok(html.includes('speakTextWithVoiceSettings(spokenText,voiceRate,voiceVolume,voicePitch)'), 'native speech receives all four required arguments');
+  assert.ok(android.includes('speakTextWithVoiceSettings(String text, float rate, float volume, float pitch)'), 'Android bridge method signature matches');
+  assert.ok(!html.includes('speakTextWithVoiceSettings(spokenText));'), 'no invalid one-argument native call remains');
+});
 check('health endpoint exists and reports provider status without secrets', () => {
   const h = read('api/health.js');
   assert.ok(/provider/i.test(h));
