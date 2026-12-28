@@ -23,7 +23,9 @@ root.GravisVoice=api;if(typeof document==='undefined')return;
 function get(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}}
 function set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
 var settings=Object.assign({rate:DEFAULTS.rate,pitch:DEFAULTS.pitch,engine:DEFAULTS.engine,greeting:true,wake:true,voiceURI:''},get('gravis.voice.v1',{}),get('gravis-voice-settings',{}));
-if(!settings.voiceV24){settings.voiceV24=true;if(!settings.pitch||settings.pitch<=0.62)settings.pitch=DEFAULTS.pitch;if(!settings.rate||settings.rate<0.85)settings.rate=DEFAULTS.rate;if(!settings.engine)settings.engine=DEFAULTS.engine;}\n/* Legacy cloud defaults were implicit, not a user choice. Prefer the Android voice until the owner explicitly selects cloud. */\nif(!settings.engineExplicit)settings.engine='device';
+if(!settings.voiceV24){settings.voiceV24=true;if(!settings.pitch||settings.pitch<=0.62)settings.pitch=DEFAULTS.pitch;if(!settings.rate||settings.rate<0.85)settings.rate=DEFAULTS.rate;if(!settings.engine)settings.engine=DEFAULTS.engine;}
+/* Legacy cloud defaults were implicit, not a user choice. Prefer the Android voice until the owner explicitly selects cloud. */
+if(!settings.engineExplicit)settings.engine='device';
 var memory=get('gravis.memory.v1',[]),prefs=get('gravis.prefs.v1',{commands:{}}),drafts=[],rec=null,listening=false,awaiting=false,greeted=false;
 function save(){set('gravis.voice.v1',settings);set('gravis-voice-settings',{voiceURI:settings.voiceURI,rate:settings.rate,pitch:settings.pitch,engine:settings.engine,engineExplicit:!!settings.engineExplicit,voiceV24:true});set('gravis.memory.v1',memory);set('gravis.prefs.v1',prefs);}
 var currentAudio=null,speakSeq=0;
