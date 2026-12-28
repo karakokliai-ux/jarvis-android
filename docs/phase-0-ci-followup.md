@@ -19,12 +19,13 @@ For commit `2a3aed7336438665e48277471eed241882eff46d` on `main`:
 
 This CI evidence applies to this exact commit and workflow run only. It does not prove device-level playback or production API availability.
 
-## Specialist count — verified and corrected
+## Specialist count — updated after Phase 0
 
-In `api/agents.js`, the `SPECIALISTS` array contains six entries:
-FINANCE, DOCUMENTS, INTELLIGENCE, NAVIGATION, TASKS, SYSTEM.
+The six model-backed specialist roles remain FINANCE, DOCUMENTS, INTELLIGENCE, NAVIGATION, TASKS, and SYSTEM.
 
-The API response uses `totalAgents: SPECIALISTS.length`, so its actual total is six. The response `mode` string incorrectly claimed seven. On this audit branch, commit `61900850a46c7151f9dfd137f8288210b29c36f4` corrects that label to `six-independent-specialists-plus-command-core`. No seventh agent has been added; the dedicated SECURITY / PERMISSIONS role remains a proposed next design step, not an implemented feature.
+A seventh role, SECURITY, is now implemented as a deterministic local policy reviewer in `lib/securityPolicy.js`. It scans only the explicit task text for sensitive-action keywords and returns advisory warnings. It does not make a model-provider call, consume an additional AI-budget unit, access personal data, or execute actions.
+
+The council response now reports seven roles with mode `six-model-specialists-plus-local-security-plus-command-core`. The distinction matters: SECURITY is local and rule-based, not a seventh independent LLM specialist. Offline acceptance coverage verifies the count, the no-extra-provider-call budget, and that SECURITY reports zero executed actions.
 
 ## Vercel deployment diagnosis
 
