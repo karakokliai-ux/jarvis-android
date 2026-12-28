@@ -6,6 +6,7 @@
    which must return 403 OWNER_APPROVAL_REQUIRED without writing anything. */
 const assert = require('node:assert');
 const fs = require('node:fs');
+const vm = require('node:vm');
 const read = (p) => fs.readFileSync(p, 'utf8');
 const results = [];
 function check(name, fn) { try { fn(); results.push(['PASS', name]); } catch (e) { results.push(['FAIL', name + ': ' + e.message]); } }
@@ -40,12 +41,28 @@ check('owner lock returns 403 before any write', () => {
   assert.ok(v.includes('OWNER_APPROVAL_REQUIRED'));
   assert.ok(v.includes('403'));
 });
-check('agent council reports its actual six specialists', () => {
+check('agent council reports six model specialists plus local SECURITY', () => {
   const agents = read('api/agents.js');
-  const names = [...agents.matchAll(/^\s*\["([A-Z_]+)",/gm)].map(m => m[1]);
+  const names = [...agents.matchAll(/^\\s*\\["([A-Z_]+)",/gm)].map(m => m[1]);
   assert.deepStrictEqual(names, ['FINANCE', 'DOCUMENTS', 'INTELLIGENCE', 'NAVIGATION', 'TASKS', 'SYSTEM']);
-  assert.ok(agents.includes('mode: \"six-independent-specialists-plus-command-core\"'));
-  assert.ok(agents.includes('totalAgents: SPECIALISTS.length'));
+  assert.ok(agents.includes('reviewSecurityTask(task.trim())'), 'local SECURITY review is included');
+  assert.ok(agents.includes('mode: \\"six-model-specialists-plus-local-security-plus-command-core\\"'));
+  assert.ok(agents.includes('totalAgents: SPECIALISTS.length + 1'));
+  assert.ok(agents.includes('enforceAiBudget(req, res, { units: 6 })'), 'local SECURITY adds no provider call');
+});
+check('local SECURITY flags sensitive action keywords but never executes actions', () => {
+  const source = read('lib/securityPolicy.js').replace('export function reviewSecurityTask', 'function reviewSecurityTask');
+  const sandbox = {};
+  vm.createContext(sandbox);
+  vm.runInContext(source + '\\nthis.reviewSecurityTask = reviewSecurityTask;', sandbox);
+  const review = sandbox.reviewSecurityTask;
+  const sensitive = review('בצע רכישה ושלח הודעה');
+  assert.ok(sensitive.requiresActionSpecificApproval);
+  assert.equal(sensitive.executedActions, 0);
+  assert.ok(JSON.stringify(sensitive.detectedCategories).includes('FINANCIAL'));
+  const ordinary = review('הסבר לי מה זה חור שחור');
+  assert.equal(ordinary.requiresActionSpecificApproval, false);
+  assert.equal(ordinary.executedActions, 0);
 });
 check('watchlist anti-spam policy present', () => {
   const p = read('app/src/main/java/com/jarvis/ai/MarketWatchPolicy.java');
