@@ -130,7 +130,7 @@ export default async function handler(req, res) {
 
     return res.status(200).json({
       result: result.trim(),
-      mode: "seven-independent-specialists-plus-command-core",
+      mode: "six-independent-specialists-plus-command-core",
       successfulAgents: reports.length,
       successfulAgentNames: reports.map(report => report.name),
       failedAgents,
