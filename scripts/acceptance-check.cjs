@@ -48,6 +48,7 @@ check('agent council reports six model specialists plus local SECURITY', () => {
   assert.ok(agents.includes('reviewSecurityTask(task.trim())'), 'local SECURITY review is included');
   assert.ok(agents.includes('mode: "six-model-specialists-plus-local-security-plus-command-core"'));
   assert.ok(agents.includes('totalAgents: SPECIALISTS.length + 1'));
+  assert.ok(agents.includes('modelReports.length < 4'), 'local SECURITY cannot satisfy the four-model quorum');
   assert.ok(agents.includes('enforceAiBudget(req, res, { units: 6 })'), 'local SECURITY adds no provider call');
 });
 check('local SECURITY flags sensitive action keywords but never executes actions', () => {
