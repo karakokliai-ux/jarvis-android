@@ -1,5 +1,5 @@
 'use strict';
-/* GRAVIS layout, stage 2, full HUD shell.
+/* GRAVIS layout, stage 3, full HUD shell with connector lines, radar, gauges.
    Original implementation. Layout patterns (central arc core, modular side
    panels, one open panel on small screens, round-button dock) are inspired by
    Mark LVIII by FatihMakes, https://github.com/FatihMakes/Mark-LVIII
@@ -29,7 +29,7 @@
   var CSS = [
     '#gravis-layout{font-family:Heebo,system-ui,sans-serif;color:#dff9ff}',
     /* Full HUD shell (original CSS): dark frame, corner brackets, top bar */
-    'body{background:radial-gradient(ellipse 70% 55% at 50% 42%,rgba(0,80,150,.32),transparent 62%),radial-gradient(circle at 50% 42%,#04182b 0,#010a16 52%,#00040a 82%)!important}',
+    'body{background:linear-gradient(rgba(25,232,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(25,232,255,.05) 1px,transparent 1px),radial-gradient(ellipse 70% 55% at 50% 42%,rgba(0,80,150,.32),transparent 62%),radial-gradient(circle at 50% 42%,#04182b 0,#010a16 52%,#00040a 82%)!important;background-size:44px 44px,44px 44px,100% 100%,100% 100%!important}',
     '#gl-frame{position:fixed;inset:8px;z-index:3;pointer-events:none;border:1px solid rgba(25,232,255,.16)}',
     '#gl-frame i{position:absolute;width:22px;height:22px;border:2px solid rgba(25,232,255,.75)}',
     '#gl-frame i:nth-child(1){top:-2px;right:-2px;border-left:0;border-bottom:0}',
@@ -90,6 +90,31 @@
     '#gl-dock{bottom:212px}#hud{padding-inline:18px!important}.brand{letter-spacing:3px!important}',
     '#gl-dock button{width:42px;height:42px}#gl-ptt{width:50px!important;height:50px!important}',
     '.tele{display:none}#chat{margin-inline:0}#messages{max-height:13dvh!important}}',
+    /* Stage 3: connector lines, radar, voice line, gauges, dock labels */
+    '#gl-links{position:fixed;inset:0;width:100%;height:100%;z-index:2;pointer-events:none}',
+    '#gl-links line{stroke:rgba(25,232,255,.35);stroke-width:1;stroke-dasharray:3 5}',
+    '#gl-links circle{fill:#8ff6ff;filter:drop-shadow(0 0 6px rgba(25,232,255,.9))}',
+    '@media (max-width:1179px){#gl-links{display:none}}',
+    '.gl-tick{stroke:rgba(143,246,255,.55);stroke-width:.35}',
+    '.gl-deg{fill:rgba(143,246,255,.75);font-size:3.2px;font-family:Orbitron,sans-serif;text-anchor:middle}',
+    '.gl-radar{transform-origin:50% 50%;transform-box:fill-box;animation:gl-spin 9s linear infinite}',
+    '.gl-radar path{fill:rgba(25,232,255,.13)}',
+    'body.listening .gl-radar path{fill:rgba(52,211,153,.16)}body.speaking .gl-radar path{fill:rgba(255,184,77,.16)}',
+    '.gl-voice{fill:none;stroke:#8ff6ff;stroke-width:.7;opacity:.85;filter:drop-shadow(0 0 4px rgba(25,232,255,.8))}',
+    'body.listening .gl-voice{stroke:#34d399}body.speaking .gl-voice{stroke:#ffb84d}body.thinking .gl-voice{stroke:#a78bfa}',
+    '.gl-gauges{display:flex;justify-content:space-around;padding:8px 6px 2px}',
+    '.gl-gauge{width:64px;text-align:center;font-size:10px;color:#8fc3d8}',
+    '.gl-gauge svg{width:56px;height:56px;transform:rotate(-90deg)}',
+    '.gl-gauge .bg{fill:none;stroke:rgba(25,232,255,.15);stroke-width:5}',
+    '.gl-gauge .fg{fill:none;stroke:#19e8ff;stroke-width:5;stroke-linecap:round;filter:drop-shadow(0 0 5px rgba(25,232,255,.7))}',
+    '.gl-gauge b{display:block;color:#eaffff;font-size:11px;font-family:Orbitron,sans-serif;margin-top:-40px;height:24px}',
+    '#gl-dock button{flex-direction:column;gap:0}',
+    '.gl-dock-item{display:flex;flex-direction:column;align-items:center;gap:2px}',
+    '.gl-dock-item small{font-size:9px;letter-spacing:1px;color:#8fc3d8}',
+    '.gl-panel.gl-closed{display:none!important}',
+    /* Override old orbit clutter: agents become small nodes on the rings */
+    '.agent span,.agent small{display:none!important}',
+    '.tele{display:none!important}',
     '@media (prefers-reduced-motion:reduce){.gl-arc circle{animation:none!important}}'
   ].join('');
 
@@ -117,12 +142,37 @@
       var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
       svg.setAttribute('id', 'gl-arc'); svg.setAttribute('class', 'gl-arc');
       svg.setAttribute('viewBox', '0 0 100 100'); svg.setAttribute('aria-hidden', 'true');
+      var NS = 'http://www.w3.org/2000/svg';
+      var radar = document.createElementNS(NS, 'g');
+      radar.setAttribute('class', 'gl-radar');
+      var sweep = document.createElementNS(NS, 'path');
+      sweep.setAttribute('d', 'M50 50 L50 7 A43 43 0 0 1 80.4 19.6 Z');
+      radar.appendChild(sweep); svg.appendChild(radar);
+      for (var ti = 0; ti < 72; ti++) {
+        var ang = ti * 5 * Math.PI / 180, long = ti % 6 === 0;
+        var tick = document.createElementNS(NS, 'line');
+        tick.setAttribute('class', 'gl-tick');
+        tick.setAttribute('x1', String(50 + 45.5 * Math.cos(ang)));
+        tick.setAttribute('y1', String(50 + 45.5 * Math.sin(ang)));
+        tick.setAttribute('x2', String(50 + (long ? 49 : 47.5) * Math.cos(ang)));
+        tick.setAttribute('y2', String(50 + (long ? 49 : 47.5) * Math.sin(ang)));
+        svg.appendChild(tick);
+      }
+      [['0', 50, 3.5], ['90', 97.5, 51], ['180', 50, 99], ['270', 2.5, 51]].forEach(function (d) {
+        var t = document.createElementNS(NS, 'text');
+        t.setAttribute('class', 'gl-deg'); t.setAttribute('x', String(d[1]));
+        t.setAttribute('y', String(d[2])); t.textContent = d[0];
+        svg.appendChild(t);
+      });
       [['gl-r1', 48], ['gl-r2', 43.5], ['gl-r3', 38]].forEach(function (r) {
-        var c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        var c = document.createElementNS(NS, 'circle');
         c.setAttribute('class', r[0]); c.setAttribute('cx', '50');
         c.setAttribute('cy', '50'); c.setAttribute('r', String(r[1]));
         svg.appendChild(c);
       });
+      var voice = document.createElementNS(NS, 'polyline');
+      voice.setAttribute('class', 'gl-voice'); voice.id = 'gl-voice';
+      svg.appendChild(voice);
       stage.insertBefore(svg, core);
     }
 
@@ -152,6 +202,37 @@
         rows[r[0]] = el('b', null, '—'); row.appendChild(rows[r[0]]);
         system.appendChild(row);
       });
+
+    /* Circular gauges: real browser values only, else unavailable. */
+    var gauges = el('div', 'gl-gauges'); system.appendChild(gauges);
+    var gaugeRefs = {};
+    [['battery', 'סוללה'], ['cores', 'ליבות'], ['memory', 'זיכרון']].forEach(function (g) {
+      var box = el('div', 'gl-gauge');
+      box.innerHTML = '<svg viewBox="0 0 60 60"><circle class="bg" cx="30" cy="30" r="25"/>' +
+        '<circle class="fg" cx="30" cy="30" r="25" stroke-dasharray="157" stroke-dashoffset="157"/></svg>';
+      var val = el('b', null, 'לא זמין'); box.appendChild(val);
+      box.appendChild(el('span', null, g[1]));
+      gaugeRefs[g[0]] = { fg: box.querySelector('.fg'), val: val };
+      gauges.appendChild(box);
+    });
+    function setGauge(key, frac, label) {
+      var g = gaugeRefs[key]; if (!g) return;
+      g.val.textContent = label;
+      g.fg.setAttribute('stroke-dashoffset',
+        String(frac == null ? 157 : Math.round(157 * (1 - Math.max(0, Math.min(1, frac))))));
+    }
+    if (navigator.hardwareConcurrency) {
+      setGauge('cores', navigator.hardwareConcurrency / 16, String(navigator.hardwareConcurrency));
+    }
+    if (navigator.deviceMemory) {
+      setGauge('memory', navigator.deviceMemory / 8, navigator.deviceMemory + 'GB');
+    }
+    if (navigator.getBattery) {
+      navigator.getBattery().then(function (bat) {
+        function upd() { setGauge('battery', bat.level, Math.round(bat.level * 100) + '%'); }
+        upd(); bat.addEventListener('levelchange', upd);
+      }).catch(function () {});
+    }
 
     /* 02 experts: forwards to the existing .agent buttons. */
     var experts = panel('gl-experts', '02', 'מומחים');
@@ -187,17 +268,27 @@
       b.addEventListener('click', function () {
         var open = wrap.dataset.open === t[0] ? '' : t[0];
         wrap.dataset.open = open;
+        if (window.innerWidth >= 1180) {
+          var panelEl = document.getElementById('gl-' + t[0]);
+          if (panelEl) panelEl.classList.toggle('gl-closed', open !== t[0] && wrap.dataset.open === '');
+          if (panelEl && open === t[0]) panelEl.classList.remove('gl-closed');
+        }
         Object.keys(toggles).forEach(function (k) {
           toggles[k].setAttribute('aria-expanded', String(k === open));
         });
       });
-      toggles[t[0]] = b; dock.appendChild(b);
+      toggles[t[0]] = b;
+      var item = el('span', 'gl-dock-item');
+      item.appendChild(b); item.appendChild(el('small', null, t[2]));
+      dock.appendChild(item);
     });
 
     var ptt = el('button', null, '🎙'); ptt.type = 'button'; ptt.id = 'gl-ptt';
     ptt.setAttribute('aria-label', 'לחץ והחזק כדי לדבר');
     ptt.setAttribute('aria-pressed', 'false');
-    dock.appendChild(ptt);
+    var pttItem = el('span', 'gl-dock-item');
+    pttItem.appendChild(ptt); pttItem.appendChild(el('small', null, 'דבר'));
+    dock.appendChild(pttItem);
     wrap.appendChild(dock);
     hud.appendChild(wrap);
 
@@ -247,6 +338,55 @@
       list.forEach(function (t) { ul.appendChild(el('li', null, t)); });
       tasksBody.appendChild(ul);
     }
+    /* Connector lines from panels to the core, with travelling pulses. */
+    var links = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    links.id = 'gl-links'; links.setAttribute('aria-hidden', 'true');
+    hud.appendChild(links);
+    function drawLinks() {
+      while (links.firstChild) links.removeChild(links.firstChild);
+      if (window.innerWidth < 1180 || !core) return;
+      var cr = core.getBoundingClientRect();
+      var cx = cr.left + cr.width / 2, cy = cr.top + cr.height / 2;
+      ['gl-system', 'gl-experts', 'gl-tasks', 'gl-activity'].forEach(function (id, idx) {
+        var panelEl = document.getElementById(id);
+        if (!panelEl || panelEl.classList.contains('gl-closed')) return;
+        var r = panelEl.getBoundingClientRect();
+        var x = (r.left + r.width / 2 < cx) ? r.right : r.left;
+        var y = r.top + r.height / 2;
+        var line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+        line.setAttribute('x1', String(x)); line.setAttribute('y1', String(y));
+        line.setAttribute('x2', String(cx)); line.setAttribute('y2', String(cy));
+        links.appendChild(line);
+        var pulse = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        pulse.setAttribute('r', '2.6');
+        var motion = document.createElementNS('http://www.w3.org/2000/svg', 'animateMotion');
+        motion.setAttribute('dur', (3.2 + idx * 0.7) + 's');
+        motion.setAttribute('repeatCount', 'indefinite');
+        motion.setAttribute('path', 'M' + x + ' ' + y + ' L' + cx + ' ' + cy);
+        pulse.appendChild(motion); links.appendChild(pulse);
+      });
+    }
+    drawLinks();
+    window.addEventListener('resize', drawLinks);
+    setInterval(drawLinks, 4000);
+
+    /* Voice line: amplitude follows state only (not real audio levels). */
+    var voiceLine = document.getElementById('gl-voice');
+    var voiceTick = 0;
+    setInterval(function () {
+      if (!voiceLine) return;
+      var st = stateOf(Array.prototype.slice.call(document.body.classList));
+      var amp = st === 'speaking' ? 5 : st === 'listening' ? 3.4 : st === 'thinking' ? 1.6 : 0.7;
+      voiceTick += 0.55;
+      var pts = [];
+      for (var i = 0; i <= 24; i++) {
+        var x = 26 + i * 2;
+        var y = 84 + Math.sin(voiceTick + i * 0.9) * amp * Math.sin(i / 24 * Math.PI);
+        pts.push(x.toFixed(1) + ',' + y.toFixed(1));
+      }
+      voiceLine.setAttribute('points', pts.join(' '));
+    }, 90);
+
     function refresh() {
       var st = stateOf(Array.prototype.slice.call(document.body.classList));
       rows.api.textContent = textOf('apiState');
