@@ -83,12 +83,16 @@ export default async function handler(req, res) {
     const failedAgents = settled
       .map((item, index) => item.status === "rejected" ? (SPECIALISTS[index]?.[0] || "SECURITY") : null)
       .filter(Boolean);
+    const modelReports = reports.filter(report => report.name !== "SECURITY");
 
-    if (reports.length < 4) {
-      console.error("GRAVIS agent council had too few successful specialists:", reports.length);
+    // Keep the original four-model-specialist quorum; the local policy reviewer never counts toward it.
+    if (modelReports.length < 4) {
+      console.error("GRAVIS agent council had too few successful model specialists:", modelReports.length);
       return res.status(502).json({
-        error: "Agent council could not reach its minimum quorum",
-        successfulAgents: reports.length,
+        error: "Agent council could not reach its minimum model-specialist quorum",
+        successfulAgents: modelReports.length,
+        successfulRoles: reports.length,
+        totalAgents: SPECIALISTS.length + 1,
         failedAgents,
         requiredAgents: 4
       });
