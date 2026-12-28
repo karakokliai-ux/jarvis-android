@@ -14,7 +14,7 @@ const best=v.pickVoice([{name:'Carmit',lang:'he-IL',voiceURI:'f'},{name:'David M
 assert.strictEqual(best.voiceURI,'m');
 assert.strictEqual(v.cleanForSpeech('# כותרת\n**שלום** [קישור](https://x.com)'), 'כותרת שלום קישור');
 assert.ok(v.DEFAULTS.rate<0.95 && v.DEFAULTS.pitch>=0.7 && v.DEFAULTS.pitch<0.9, 'deep calm defaults without distortion');
-assert.strictEqual(v.DEFAULTS.engine,'cloud','free cloud voice default');
+assert.strictEqual(v.DEFAULTS.engine,'device','Android Hebrew voice is the safe default');
 assert.ok(v.chunkText('מילה '.repeat(120)).every(c=>c.length<=170),'cloud chunks within limit');
 assert.ok(v.cloudTtsUrl('שלום').startsWith('https://translate.google.com/translate_tts?'),'cloud tts url');
 assert.ok(v.cloudRate(0.92,0.8)<0.85 && v.cloudRate(0.92,0.6)<v.cloudRate(0.92,0.8),'pitch slider deepens cloud voice');
