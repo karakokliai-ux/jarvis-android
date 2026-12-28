@@ -72,9 +72,11 @@ export default async function handler(req, res) {
   try {
     // Each specialist receives the same task but has an independent role prompt
     // and independent model call. The coordinator only synthesizes returned work.
-    const settled = await Promise.allSettled(
-      SPECIALISTS.map(([name, instruction]) => askAgent(apiKey, name, instruction, `משימה:\n${task.trim()}`))
-    );
+    const settled = await Promise.allSettled([
+      ...SPECIALISTS.map(([name, instruction]) => askAgent(apiKey, name, instruction, `משימה:\n${task.trim()}`)),
+      // SECURITY is a deterministic local policy review: no extra model call, provider quota, or side effect.
+      Promise.resolve(reviewSecurityTask(task.trim()))
+    ]);
     const reports = settled
       .filter(item => item.status === "fulfilled")
       .map(item => item.value);
