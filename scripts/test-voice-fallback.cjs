@@ -4,7 +4,9 @@ const vm = require("node:vm");
 
 const html = fs.readFileSync("index.html", "utf8");
 const start = html.indexOf("async function speak(text){");
-const end = html.indexOf("\n\n// Spoken conversational greeting", start);
+const end = html.indexOf("
+
+// Spoken conversational greeting", start);
 assert.ok(start >= 0 && end > start, "Could not locate the production speak() function");
 const speakSource = html.slice(start, end);
 
@@ -19,7 +21,8 @@ async function runCase({ status = 503, nativeReady = true, nativeVoiceWorks = fa
       state.fetchCalls++;
       return { ok: false, status };
     },
-    GravisVoice: gravisVoice ? { speak: (text) => { state.gravisCalls++; return gravisVoice(text); } } : undefined,\n    window: { GravisVoice: gravisVoice ? { speak: (text) => { state.gravisCalls++; return gravisVoice(text); } } : undefined, AndroidGravis: {
+    GravisVoice: gravisVoice ? { speak: (text) => { state.gravisCalls++; return gravisVoice(text); } } : undefined,
+    window: { GravisVoice: gravisVoice ? { speak: (text) => { state.gravisCalls++; return gravisVoice(text); } } : undefined, AndroidGravis: {
       isTtsReady: () => {
         state.readinessChecks++;
         return nativeReady || state.readinessChecks >= 4;
@@ -47,7 +50,12 @@ async function runCase({ status = 503, nativeReady = true, nativeVoiceWorks = fa
 (async () => {
   const nativeFirst = await runCase({ nativeReady: true, nativeVoiceWorks: true });
   assert.equal(nativeFirst.nativeCalls.length, 1, "The selected native voice must be used first");
-  assert.equal(nativeFirst.fetchCalls, 0, "Cloud TTS must not be called when native speech succeeds");\n  assert.equal(nativeFirst.gravisCalls, 0, "Implicit legacy cloud defaults must not override the native Android voice");\n\n  const explicitCloud = await runCase({ engine: "cloud", gravisVoice: () => true });\n  assert.equal(explicitCloud.gravisCalls, 1, "An explicitly selected cloud engine must still be honored");\n  assert.equal(explicitCloud.nativeCalls.length, 0, "Explicit cloud selection must not call native TTS first");
+  assert.equal(nativeFirst.fetchCalls, 0, "Cloud TTS must not be called when native speech succeeds");
+  assert.equal(nativeFirst.gravisCalls, 0, "Implicit legacy cloud defaults must not override the native Android voice");
+
+  const explicitCloud = await runCase({ engine: "cloud", gravisVoice: () => true });
+  assert.equal(explicitCloud.gravisCalls, 1, "An explicitly selected cloud engine must still be honored");
+  assert.equal(explicitCloud.nativeCalls.length, 0, "Explicit cloud selection must not call native TTS first");
 
   const waitsForInitialization = await runCase({ nativeReady: false, nativeVoiceWorks: true });
   assert.ok(waitsForInitialization.readinessChecks >= 4, "Speech must wait for asynchronous Android TTS initialization");
