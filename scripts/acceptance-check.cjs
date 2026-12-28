@@ -51,6 +51,23 @@ check('agent council reports six model specialists plus local SECURITY', () => {
   assert.ok(agents.includes('modelReports.length < 4'), 'local SECURITY cannot satisfy the four-model quorum');
   assert.ok(agents.includes('enforceAiBudget(req, res, { units: 6 })'), 'local SECURITY adds no provider call');
 });
+check('prompts and UI describe the council truthfully', () => {
+  const chat = read('api/chat.js');
+  const agents = read('api/agents.js');
+  const nav = read('home-agent-nav-ui.js');
+  assert.ok(!chat.includes('שבעה תפקידי מומחה עצמאיים'), 'stale seven-expert description removed');
+  ['FINANCE', 'DOCUMENTS', 'INTELLIGENCE', 'NAVIGATION', 'TASKS', 'SYSTEM', 'COMMAND CORE'].forEach(name => {
+    assert.ok(chat.includes(name), 'chat prompt names ' + name);
+  });
+  assert.ok(chat.includes('SECURITY מקומי ודטרמיניסטי, מייעץ בלבד'), 'chat prompt describes local advisory SECURITY');
+  assert.ok(chat.includes('זיהוי כזה אינו הוכחת כוונה'), 'keyword detection is not proof of intent');
+  assert.ok(chat.includes('אי-זיהוי אינו הוכחת בטיחות'), 'non-detection is not proof of safety');
+  assert.ok(!agents.includes('סוכן RESEARCH'), 'nonexistent RESEARCH agent removed');
+  assert.ok(agents.includes('סוכן INTELLIGENCE'), 'synthesis cites INTELLIGENCE');
+  assert.ok(nav.includes('בית — שישה מומחי מודל + SECURITY מקומי'), 'UI title is truthful');
+  assert.ok(nav.includes('id="hanSecurity"'), 'UI shows SECURITY status');
+  assert.ok(!nav.includes('data-agent="SECURITY"'), 'SECURITY is not a UI button');
+});
 check('local SECURITY flags sensitive action keywords but never executes actions', () => {
   const source = read('lib/securityPolicy.js').replace('export function reviewSecurityTask', 'function reviewSecurityTask');
   const sandbox = {};
