@@ -149,7 +149,7 @@ if(!spokenText)return;
 if(typeof speakOn!=='undefined'&&!speakOn)return;
 let voiceSettings={};
 try{voiceSettings=JSON.parse(localStorage.getItem('gravis-voice-settings')||'{}');}catch(e){}
-try{if(voiceSettings.engine!=='device'&&window.GravisVoice&&GravisVoice.speak){if(GravisVoice.speak(spokenText)){$('coreState')&&($('coreState').textContent='קול ענן חינמי');return;}}}catch(e){}
+try{if((voiceSettings.engine||'device')!=='device'&&window.GravisVoice&&GravisVoice.speak){if(GravisVoice.speak(spokenText)){$('coreState')&&($('coreState').textContent='קול ענן חינמי');return;}}}catch(e){}
 const status=$('coreState');
 const setStatus=function(t){if(status)status.textContent=t;};
 const android=(typeof window!=='undefined'&&window.AndroidGravis)||null;
