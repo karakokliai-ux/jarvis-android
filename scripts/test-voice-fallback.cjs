@@ -4,9 +4,7 @@ const vm = require("node:vm");
 
 const html = fs.readFileSync("index.html", "utf8");
 const start = html.indexOf("async function speak(text){");
-const end = html.indexOf("
-
-// Spoken conversational greeting", start);
+const end = html.indexOf("\n\n// Spoken conversational greeting", start);
 assert.ok(start >= 0 && end > start, "Could not locate the production speak() function");
 const speakSource = html.slice(start, end);
 
