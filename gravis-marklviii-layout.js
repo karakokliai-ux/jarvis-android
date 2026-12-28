@@ -38,8 +38,8 @@
     '#gl-frame i:nth-child(4){bottom:-2px;left:-2px;border-right:0;border-top:0}',
     '#hud{grid-template-columns:minmax(0,1fr)}#hud header{width:auto!important;max-width:100%;border-bottom:1px solid rgba(25,232,255,.28);padding:2px 6px 10px;background:linear-gradient(180deg,rgba(2,18,34,.75),transparent)}',
     '.brand{font-size:clamp(17px,2.4vw,26px)!important}',
-    '#versionStamp2{top:auto!important;bottom:8px;inset-inline-start:14px!important;opacity:.75}',
-    '#hudToggle2{top:64px!important}',
+    '#versionStamp{top:auto!important;bottom:8px;inset-inline-start:14px!important;opacity:.75}',
+    '#hudToggle{top:64px!important}',
     /* Central orb stage, larger */
     '#stage{width:min(88vw,56dvh,620px)!important;--r:min(36vw,230px)!important}',
     '#core{width:40%!important}',
