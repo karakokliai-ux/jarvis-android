@@ -31,6 +31,13 @@ check('owner lock returns 403 before any write', () => {
   assert.ok(v.includes('OWNER_APPROVAL_REQUIRED'));
   assert.ok(v.includes('403'));
 });
+check('agent council reports its actual six specialists', () => {
+  const agents = read('api/agents.js');
+  const names = [...agents.matchAll(/^\\s*\\[\"([A-Z_]+)\",/gm)].map(m => m[1]);
+  assert.deepStrictEqual(names, ['FINANCE', 'DOCUMENTS', 'INTELLIGENCE', 'NAVIGATION', 'TASKS', 'SYSTEM']);
+  assert.ok(agents.includes('mode: \"six-independent-specialists-plus-command-core\"'));
+  assert.ok(agents.includes('totalAgents: SPECIALISTS.length'));
+});
 check('watchlist anti-spam policy present', () => {
   const p = read('app/src/main/java/com/jarvis/ai/MarketWatchPolicy.java');
   assert.ok(p.includes('shouldRearm') && p.includes('ALERT_COOLDOWN_MS'));
