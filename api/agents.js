@@ -1,6 +1,8 @@
 import { enforceRateLimit, enforceAiBudget } from "../lib/rateLimit.js";
 import { selectModel } from "../lib/modelRouter.js";
-import { researchToolOptions } from "../lib/researchToolPolicy.js"; import { fetchFinnhubQuote, fetchYahooQuote, fetchFinnhubNews } from "./finance.js";
+import { researchToolOptions } from "../lib/researchToolPolicy.js";
+import { reviewSecurityTask } from "../lib/securityPolicy.js";
+import { fetchFinnhubQuote, fetchYahooQuote, fetchFinnhubNews } from "./finance.js";
 const MAX_TASK_CHARS = 5000;
 const AGENT_ROUTE = selectModel("reasoning");
 const SPECIALISTS = [
@@ -77,7 +79,7 @@ export default async function handler(req, res) {
       .filter(item => item.status === "fulfilled")
       .map(item => item.value);
     const failedAgents = settled
-      .map((item, index) => item.status === "rejected" ? SPECIALISTS[index][0] : null)
+      .map((item, index) => item.status === "rejected" ? (SPECIALISTS[index]?.[0] || "SECURITY") : null)
       .filter(Boolean);
 
     if (reports.length < 4) {
@@ -130,11 +132,11 @@ export default async function handler(req, res) {
 
     return res.status(200).json({
       result: result.trim(),
-      mode: "six-independent-specialists-plus-command-core",
+      mode: "six-model-specialists-plus-local-security-plus-command-core",
       successfulAgents: reports.length,
       successfulAgentNames: reports.map(report => report.name),
       failedAgents,
-      totalAgents: SPECIALISTS.length,
+      totalAgents: SPECIALISTS.length + 1,
       incompleteAgents: failedAgents.length
     });
   } catch (error) {
