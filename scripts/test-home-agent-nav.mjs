@@ -4,4 +4,9 @@ const src=fs.readFileSync(new URL('../home-agent-nav-ui.js',import.meta.url),'ut
 const index=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
 ['FINANCE','INTELLIGENCE','DOCUMENTS','NAVIGATION','TASKS','SYSTEM'].forEach(function(s){assert.ok(src.includes(s),s);});
 assert.ok(index.includes('home-agent-nav-ui.js'));
+assert.ok(src.includes('בית — שישה מומחי מודל + SECURITY מקומי'),'truthful council title');
+assert.ok(src.includes('id="hanSecurity"'),'SECURITY status is shown');
+assert.ok(src.includes('בדיקת מדיניות מקומית מייעצת בלבד במועצת הסוכנים'),'SECURITY is advisory only');
+assert.ok(!src.includes('data-agent="SECURITY"')&&!src.includes("data-agent=\"'+'SECURITY"),'SECURITY is not an agent button');
+assert.ok(!src.includes("'SECURITY','"),'SECURITY is not in the model-agent button list');
 console.log('home agent nav ok');

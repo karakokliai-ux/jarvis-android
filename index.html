@@ -117,6 +117,7 @@ body.listening #core{animation:breathe .8s ease-in-out infinite}
 </form>
 <div id="voicebar">
 <button type="button" id="speakToggle" aria-pressed="true">🔊 מענה קולי</button>
+<button type="button" id="voiceSelectBtn">🎚 בחירת קול עברי</button>
 <button type="button" id="wakeToggle" aria-pressed="false">👂 האזנת ״גראוויס״</button>
 <button type="button" id="modulesBtn">▦ כל המודולים</button><button type="button" id="retryBtn">↻ נסה חיבור</button><a href="https://jarvis-android-cyan.vercel.app" target="_blank" rel="noopener" style="color:var(--dim);text-decoration:none;padding:4px 6px">GRAVIS מלא ↗</a>
 </div></section></main>
@@ -146,17 +147,20 @@ async function speak(text){
 const spokenText=cleanTextForSpeech(text);
 if(!spokenText)return;
 if(typeof speakOn!=='undefined'&&!speakOn)return;
-try{var engCfg=JSON.parse(localStorage.getItem('gravis-voice-settings')||'{}');if(engCfg.engine!=='device'&&window.GravisVoice&&GravisVoice.speak){if(GravisVoice.speak(spokenText)){$('coreState')&&($('coreState').textContent='קול ענן חינמי');return;}}}catch(e){}
+let voiceSettings={};
+try{voiceSettings=JSON.parse(localStorage.getItem('gravis-voice-settings')||'{}');}catch(e){}
+try{if(voiceSettings.engine!=='device'&&window.GravisVoice&&GravisVoice.speak){if(GravisVoice.speak(spokenText)){$('coreState')&&($('coreState').textContent='קול ענן חינמי');return;}}}catch(e){}
 const status=$('coreState');
 const setStatus=function(t){if(status)status.textContent=t;};
 const android=(typeof window!=='undefined'&&window.AndroidGravis)||null;
-const tryNative=function(){try{return !!(android&&android.speakTextWithVoiceSettings&&android.speakTextWithVoiceSettings(spokenText));}catch(e){return false;}};
+const voiceRate=Number(voiceSettings.rate)||0.92,voiceVolume=Number(voiceSettings.volume)||1,voicePitch=Number(voiceSettings.pitch)||0.72;
+const tryNative=function(){try{if(!android)return false;if(android.speakTextWithVoiceSettings)return !!android.speakTextWithVoiceSettings(spokenText,voiceRate,voiceVolume,voicePitch);if(android.speakText)return !!android.speakText(spokenText);return false;}catch(e){return false;}};
 if(android&&android.isTtsReady){for(let i=0;i<20;i++){if(android.isTtsReady())break;await new Promise(function(res){setTimeout(res,100)});}}
 if(tryNative()){setStatus('קול מקומי');return;}
 let cloud=false;try{const v=localStorage.getItem('gravis_cloud_voice_enabled');cloud=(v==='true'||v==='1');}catch(e){}
 let cloudStatus=null;
 if(cloud){try{const r=await fetch('/api/tts',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({text:spokenText})});if(!r.ok)throw Object.assign(new Error('tts '+r.status),{status:r.status});const blob=await r.blob();const audio=new Audio(URL.createObjectURL(blob));await audio.play();setStatus('🔊 קול ענן פעיל');return;}catch(e){cloudStatus=(e&&e.status===402)?'קול מקומי · שירות הענן דורש קרדיטים':(e&&e.status===401)?'DEVICE VOICE · API PERMISSION':'קול מקומי';if(tryNative()){setStatus(cloudStatus);return;}}}
-try{if(android&&android.speakTextWithSettings&&android.speakTextWithSettings(spokenText)){setStatus(cloudStatus||'קול מקומי');return;}}catch(e){}
+try{if(android&&android.speakText&&android.speakText(spokenText)){setStatus(cloudStatus||'קול מקומי');return;}}catch(e){}
 if(typeof speakTextWithSettings==='function'&&speakTextWithSettings(spokenText)){setStatus(cloudStatus||'מדבר');}else{setStatus(cloudStatus||'🔇 אין מנוע דיבור זמין במכשיר זה');}
 }
 
@@ -168,6 +172,38 @@ var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 function listenOnce(){if(!SR){say('זיהוי דיבור אינו נתמך בדפדפן זה.');return;}if(recognition){recognition.stop();return;}recognition=new SR();recognition.lang='he-IL';recognition.interimResults=true;var finalText='';recognition.onstart=function(){document.body.classList.add('listening');$('micBtn').setAttribute('aria-pressed','true');setMode('LISTENING','מקשיב…');say('מקשיב…');};recognition.onresult=function(e){var interim='';for(var i=e.resultIndex;i<e.results.length;i++){if(e.results[i].isFinal)finalText+=e.results[i][0].transcript;else interim+=e.results[i][0].transcript;}input.value=finalText+interim;};recognition.onerror=function(e){say('שגיאת מיקרופון: '+e.error);};recognition.onend=function(){document.body.classList.remove('listening');$('micBtn').setAttribute('aria-pressed','false');recognition=null;setMode('STANDBY','מוכן');if(finalText.trim()){input.value='';ask(finalText);}};recognition.start();}
 $('micBtn').addEventListener('click',listenOnce);
 $('speakToggle').addEventListener('click',function(){speakOn=!speakOn;this.setAttribute('aria-pressed',String(speakOn));if(!speakOn){if(window.GravisVoice&&GravisVoice.stop)GravisVoice.stop();else if(window.speechSynthesis)speechSynthesis.cancel();}say(speakOn?'מענה קולי פעיל.':'מענה קולי כבוי.');});
+$('voiceSelectBtn').addEventListener('click',function(){
+  var android=(typeof window!=='undefined'&&window.AndroidGravis)||null;
+  var nativeVoices=[];
+  try{if(android&&android.getTtsVoices)nativeVoices=JSON.parse(android.getTtsVoices()||'[]');}catch(e){}
+  if(nativeVoices.length){
+    var current=nativeVoices.findIndex(function(v){return v.selected;});
+    var menu=nativeVoices.map(function(v,i){return (i+1)+'. '+v.name+' · איכות '+v.quality+(v.networkRequired?' · דורש רשת':'')+(v.selected?' ✓':'');}).join('\n');
+    var choice=prompt('בחר קול עברי שמותקן במכשיר:\\n'+menu,current>=0?String(current+1):'1');
+    if(choice===null)return;
+    var index=Number(choice)-1;
+    if(!Number.isInteger(index)||index<0||index>=nativeVoices.length){say('בחירת הקול לא תקינה.');return;}
+    if(!android.setTtsVoice||!android.setTtsVoice(nativeVoices[index].name)){say('לא ניתן להפעיל את הקול שנבחר.');return;}
+    try{var cfg=JSON.parse(localStorage.getItem('gravis-voice-settings')||'{}');cfg.engine='device';localStorage.setItem('gravis-voice-settings',JSON.stringify(cfg));}catch(e){}
+    say('הקול נבחר: '+nativeVoices[index].name);
+    try{android.speakTextWithVoiceSettings('שלום. אני GRAVIS. הקול העברי נבחר בהצלחה.',0.92,1,0.72);}catch(e){try{android.speakText('שלום. אני GRAVIS.');}catch(ignore){}}
+    return;
+  }
+  if(window.speechSynthesis){
+    var browserVoices=speechSynthesis.getVoices().filter(function(v){return v.lang&&v.lang.toLowerCase().indexOf('he')===0;});
+    if(!browserVoices.length){say('לא נמצאו קולות עבריים מותקנים במנוע הדפדפן או Android.');return;}
+    var browserMenu=browserVoices.map(function(v,i){return (i+1)+'. '+v.name+' · '+v.lang;}).join('\n');
+    var browserChoice=prompt('בחר קול עברי:\\n'+browserMenu,'1');
+    if(browserChoice===null)return;
+    var browserIndex=Number(browserChoice)-1;
+    if(!Number.isInteger(browserIndex)||browserIndex<0||browserIndex>=browserVoices.length){say('בחירת הקול לא תקינה.');return;}
+    try{var cfg=JSON.parse(localStorage.getItem('gravis-voice-settings')||'{}');cfg.engine='device';cfg.voiceURI=browserVoices[browserIndex].voiceURI;localStorage.setItem('gravis-voice-settings',JSON.stringify(cfg));}catch(e){}
+    say('הקול נבחר: '+browserVoices[browserIndex].name);
+    speakTextWithSettings('שלום. אני GRAVIS. הקול העברי נבחר בהצלחה.');
+    return;
+  }
+  say('בחירת קולות אינה זמינה בסביבה זו.');
+});
 $('wakeToggle').addEventListener('click',function(){if(!SR){say('זיהוי דיבור אינו נתמך בדפדפן זה.');return;}if(wakeRec){wakeRec.stop();wakeRec=null;this.setAttribute('aria-pressed','false');document.body.classList.remove('listening');say('האזנת מילת ההפעלה כבויה.');return;}wakeRec=new SR();wakeRec.lang='he-IL';wakeRec.continuous=true;wakeRec.interimResults=false;this.setAttribute('aria-pressed','true');say('מאזין למילה ״גראוויס״…');wakeRec.onresult=function(e){var t=e.results[e.results.length-1][0].transcript||'';var idx=t.indexOf('גראוויס');if(idx>-1){var cmd=t.slice(idx+7).replace(/^[ ,.:-]+/,'').trim();document.body.classList.add('listening');if(cmd)ask(cmd);else{say('כן? מקשיב…');listenOnce();}setTimeout(function(){document.body.classList.remove('listening')},1200);}};wakeRec.onend=function(){if(wakeRec){try{wakeRec.start()}catch(e){}}};wakeRec.onerror=function(){};try{wakeRec.start()}catch(e){}});
 function summarize(data,keys){if(!data)return '';var src=data.quote||data.data||data;var parts=[];keys.forEach(function(k){if(src&&src[k]!=null&&typeof src[k]!=='object')parts.push(k+': '+src[k]);});return parts.join(' · ');}
 function openDrawer(){$('drawer').classList.add('open');$('drawer').setAttribute('aria-hidden','false');$('drawerClose').focus();}

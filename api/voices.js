@@ -1,6 +1,9 @@
 import { enforceRateLimit } from "../lib/rateLimit.js";
+import voiceLibraryHandler from "../lib/voiceLibrary.js";
 
 export default async function handler(req, res) {
+  // Preserve /api/voice-library through a rewrite while keeping one Vercel function.
+  if (req.query?.library === "1") return voiceLibraryHandler(req, res);
   if (req.method !== "GET") {
     res.setHeader("Allow", "GET");
     return res.status(405).json({ error: "Method not allowed" });

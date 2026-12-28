@@ -1,6 +1,8 @@
 import { enforceRateLimit, enforceAiBudget } from "../lib/rateLimit.js";
 import { selectModel } from "../lib/modelRouter.js";
-import { researchToolOptions } from "../lib/researchToolPolicy.js"; import { fetchFinnhubQuote, fetchYahooQuote, fetchFinnhubNews } from "./finance.js";
+import { researchToolOptions } from "../lib/researchToolPolicy.js";
+import { reviewSecurityTask } from "../lib/securityPolicy.js";
+import { fetchFinnhubQuote, fetchYahooQuote, fetchFinnhubNews } from "./finance.js";
 const MAX_TASK_CHARS = 5000;
 const AGENT_ROUTE = selectModel("reasoning");
 const SPECIALISTS = [
@@ -70,21 +72,27 @@ export default async function handler(req, res) {
   try {
     // Each specialist receives the same task but has an independent role prompt
     // and independent model call. The coordinator only synthesizes returned work.
-    const settled = await Promise.allSettled(
-      SPECIALISTS.map(([name, instruction]) => askAgent(apiKey, name, instruction, `משימה:\n${task.trim()}`))
-    );
+    const settled = await Promise.allSettled([
+      ...SPECIALISTS.map(([name, instruction]) => askAgent(apiKey, name, instruction, `משימה:\n${task.trim()}`)),
+      // SECURITY is a deterministic local policy review: no extra model call, provider quota, or side effect.
+      Promise.resolve(reviewSecurityTask(task.trim()))
+    ]);
     const reports = settled
       .filter(item => item.status === "fulfilled")
       .map(item => item.value);
     const failedAgents = settled
-      .map((item, index) => item.status === "rejected" ? SPECIALISTS[index][0] : null)
+      .map((item, index) => item.status === "rejected" ? (SPECIALISTS[index]?.[0] || "SECURITY") : null)
       .filter(Boolean);
+    const modelReports = reports.filter(report => report.name !== "SECURITY");
 
-    if (reports.length < 4) {
-      console.error("GRAVIS agent council had too few successful specialists:", reports.length);
+    // Keep the original four-model-specialist quorum; the local policy reviewer never counts toward it.
+    if (modelReports.length < 4) {
+      console.error("GRAVIS agent council had too few successful model specialists:", modelReports.length);
       return res.status(502).json({
-        error: "Agent council could not reach its minimum quorum",
-        successfulAgents: reports.length,
+        error: "Agent council could not reach its minimum model-specialist quorum",
+        successfulAgents: modelReports.length,
+        successfulRoles: reports.length,
+        totalAgents: SPECIALISTS.length + 1,
         failedAgents,
         requiredAgents: 4
       });
@@ -103,7 +111,7 @@ export default async function handler(req, res) {
             role: "system",
             content: `אתה COMMAND CORE של GRAVIS. סכם דוחות של סוכנים מומחים עצמאיים לתשובה אחת בעברית.
 זהה הסכמות ומחלוקות, הפרד עובדות מאומתות מהערכות והשערות, הצג פערי מידע, סיכונים, חסמים ותוכנית ביצוע מדורגת.
-שמר במדויק קישורים וייחוס למקורות שהוחזרו בפועל על ידי סוכן RESEARCH; אל תמציא קישורים, שמות מקורות או ציטוטים, ואל תייחס לסוכן חיפוש שלא בוצע.
+שמר במדויק קישורים וייחוס למקורות שהוחזרו בפועל על ידי סוכן INTELLIGENCE; אל תמציא קישורים, שמות מקורות או ציטוטים, ואל תייחס לסוכן חיפוש שלא בוצע.
 אל תמציא נתונים, פעולות שבוצעו או יכולות שאינן קיימות. ציין אם סוכן כלשהו נכשל ומה לא נבדק.`
           },
           {
@@ -130,11 +138,11 @@ export default async function handler(req, res) {
 
     return res.status(200).json({
       result: result.trim(),
-      mode: "seven-independent-specialists-plus-command-core",
+      mode: "six-model-specialists-plus-local-security-plus-command-core",
       successfulAgents: reports.length,
       successfulAgentNames: reports.map(report => report.name),
       failedAgents,
-      totalAgents: SPECIALISTS.length,
+      totalAgents: SPECIALISTS.length + 1,
       incompleteAgents: failedAgents.length
     });
   } catch (error) {
