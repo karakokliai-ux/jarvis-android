@@ -178,7 +178,7 @@ $('voiceSelectBtn').addEventListener('click',function(){
   try{if(android&&android.getTtsVoices)nativeVoices=JSON.parse(android.getTtsVoices()||'[]');}catch(e){}
   if(nativeVoices.length){
     var current=nativeVoices.findIndex(function(v){return v.selected;});
-    var menu=nativeVoices.map(function(v,i){return (i+1)+'. '+v.name+' · איכות '+v.quality+(v.networkRequired?' · דורש רשת':'')+(v.selected?' ✓':'');}).join('\\n');
+    var menu=nativeVoices.map(function(v,i){return (i+1)+'. '+v.name+' · איכות '+v.quality+(v.networkRequired?' · דורש רשת':'')+(v.selected?' ✓':'');}).join('\n');
     var choice=prompt('בחר קול עברי שמותקן במכשיר:\\n'+menu,current>=0?String(current+1):'1');
     if(choice===null)return;
     var index=Number(choice)-1;
@@ -192,7 +192,7 @@ $('voiceSelectBtn').addEventListener('click',function(){
   if(window.speechSynthesis){
     var browserVoices=speechSynthesis.getVoices().filter(function(v){return v.lang&&v.lang.toLowerCase().indexOf('he')===0;});
     if(!browserVoices.length){say('לא נמצאו קולות עבריים מותקנים במנוע הדפדפן או Android.');return;}
-    var browserMenu=browserVoices.map(function(v,i){return (i+1)+'. '+v.name+' · '+v.lang;}).join('\\n');
+    var browserMenu=browserVoices.map(function(v,i){return (i+1)+'. '+v.name+' · '+v.lang;}).join('\n');
     var browserChoice=prompt('בחר קול עברי:\\n'+browserMenu,'1');
     if(browserChoice===null)return;
     var browserIndex=Number(browserChoice)-1;
