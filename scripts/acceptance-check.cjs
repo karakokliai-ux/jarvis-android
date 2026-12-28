@@ -33,7 +33,7 @@ check('owner lock returns 403 before any write', () => {
 });
 check('agent council reports its actual six specialists', () => {
   const agents = read('api/agents.js');
-  const names = [...agents.matchAll(/^\\s*\\[\"([A-Z_]+)\",/gm)].map(m => m[1]);
+  const names = [...agents.matchAll(/^\s*\["([A-Z_]+)",/gm)].map(m => m[1]);
   assert.deepStrictEqual(names, ['FINANCE', 'DOCUMENTS', 'INTELLIGENCE', 'NAVIGATION', 'TASKS', 'SYSTEM']);
   assert.ok(agents.includes('mode: \"six-independent-specialists-plus-command-core\"'));
   assert.ok(agents.includes('totalAgents: SPECIALISTS.length'));
