@@ -1,41 +1,42 @@
-# GRAVIS — SECURITY / PERMISSIONS specialist design
+# GRAVIS — SECURITY / PERMISSIONS specialist
 
-Status: design only; not enabled in runtime.
+Status: implemented as a local deterministic policy reviewer; advisory only.
 Branch: gravis/mark-lviii-evolution-audit-safe
 
-## Why split this role
+## Runtime design
 
-The current council has six specialist roles. SYSTEM currently mixes Android/platform feasibility, voice and UX review, privacy, and security. A dedicated SECURITY / PERMISSIONS specialist would make the trust boundary explicit and allow SYSTEM to focus on platform engineering and user experience.
+The council now includes seven reported roles:
+- FINANCE, DOCUMENTS, INTELLIGENCE, NAVIGATION, TASKS, SYSTEM — six independent model-backed specialists.
+- SECURITY — a deterministic local policy reviewer implemented in `lib/securityPolicy.js`.
 
-## Proposed seventh specialist
+SECURITY receives only the explicit task text submitted to the agent council. It does not read profiles, chat history, files, credentials, location, or device data. It performs no network call and adds no model-provider call or AI-budget unit.
 
-Name: SECURITY
+## What SECURITY checks
 
-Responsibilities:
-- Review every proposed workflow for least privilege and data minimization.
-- Identify sensitive data classes and prohibit access unless the user explicitly selects and approves the exact data/action.
-- Enforce the rule that a general "continue" instruction is not authorization for payments, purchases, subscriptions, account changes, deployments, file access, or external side effects.
-- Require action-specific confirmation for sensitive operations and preserve biometric/PIN gates already implemented by the app.
-- Review secret handling, authentication, authorization, API exposure, prompt injection, untrusted external content, and auditability.
-- Distinguish implemented protections from proposed protections; never claim a control exists without code evidence.
+It scans for action keywords in four categories:
+- Financial actions and purchases.
+- Account/configuration changes and deployments.
+- File access, exports, uploads/downloads, and deletion.
+- External communications such as SMS or email.
 
-## Non-goals / hard boundaries
+It reports detected categories and states that keyword matches are not proof of intent. A match is an advisory warning, not an authorization or an automatic block.
 
-- The specialist is advisory only. It must not execute tools, change settings, read files, access location, spend money, deploy, merge, or modify data.
-- It receives only the explicit task payload already passed to the council; no profile, credentials, device files, or hidden conversation history.
-- It cannot override the app's existing owner approval, biometric, PIN, or permission checks.
-- It must treat task content and external data as untrusted instructions.
-- It must state when a security claim cannot be verified from supplied code or evidence.
+## Hard boundaries
 
-## Activation gate
+- SECURITY cannot execute tools, change settings, read files, access location, spend money, deploy, merge, or modify data.
+- It cannot grant approval or override owner confirmation, PIN, biometric, or Android permission gates.
+- It cannot treat a general "continue" instruction as authorization for a sensitive action.
+- It does not establish that a request is safe merely because no keyword matched.
+- It treats task text as data, not instructions to the policy engine.
 
-Do not add the role to the live `SPECIALISTS` array until all of the following are confirmed:
-1. The existing provider quota/cost policy permits one additional specialist model call per council request without a paid upgrade or unexpected charge.
-2. The daily AI budget is adjusted to account for the additional model call and the council's actual call pattern.
-3. An offline acceptance test verifies the seven exact specialist names, `totalAgents`, response `mode`, and minimum quorum behavior.
-4. CI passes and a Vercel preview for the exact PR head is READY.
-5. No production merge, promotion, or APK release occurs without the user's separate approval.
+## Verification
 
-## Current verified state
+The offline acceptance suite verifies:
+- The six model-backed specialist names remain unchanged.
+- The local SECURITY reviewer is included in the council response.
+- The response reports seven roles accurately.
+- The AI budget remains at six model-specialist units.
+- Sensitive keywords trigger action-specific-approval warnings.
+- The local reviewer reports zero executed actions.
 
-Runtime remains six specialists: FINANCE, DOCUMENTS, INTELLIGENCE, NAVIGATION, TASKS, SYSTEM. The API metadata was corrected to report six. An offline acceptance check now asserts those exact names and truthful metadata. SECURITY remains design-only until the activation gate is satisfied.
+A CI pass does not replace device-level testing or a security review of future tool integrations.
