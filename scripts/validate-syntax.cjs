@@ -19,6 +19,19 @@ inlineScripts.forEach((source, index) => {
   new vm.Script(source, { filename: `index.html:inline-script-${index + 1}` });
 });
 
+// Every local script index.html loads must exist in the repo (no silent 404 panels)
+// and parse as valid JavaScript.
+const localScripts = [...html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"/gi)]
+  .map(([, src]) => src.split('?')[0].replace(/^\.\//, ''))
+  .filter(src => src && !/^https?:\/\//.test(src));
+for (const relative of localScripts) {
+  const sourcePath = path.join(root, relative);
+  if (!fs.existsSync(sourcePath)) {
+    throw new Error(`index.html loads missing script: ${relative}`);
+  }
+  new vm.Script(fs.readFileSync(sourcePath, 'utf8'), { filename: relative });
+}
+
 const moduleFiles = [
   "api/agents.js",
   "api/chat.js",
@@ -32,9 +45,12 @@ const moduleFiles = [
   "api/auth.js",
   "api/sync.js",
   "lib/modelRouter.js",
+  "lib/expertRouting.js",
+  "lib/securityPolicy.js",
   "lib/researchToolPolicy.js",
   "lib/rateLimit.js",
-  "lib/supabaseAuth.js"
+  "lib/supabaseAuth.js",
+  "lib/ownerAuth.js"
 ];
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), "gravis-syntax-"));
 
@@ -52,4 +68,4 @@ try {
   fs.rmSync(temp, { recursive: true, force: true });
 }
 
-console.log(`GRAVIS syntax validation passed: ${inlineScripts.length} inline scripts and ${moduleFiles.length} server modules.`);
+console.log(`GRAVIS syntax validation passed: ${inlineScripts.length} inline scripts, ${localScripts.length} local scripts present and parsing, and ${moduleFiles.length} server modules.`);

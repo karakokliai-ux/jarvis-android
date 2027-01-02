@@ -1,4 +1,5 @@
 import { routingHealth } from "../lib/modelRouter.js";
+import { ownerAuthEnabled, ownerTokenConfigured } from "../lib/ownerAuth.js";
 
 async function probe(url, headers = {}, timeoutMs = 5000) {
   try {
@@ -94,7 +95,9 @@ export default async function handler(req, res) { const _o = (req.headers||{}).o
     personalAccountConnectorsEnabled: false,
     remoteWriteActionsEnabled: false,
     personalCloudSyncEnabled: false,
-    secConfigured
+    secConfigured,
+    ownerAuthEnabled: ownerAuthEnabled(),
+    ownerAuthConfigured: ownerTokenConfigured()
   };
   cachedHealth = { status: ready ? 200 : 503, body };
   cachedHealthAt = Date.now();

@@ -2,6 +2,14 @@
 
 Hebrew-first personal assistant with a Vercel-hosted web interface and an Android WebView shell.
 
+## Status snapshot (2027-01-02, verified against code + production health)
+- Working: production web app; Groq chat with task-aware routing (fast `openai/gpt-oss-20b`, reasoning `openai/gpt-oss-120b`) and built-in search; six model specialists plus a local deterministic SECURITY reviewer in `POST /api/agents` (DOCUMENTS and NAVIGATION are declared not-implemented in their prompts); HUD; Android local Hebrew TTS with voice selection; biometric action approvals; MarketWatch; signed APK built by GitHub Actions. No hardcoded secrets.
+- All scripts loaded by `index.html` exist in the repo, including the app-shell, command-palette (Ctrl/Cmd+K), notification-center, search-history, theme-customizer, data-export, offline-status and performance-monitor panels (local-only data; nothing is uploaded). `scripts/validate-syntax.cjs` fails if a loaded script is missing.
+- Degraded: Finnhub and TASE production probes return HTTP 401 (expired/invalid keys). Finance falls back to labeled unofficial Yahoo public data; it must never be presented as Finnhub/TASE data. SEC EDGAR is not configured: `SEC_USER_AGENT` must contain an app name and a real contact email, which is an owner decision, so no default is invented in code.
+- Disabled on purpose: ElevenLabs cloud TTS is gated off unless `ELEVENLABS_TTS_ENABLED=true` (cost decision; Android device TTS is the working voice). Owner accounts and cloud sync are off: `/api/auth` and `/api/sync` return HTTP 410 under the public-data-only policy, memory is local to the device, and Neon/Supabase are not connected in code (migrations exist but are inactive). Connecting a database with personal data requires an explicit privacy decision first.
+- Known risk: API endpoints have no active owner authentication yet (mitigated by a daily AI budget and kill switch). Selective expert routing (PR #171, at most 3 specialists + local SECURITY) is merged into the maintenance branch. Owner auth (PR #170) was adapted as a safe-off gate in `lib/ownerAuth.js`: it changes nothing until `GRAVIS_OWNER_AUTH_ENABLED=true` and a strong `GRAVIS_OWNER_TOKEN` (>=32 chars) are set on the server and the client sends it as a Bearer header; PR #170 as written is fail-closed immediately and would lock the owner out, so it was not merged as-is. `/api/health` reports `ownerAuthEnabled`/`ownerAuthConfigured` booleans only. the other 14 open PRs predate the current HUD/voice/model-routing work and are stale or superseded by `main` (interface-restore, news RSS, model routing, stock comparison, watchlist and Android approval work already landed in other forms). None was closed without proof its content is in `main`.
+- Not verified on a real device in this snapshot: continuous voice conversation, APK install/update, MarketWatch notification arrival.
+
 ## Verified architecture and current status
 
 ### Working / implemented
@@ -26,7 +34,7 @@ Hebrew-first personal assistant with a Vercel-hosted web interface and an Androi
 - Encrypted local Android approval audit events using Android Keystore and AES-GCM.
 - Browser chat history and task list are persisted locally in browser storage. A local clear-history control is available.
 - Android market watchlist can run in the background through WorkManager after the user explicitly enables notifications. It checks public quote data periodically (minimum 15-minute interval; Android may delay execution to preserve battery), sends local threshold notifications, and keeps the watchlist on-device.
-- Supabase Auth and per-user cloud-sync endpoints are scaffolded: `/api/auth` and `/api/sync`. Migration `001_gravis_user_state.sql` provides per-user state sync. Migration `002_gravis_semantic_memory.sql` adds consent-gated vector chunks plus entities/relations with provenance and row-level security. Cloud sync and semantic memory remain inactive until a Supabase project is connected, both migrations are applied, and `SUPABASE_URL` plus `SUPABASE_ANON_KEY` are configured in Vercel; embeddings are not generated until an embedding provider is explicitly configured.
+- Supabase Auth and per-user cloud-sync code is scaffolded but disabled: `/api/auth` and `/api/sync` currently return HTTP 410 (public-data-only policy). Migration `001_gravis_user_state.sql` provides per-user state sync. Migration `002_gravis_semantic_memory.sql` adds consent-gated vector chunks plus entities/relations with provenance and row-level security. Cloud sync and semantic memory remain inactive until a Supabase project is connected, both migrations are applied, and `SUPABASE_URL` plus `SUPABASE_ANON_KEY` are configured in Vercel; embeddings are not generated until an embedding provider is explicitly configured.
 
 ### Not implemented / blocked
 - No Supabase project is currently connected. The account and sync code is prepared, but conversations, tasks and profile data do not synchronize between devices until Supabase setup is completed.
@@ -47,8 +55,8 @@ Hebrew-first personal assistant with a Vercel-hosted web interface and an Androi
 - `GET /api/finance?type=quote&symbol=AAPL` — Finnhub quote with an explicitly labeled unofficial Yahoo fallback
 - `GET /api/finance?type=compare&symbols=AAPL,MSFT&range=1y` — compare up to five equities over a shared historical window, including return, drawdown, volatility and trend
 - `GET /api/health` — live Groq, ElevenLabs, Finnhub and TASE provider probes plus cloud-memory configuration status
-- `GET /api/auth`, `POST /api/auth` — account status, signup, login and logout
-- `GET /api/sync`, `PUT /api/sync` — authenticated per-user cloud memory
+- `GET /api/auth`, `POST /api/auth` — currently disabled (HTTP 410)
+- `GET /api/sync`, `PUT /api/sync` — currently disabled (HTTP 410)
 - `POST /api/tts` — optional ElevenLabs TTS
 - `GET /api/voices` — optional ElevenLabs voice discovery
 
@@ -69,7 +77,7 @@ Always check the workflow run and release asset before telling the user an APK i
 ## Environment variables — Configure these in Vercel Project Settings → Environment Variables. Never commit secret values to GitHub.
 
 - `GROQ_API_KEY` — required for central chat and the specialist council.
-- `GRAVIS_FAST_MODEL` — optional Groq model ID for routine requests; defaults to `openai/gpt-oss-120b`.
+- `GRAVIS_FAST_MODEL` — optional Groq model ID for routine requests; defaults to `openai/gpt-oss-20b`.
 - `GRAVIS_REASONING_MODEL` — optional Groq model ID for complex requests; defaults to `openai/gpt-oss-120b`.
 - `ELEVENLABS_API_KEY` — optional cloud voice output; `ELEVENLABS_VOICE_ID` is optional and falls back to the configured Hebrew default.
 - `FINNHUB_API_KEY` — Finnhub market news, symbol search, company analysis and US stock quote data.
