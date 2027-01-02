@@ -4,7 +4,7 @@ const BASE_URL = "https://finnhub.io/api/v1";
 const NEWS_CATEGORIES = new Set(["general", "forex", "crypto", "merger"]);
 
 export function validFinnhubSymbol(value) {
-  return typeof value === "string" && /^[A-Za-z0-9._:-]{1,24}$/.test(value);
+  return typeof value === "string" && /^\^?[A-Za-z0-9._:-]{1,24}$/.test(value);
 }
 
 async function finnhubRequest(path, params = {}) {
@@ -530,12 +530,28 @@ function filterTaseRecords(value, query, depth = 0) {
   ]));
 }
 
+// Free, no-key fallback for headline TASE indices when the official Data Hub
+// key is missing or rejected. Yahoo symbols verified live: ^TA125.TA, TA35.TA.
+export async function fetchFreeTaseIndexFallback() {
+  const indices = [
+    { index: "TA-125", symbol: "^TA125.TA" },
+    { index: "TA-35", symbol: "TA35.TA" }
+  ];
+  const settled = await Promise.allSettled(indices.map(item => fetchYahooQuote(item.symbol)));
+  const quotes = settled.map((item, i) => item.status === "fulfilled"
+    ? { index: indices[i].index, symbol: indices[i].symbol, available: true, currency: item.value.currency, exchange: item.value.exchange, quote: item.value.quote, retrievedAt: item.value.retrievedAt }
+    : { index: indices[i].index, symbol: indices[i].symbol, available: false, error: "Free public index quote unavailable" });
+  return {
+    provider: "Yahoo Finance (unofficial public endpoint)",
+    dataQuality: "unofficial_delayed_or_indicative",
+    retrievedAt: new Date().toISOString(),
+    available: quotes.some(quote => quote.available),
+    indices: quotes,
+    note: "Indicative index levels from a free public source; not official TASE data and not suitable for trade execution."
+  };
+}
+
 export async function fetchTaseMarketSnapshot(query = "", indexId = undefined, lang = "he-IL", includeDirectory = true) {
-  if (!process.env.TASE_API_KEY) {
-    const error = new Error("TASE API key is not configured");
-    error.code = "TASE_NOT_CONFIGURED";
-    throw error;
-  }
   const normalizedQuery = String(query || "").trim().slice(0, 100);
   const normalizedIndexId = indexId === undefined || indexId === null || indexId === ""
     ? undefined
@@ -557,6 +573,11 @@ export async function fetchTaseMarketSnapshot(query = "", indexId = undefined, l
   for (let i = 0; i < requests.length; i++) {
     const [key, path, params] = requests[i];
     try {
+      if (!process.env.TASE_API_KEY) {
+        const error = new Error("TASE API key is not configured");
+        error.code = "TASE_NOT_CONFIGURED";
+        throw error;
+      }
       products[key] = await taseRequest(path, params, lang);
     } catch (error) {
       errors[key] = {
@@ -573,21 +594,38 @@ export async function fetchTaseMarketSnapshot(query = "", indexId = undefined, l
     }
   }
   const availableProducts = Object.keys(products);
+  const availability = {
+    securitiesDirectory: availableProducts.includes("securitiesBasicCompanies") || availableProducts.includes("securitiesBasicTradingCodes"),
+    indexDirectory: availableProducts.includes("indicesBasic"),
+    onlineIndexRates: availableProducts.includes("indicesOnlineLastRates"),
+    freeFallbackIndexRates: false
+  };
+  let freeFallback = null;
+  if (!availability.onlineIndexRates) {
+    try {
+      freeFallback = await fetchFreeTaseIndexFallback();
+      availability.freeFallbackIndexRates = freeFallback.available;
+    } catch {
+      freeFallback = { provider: "Yahoo Finance (unofficial public endpoint)", available: false, retrievedAt: new Date().toISOString(), indices: [] };
+    }
+  }
+  const officialAvailable = availableProducts.length > 0;
   return {
     type: "tase-market-snapshot",
-    provider: "Tel Aviv Stock Exchange Data Hub",
+    provider: officialAvailable ? "Tel Aviv Stock Exchange Data Hub" : "Yahoo Finance (unofficial public endpoint)",
     retrievedAt: new Date().toISOString(),
     query: normalizedQuery || null,
     indexId: normalizedIndexId ?? null,
-    dataScope: "Official TASE directory and index data. Securities lists are reference data, not individual share quotes. Online index rates depend on TASE availability and market hours.",
-    dataQuality: "official_exchange_api",
-    availability: {
-      securitiesDirectory: availableProducts.includes("securitiesBasicCompanies") || availableProducts.includes("securitiesBasicTradingCodes"),
-      indexDirectory: availableProducts.includes("indicesBasic"),
-      onlineIndexRates: availableProducts.includes("indicesOnlineLastRates")
-    },
+    dataScope: "Official TASE directory and index data when the Data Hub key is accepted. Securities lists are reference data, not individual share quotes. When official index rates are unavailable, freeFallback carries indicative TA-125/TA-35 levels from a public source, clearly tagged as unofficial.",
+    dataQuality: officialAvailable ? "official_exchange_api" : "unofficial_delayed_or_indicative",
+    fallbackReason: availability.onlineIndexRates ? null
+      : errors.indicesOnlineLastRates?.code === "TASE_NOT_CONFIGURED" ? "official_provider_not_configured"
+      : errors.indicesOnlineLastRates?.providerStatus === 401 ? "official_provider_auth_rejected"
+      : "official_provider_unavailable",
+    availability,
     products,
-    errors
+    errors,
+    freeFallback
   };
 }
 
@@ -603,13 +641,19 @@ export default async function handler(req, res) { const _o = (req.headers||{}).o
     const type = req.query?.type || "news";
     if (type === "tase") {
       const result = await fetchTaseMarketSnapshot(req.query?.q, req.query?.indexId, req.query?.lang || "he-IL");
-      const available = Object.values(result.availability).some(Boolean);
+      const available = Object.values(result.availability).some(Boolean) || Boolean(result.freeFallback?.available);
       return res.status(available ? 200 : 502).json(result);
     }
     if (type === "quote") {
       try {
         const result = await fetchFinnhubQuote(req.query?.symbol);
-        return res.status(200).json(result);
+        if (result.available) return res.status(200).json(result);
+        try {
+          const fallback = await fetchYahooQuote(req.query?.symbol);
+          return res.status(200).json({ ...fallback, fallbackReason: "primary_provider_returned_no_quote" });
+        } catch {
+          return res.status(200).json(result);
+        }
       } catch (primaryError) {
         if (primaryError.message === "Invalid ticker symbol") throw primaryError;
         try {

@@ -16,10 +16,32 @@ async function main() {
   const originalFetch = global.fetch;
   try {
     delete process.env.TASE_API_KEY;
-    await assert.rejects(
-      () => finance.fetchTaseMarketSnapshot(),
-      error => error.code === "TASE_NOT_CONFIGURED"
-    );
+    global.fetch = async url => {
+      const parsed = new URL(url);
+      assert.match(parsed.hostname, /yahoo\.com$/, "no-key snapshot must only call the free fallback");
+      const now = Math.floor(Date.now() / 1000);
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          chart: { result: [{
+            meta: { currency: "ILS", fullExchangeName: "Tel Aviv", regularMarketPrice: 4094.89, chartPreviousClose: 4090.81, regularMarketTime: now },
+            timestamp: [now - 86400, now],
+            indicators: { quote: [{ open: [4080, 4091], high: [4095, 4096], low: [4070, 4088], close: [4090.81, 4094.89], volume: [1000, 1100] }] }
+          }] }
+        })
+      };
+    };
+    const noKey = await finance.fetchTaseMarketSnapshot();
+    assert.equal(noKey.provider, "Yahoo Finance (unofficial public endpoint)");
+    assert.equal(noKey.dataQuality, "unofficial_delayed_or_indicative");
+    assert.equal(noKey.fallbackReason, "official_provider_not_configured");
+    assert.equal(noKey.availability.onlineIndexRates, false);
+    assert.equal(noKey.availability.freeFallbackIndexRates, true);
+    assert.equal(noKey.errors.indicesOnlineLastRates.code, "TASE_NOT_CONFIGURED");
+    assert.equal(noKey.freeFallback.indices.length, 2);
+    assert.equal(noKey.freeFallback.indices[0].index, "TA-125");
+    assert.equal(noKey.freeFallback.indices[0].available, true);
 
     process.env.TASE_API_KEY = "test-only-not-a-real-key";
     const calls = [];

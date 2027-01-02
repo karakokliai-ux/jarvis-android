@@ -91,6 +91,13 @@ export default async function handler(req, res) { const _o = (req.headers||{}).o
     taseConfigured: Boolean(taseKey),
     taseProviderReachable: taseProbe.reachable,
     taseProviderStatus: taseProbe.status,
+    freeFinanceFallback: {
+      provider: "Yahoo Finance (unofficial public endpoint)",
+      requiresApiKey: false,
+      covers: ["quote", "history", "compare", "search", "news", "tase-indices"],
+      note: "Used automatically when Finnhub/TASE keys are missing or rejected; indicative/delayed, tagged in every response. Reachability is not probed here."
+    },
+    bankOfIsraelFx: { provider: "Bank of Israel", requiresApiKey: false, endpoint: "/api/market" },
     privacyMode: "public-data-only",
     personalAccountConnectorsEnabled: false,
     remoteWriteActionsEnabled: false,
