@@ -13,9 +13,15 @@ const FINANCIAL_TAGS = [
   ["Diluted EPS", ["EarningsPerShareDiluted"]]
 ];
 
+// SEC requires a declared User-Agent with a real contact email. We never
+// invent one: unconfigured means honestly "not configured" (503), no data.
+export function secConfigured(env = process.env) {
+  return /\S+\s+\S+@\S+\.\S+/.test(env?.SEC_USER_AGENT || "");
+}
+
 function getHeaders() {
   const userAgent = process.env.SEC_USER_AGENT;
-  if (!userAgent || !/\S+\s+\S+@\S+\.\S+/.test(userAgent)) {
+  if (!secConfigured()) {
     const error = new Error("SEC_USER_AGENT must identify GRAVIS and include a valid contact email");
     error.code = "SEC_USER_AGENT_REQUIRED";
     throw error;
@@ -93,7 +99,7 @@ export default async function handler(req, res) {
     return res.status(200).json(result);
   } catch (error) {
     if (error.code === "SEC_USER_AGENT_REQUIRED") {
-      return res.status(503).json({ error: "SEC integration requires SEC_USER_AGENT with a valid contact email", code: error.code });
+      return res.status(503).json({ error: "SEC integration is not configured: SEC_USER_AGENT with a real contact email is required", code: error.code, configured: false, facts: null });
     }
     console.error("GRAVIS SEC API error:", error.code || error.name || "UnknownError");
     return res.status(502).json({ error: "SEC EDGAR data unavailable" });

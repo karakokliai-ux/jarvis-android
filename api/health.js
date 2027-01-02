@@ -1,5 +1,6 @@
 import { routingHealth } from "../lib/modelRouter.js";
 import { ownerAuthEnabled, ownerTokenConfigured } from "../lib/ownerAuth.js";
+import { secConfigured as isSecConfigured } from "./sec.js";
 
 async function probe(url, headers = {}, timeoutMs = 5000) {
   try {
@@ -36,8 +37,7 @@ export default async function handler(req, res) { const _o = (req.headers||{}).o
   const elevenLabsKey = process.env.ELEVENLABS_API_KEY || "";
   const finnhubKey = process.env.FINNHUB_API_KEY || "";
   const taseKey = process.env.TASE_API_KEY || "";
-  const secUserAgent = process.env.SEC_USER_AGENT || "";
-  const secConfigured = /\S+\s+\S+@\S+\.\S+/.test(secUserAgent);
+  const secConfigured = isSecConfigured();
 
   // Probe independent providers in parallel. A configured key is not the same
   // as a credential accepted by the provider or an entitled data subscription.

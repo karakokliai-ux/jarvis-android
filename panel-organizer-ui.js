@@ -28,10 +28,12 @@ function init(){
     box.querySelector('#poCount').textContent=list.length+' פאנלים';
     compactBtn.setAttribute('aria-pressed',isCompact()?'true':'false');
   }
-  box.querySelector('#poCollapse').addEventListener('click',function(){panels().forEach(function(p){p.style.display='none';});});
-  box.querySelector('#poExpand').addEventListener('click',function(){panels().forEach(function(p){p.style.display='';});refresh();});
+  var collapseBtn=box.querySelector('#poCollapse'),expandBtn=box.querySelector('#poExpand');
+  collapseBtn.setAttribute('aria-expanded','true');expandBtn.setAttribute('aria-expanded','true');
+  collapseBtn.addEventListener('click',function(){panels().forEach(function(p){p.style.display='none';});collapseBtn.setAttribute('aria-expanded','false');expandBtn.setAttribute('aria-expanded','false');box.querySelector('#poCount').textContent='כל הפאנלים כווצו';});
+  expandBtn.addEventListener('click',function(){panels().forEach(function(p){p.style.display='';});collapseBtn.setAttribute('aria-expanded','true');expandBtn.setAttribute('aria-expanded','true');refresh();});
   compactBtn.addEventListener('click',function(){applyCompact(!isCompact());refresh();});
-  sel.addEventListener('change',function(){var p=document.getElementById(sel.value);if(p){p.style.display='';p.scrollIntoView({behavior:'smooth',block:'start'});}});
+  sel.addEventListener('change',function(){var p=document.getElementById(sel.value);if(p){p.style.display='';var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;p.scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'});p.setAttribute('tabindex','-1');p.focus({preventScroll:true});}});
   if(isCompact())applyCompact(true);
   setTimeout(function(){refresh();if(isCompact())applyCompact(true);},500);refresh();
 }
