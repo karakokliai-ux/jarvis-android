@@ -1,4 +1,5 @@
 import { enforceRateLimit } from "../lib/rateLimit.js";
+import { fetchFreeTaseIndexFallback } from "./finance.js";
 
 // Production gateway documented by the TASE Data Hub integration ecosystem.
 // Product-specific endpoint access is controlled by the API key's TASE subscription.
@@ -149,6 +150,29 @@ export default async function handler(req, res) {
     const result = await fetchTaseData(requestedType, params);
     return res.status(200).json(result);
   } catch (error) {
+    const normalizedType = requestedType === "market" ? "index-rate" : requestedType;
+    const indexFallbackApplies = normalizedType === "index-rate" &&
+      (error.code === "TASE_NOT_CONFIGURED" || error.status === 401 || error.status === 403);
+    if (indexFallbackApplies) {
+      try {
+        const freeFallback = await fetchFreeTaseIndexFallback();
+        if (freeFallback.available) {
+          return res.status(200).json({
+            provider: freeFallback.provider,
+            dataType: normalizedType,
+            retrievedAt: freeFallback.retrievedAt,
+            dataQuality: freeFallback.dataQuality,
+            fallbackReason: error.code === "TASE_NOT_CONFIGURED" ? "official_provider_not_configured" : "official_provider_auth_rejected",
+            officialProvider: "Tel Aviv Stock Exchange Data Hub",
+            officialProviderStatus: error.status || null,
+            indices: freeFallback.indices,
+            note: freeFallback.note
+          });
+        }
+      } catch {
+        // Fall through to the honest official-provider error below.
+      }
+    }
     if (error.code === "TASE_NOT_CONFIGURED") {
       return res.status(503).json({
         error: "TASE Data Hub API key is not configured",
@@ -160,15 +184,17 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: error.message, code: error.code });
     }
     if (error.status === 401 || error.status === 403 || error.status === 429) {
-      const normalizedType = requestedType === "market" ? "index-rate" : requestedType;
       console.error("GRAVIS TASE API access issue:", error.status, normalizedType);
-      return res.status(error.status).json({
+      // 401/403 describe the server-side provider key, not the caller, so
+      // surface them as 502 instead of implying client authentication failed.
+      return res.status(error.status === 429 ? 429 : 502).json({
         error: error.status === 403
           ? "TASE API key is not authorized for this data product"
           : error.status === 401
             ? "TASE API key was rejected"
             : "TASE API rate limit reached",
         code: "TASE_REQUEST_FAILED",
+        providerStatus: error.status,
         dataType: normalizedType,
         requiredProduct: REQUIRED_PRODUCTS[normalizedType] || null,
         providerCode: error.providerCode || null
