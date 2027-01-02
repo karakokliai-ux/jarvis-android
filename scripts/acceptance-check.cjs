@@ -41,15 +41,21 @@ check('owner lock returns 403 before any write', () => {
   assert.ok(v.includes('OWNER_APPROVAL_REQUIRED'));
   assert.ok(v.includes('403'));
 });
-check('agent council reports six model specialists plus local SECURITY', () => {
+check('agent council routes selectively (max 3 experts) plus local SECURITY', () => {
   const agents = read('api/agents.js');
   const names = [...agents.matchAll(/^\s*\["([A-Z_]+)",/gm)].map(m => m[1]);
   assert.deepStrictEqual(names, ['FINANCE', 'DOCUMENTS', 'INTELLIGENCE', 'NAVIGATION', 'TASKS', 'SYSTEM']);
-  assert.ok(agents.includes('reviewSecurityTask(task.trim())'), 'local SECURITY review is included');
-  assert.ok(agents.includes('mode: "six-model-specialists-plus-local-security-plus-command-core"'));
-  assert.ok(agents.includes('totalAgents: SPECIALISTS.length + 1'));
-  assert.ok(agents.includes('modelReports.length < 4'), 'local SECURITY cannot satisfy the four-model quorum');
-  assert.ok(agents.includes('enforceAiBudget(req, res, { units: 6 })'), 'local SECURITY adds no provider call');
+  assert.ok(agents.includes('reviewSecurityTask(trimmedTask)'), 'local SECURITY review is included');
+  assert.ok(agents.includes('selectExperts(trimmedTask)'), 'deterministic selective routing');
+  assert.ok(agents.includes('mode: "selective-expert-council-plus-local-security-plus-command-core"'));
+  assert.ok(agents.includes('totalAgents: selectedSpecialists.length + 1'));
+  assert.ok(agents.includes('requiredModelReports(selectedSpecialists.length)'), 'local SECURITY cannot satisfy the model quorum');
+  assert.ok(agents.includes('enforceAiBudget(req, res, { units: modelCallsPlanned })'), 'budget charged per planned model call; local SECURITY adds none');
+  assert.ok(agents.includes('fenceExpertReports(reports)'), 'expert reports are fenced as untrusted before synthesis');
+  assert.ok(agents.includes('requiresActionSpecificApproval: approval.required'), 'approval flag returned at top level');
+  const html = read('index.html');
+  assert.ok(html.includes("api('/api/agents'"), 'central client is wired to the council');
+  assert.ok(html.includes('function councilTask'), 'council activates only on explicit phrases');
 });
 check('prompts and UI describe the council truthfully', () => {
   const chat = read('api/chat.js');
@@ -81,6 +87,16 @@ check('local SECURITY flags sensitive action keywords but never executes actions
   const ordinary = review('הסבר לי מה זה חור שחור');
   assert.equal(ordinary.requiresActionSpecificApproval, false);
   assert.equal(ordinary.executedActions, 0);
+});
+check('all local scripts loaded by index.html exist in repo (no 404 panels)', () => {
+  const srcs = [...html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"/gi)]
+    .map(([, src]) => src.split('?')[0].replace(/^\.\//, ''))
+    .filter(src => src && !/^https?:\/\//.test(src));
+  assert.ok(srcs.length > 20, 'script tags found');
+  for (const src of srcs) assert.ok(fs.existsSync(src), 'missing script: ' + src);
+  for (const f of ['app-shell-ui.js','command-palette-ui.js','notification-center-ui.js','search-history-ui.js','theme-customizer-ui.js','data-export-ui.js','offline-status-ui.js','performance-monitor-ui.js']) {
+    assert.ok(srcs.includes(f), f + ' wired');
+  }
 });
 check('watchlist anti-spam policy present', () => {
   const p = read('app/src/main/java/com/jarvis/ai/MarketWatchPolicy.java');
