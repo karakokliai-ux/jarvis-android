@@ -1,4 +1,5 @@
 import { enforceRateLimit } from "../lib/rateLimit.js";
+import { enforceOwnerGate } from "../lib/ownerAuth.js";
 
 function cleanTextForSpeech(input) {
   let text = String(input ?? "");
@@ -29,6 +30,8 @@ export default async function handler(req, res) {
 
   res.setHeader("Cache-Control", "no-store");
   if (!enforceRateLimit(req, res, { scope: "tts", limit: 12, windowMs: 60000 })) return;
+  // Paid cloud TTS: covered by the safe-off owner gate (no-op until enabled).
+  if (!enforceOwnerGate(req, res)) return;
 
   // Cloud TTS is opt-in only. Do not consume third-party credits unless the owner
   // explicitly enables this server-side feature after approving its usage.

@@ -37,3 +37,8 @@ assert.equal(api.enforceOwnerGate({ headers: { authorization: 'Bearer ' + token 
 // Query-string tokens are never accepted.
 assert.equal(api.isOwnerAuthorized({ headers: {}, url: '/?token=' + token }, env), false);
 console.log('owner auth gate ok (safe-off by default)');
+// Coverage: every expensive endpoint must sit behind the safe-off gate.
+for (const f of ['api/chat.js', 'api/agents.js', 'api/tts.js']) {
+  assert.match(fs.readFileSync(f, 'utf8'), /enforceOwnerGate\(req, res\)/, f + ' gated');
+}
+console.log('owner gate endpoint coverage ok (chat, agents, tts)');
